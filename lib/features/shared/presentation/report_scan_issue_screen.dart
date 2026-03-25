@@ -1,0 +1,212 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+class ReportScanIssueScreen extends StatefulWidget {
+  const ReportScanIssueScreen({super.key});
+
+  @override
+  State<ReportScanIssueScreen> createState() => _ReportScanIssueScreenState();
+}
+
+class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
+  // Inicializamos con la primera opción seleccionada, igual que en tu diseño
+  String _selectedReason = 'Tag dañado o ilegible';
+
+  final List<String> _reasons = [
+    'Tag dañado o ilegible',
+    'Lector NFC del dispositivo no responde',
+    'Cliente no posee tag',
+    'Error de sistema desconocido',
+  ];
+
+  void _submitReport() {
+    // Aquí irá la lógica para enviar el reporte al backend
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('Reporte enviado exitosamente. Puede continuar su visita.'),
+        backgroundColor: const Color(0xFF10B981), // Verde éxito
+        behavior: SnackBarBehavior.floating,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      ),
+    );
+    // Volver a la pantalla anterior después de reportar
+    context.pop(); 
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    // Colores basados en tus mockups
+    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+    
+    // Acentos dinámicos: Naranja en Light, Cyan en Dark
+    final orangeColor = const Color(0xFFE85D04);
+    final cyanColor = const Color(0xFF00E5FF);
+    final activeAccentColor = isDark ? cyanColor : orangeColor;
+
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: activeAccentColor),
+          onPressed: () => context.pop(),
+        ),
+        title: Text(
+          'Reportar Problema de Escaneo', 
+          style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.bold)
+        ),
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(24.0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // --- HEADER: ALERTA ---
+                    Row(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Icon(Icons.warning_amber_rounded, color: orangeColor, size: 28),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Text(
+                            'Seleccione el motivo del problema',
+                            style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Esta información nos ayuda a mejorar el proceso de logística y soporte.',
+                      style: TextStyle(color: secondaryText, fontSize: 14, height: 1.4),
+                    ),
+                    const SizedBox(height: 32),
+
+                    // --- LISTA DE OPCIONES (RADIO BUTTONS CUSTOM) ---
+                    ..._reasons.map((reason) {
+                      final isSelected = _selectedReason == reason;
+
+                      return GestureDetector(
+                        onTap: () => setState(() => _selectedReason = reason),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 200),
+                          margin: const EdgeInsets.only(bottom: 16),
+                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          decoration: BoxDecoration(
+                            color: cardColor,
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(
+                              // Borde de color si está seleccionado, sutil si no lo está
+                              color: isSelected 
+                                  ? activeAccentColor 
+                                  : (isDark ? Colors.white.withOpacity(0.05) : orangeColor.withOpacity(0.2)),
+                              width: isSelected ? 1.5 : 1,
+                            ),
+                            // Sombra suave solo en modo claro
+                            boxShadow: isDark ? [] : [
+                              BoxShadow(color: orangeColor.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
+                            ],
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  reason,
+                                  style: TextStyle(
+                                    color: primaryText, 
+                                    fontSize: 14, 
+                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600
+                                  ),
+                                ),
+                              ),
+                              // Círculo del Radio Button
+                              Container(
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected ? activeAccentColor : Colors.grey.shade400,
+                                    width: 2,
+                                  ),
+                                ),
+                                child: isSelected
+                                    ? Center(
+                                        child: Container(
+                                          width: 10,
+                                          height: 10,
+                                          decoration: BoxDecoration(
+                                            color: activeAccentColor,
+                                            shape: BoxShape.circle,
+                                          ),
+                                        ),
+                                      )
+                                    : null,
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                  ],
+                ),
+              ),
+            ),
+
+            // --- BOTONES INFERIORES ---
+            Padding(
+              padding: const EdgeInsets.all(24.0),
+              child: Column(
+                children: [
+                  // Botón Confirmar
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: ElevatedButton(
+                      onPressed: _submitReport,
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: orangeColor,
+                        foregroundColor: Colors.white,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        elevation: 0,
+                      ),
+                      child: const Text('CONFIRMAR REPORTE', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  
+                  // Botón Volver
+                  SizedBox(
+                    width: double.infinity,
+                    height: 54,
+                    child: TextButton(
+                      onPressed: () => context.pop(),
+                      style: TextButton.styleFrom(
+                        // Fondo suave que cambia según el tema
+                        backgroundColor: isDark ? const Color(0xFF131B2A) : orangeColor.withOpacity(0.1),
+                        foregroundColor: activeAccentColor,
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                      ),
+                      child: Text('Volver', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: activeAccentColor)),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}

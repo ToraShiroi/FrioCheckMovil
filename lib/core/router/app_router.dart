@@ -1,0 +1,255 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+// Importaciones de las pantallas reales
+import '../../features/auth/presentation/login_screen.dart';
+import '../../features/nfc_scan/presentation/nfc_scan_screen.dart';
+import '../../features/asset/presentation/asset_screen.dart';
+import '../../features/auth/presentation/recovery_request_screen.dart';
+import '../../features/auth/presentation/recovery_success_screen.dart';
+import '../../features/auth/presentation/support_center_screen.dart';
+import '../../features/auth/presentation/role_selection_screen.dart';
+import '../../features/dashboard/presentation/seller_dashboard_screen.dart';
+import '../../features/dashboard/presentation/profile_screen.dart';
+import '../../features/dashboard/presentation/change_password_screen.dart';
+import '../../features/dashboard/presentation/customer_visit_screen.dart';
+import '../../features/nfc_scan/presentation/manual_entry_screen.dart';
+import '../../features/maps/presentation/customer_map_screen.dart';
+import '../../features/mermas/presentation/mermas_management_screen.dart';
+import '../../features/mermas/presentation/mermas_history_screen.dart';
+import '../../features/mermas/presentation/mermas_report_screen.dart';
+import '../../features/vendedor/visit/presentation/customer_history_screen.dart';
+import '../../features/vendedor/orders/presentation/catalog_screen.dart';
+import '../../features/vendedor/orders/presentation/order_detail_screen.dart';
+import '../../features/vendedor/orders/presentation/order_summary_screen.dart';
+import '../../features/vendedor/dashboard/presentation/daily_route_screen.dart';
+import '../../features/vendedor/dashboard/presentation/simple_customer_profile_screen.dart';
+import '../../features/vendedor/dashboard/presentation/portfolio_metrics_screen.dart';
+import '../../features/minorista/dashboard/presentation/retailer_dashboard_screen.dart';
+import '../../features/minorista/dashboard/presentation/request_seller_screen.dart';
+import '../../features/minorista/dashboard/presentation/request_support_screen.dart';
+import '../../features/minorista/dashboard/presentation/account_statement_screen.dart';
+import '../../features/minorista/dashboard/presentation/my_machines_screen.dart';
+import '../../features/shared/presentation/report_scan_issue_screen.dart';
+import '../../features/shared/presentation/report_incident_screen.dart';
+import '../../features/shared/presentation/digital_signature_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
+
+/// Pantallas temporales para el setup inicial.
+class PlaceholderScreen extends StatelessWidget {
+  final String title;
+  const PlaceholderScreen({super.key, required this.title});
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+    appBar: AppBar(title: Text(title)),
+    body: Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(title, style: const TextStyle(fontSize: 20)),
+          const SizedBox(height: 20),
+          ElevatedButton(
+            onPressed: () => context.push('/nfc-scan'),
+            child: const Text('Ir a Escanear Activo (CORE)'),
+          ),
+        ],
+      ),
+    ),
+  );
+}
+
+/// Proveedor global de enrutamiento.
+final routerProvider = Provider<GoRouter>((ref) {
+  return GoRouter(
+    initialLocation: '/login', // Inicia pagina de Login al comenzar aplicación
+    routes: [
+      GoRoute(
+        path: '/login',
+        builder: (context, state) => const LoginScreen(), 
+      ),
+      GoRoute(
+        path: '/home',
+        builder: (context, state) => const SellerDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/asset/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? 'unknown';
+          return AssetScreen(assetId: id);
+        },
+      ),
+      GoRoute(
+        path: '/recovery-request',
+        builder: (context, state) => const RecoveryRequestScreen(),
+      ),
+      GoRoute(
+        path: '/recovery-success',
+        builder: (context, state) => const RecoverySuccessScreen(),
+      ),
+      GoRoute(
+        path: '/support',
+        builder: (context, state) => const SupportCenterScreen(),
+      ),
+      GoRoute(
+        path: '/role-selection',
+        builder: (context, state) => const RoleSelectionScreen(),
+      ),
+      GoRoute(
+        path: '/profile',
+        builder: (context, state) => const ProfileScreen(),
+      ),
+      GoRoute(
+        path: '/change-password',
+        builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      
+      // --- RUTAS MODIFICADAS PARA PASAR VARIABLES ENTRE ELLAS ---
+
+      GoRoute(
+        path: '/nfc-scan',
+        builder: (context, state) {
+          // Extraemos el mapa de datos que enviamos desde el dashboard
+          final extra = state.extra as Map<String, dynamic>?;
+          
+          return NfcScanScreen(
+            isEndingVisit: extra?['isEndingVisit'] ?? false,
+            expectedNfcId: extra?['expectedNfcId'],
+            extra: extra, // <--- PASAMOS EL MAPA COMPLETO AL WIDGET
+          );
+        },
+      ),
+      GoRoute(
+        path: '/customer-visit',
+        builder: (context, state) {
+          // Si llegamos desde un escaneo exitoso, recibe la ID. 
+          // Si llegamos desde ingreso manual, recibe 'MANUAL' (u otra cadena).
+          final nfcId = state.extra as String? ?? 'INGRESO_MANUAL';
+          return CustomerVisitScreen(nfcId: nfcId);
+        },
+      ),
+      GoRoute(
+        path: '/manual-entry',
+        builder: (context, state) {
+          // Recibe la instrucción de si estamos finalizando o no
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final isEndingVisit = extra['isEndingVisit'] as bool? ?? false;
+          
+          return ManualEntryScreen(isEndingVisit: isEndingVisit);
+        },
+      ),
+      GoRoute(
+        path: '/customer-map',
+        builder: (context, state) {
+          // Atrapamos los datos que vienen de la ruta
+          final lat = double.tryParse(state.uri.queryParameters['lat'] ?? '');
+          final lng = double.tryParse(state.uri.queryParameters['lng'] ?? '');
+          final name = state.uri.queryParameters['name'] ?? 'Cliente';
+          
+          // Se los pasamos a tu pantalla del mapa
+          return CustomerMapScreen(targetLat: lat, targetLng: lng, targetName: name);
+        },
+      ),
+      GoRoute(
+        path: '/mermas',
+        builder: (context, state) => const MermasManagementScreen(),
+      ),
+      GoRoute(
+        path: '/mermas/history',
+        builder: (context, state) => const MermasHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/mermas/new',
+        builder: (context, state) => const MermasReportScreen(),
+      ),
+      GoRoute(
+        path: '/customer-history',
+        builder: (context, state) => const CustomerHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/catalog',
+        builder: (context, state) => const CatalogScreen(),
+      ),
+      GoRoute(
+        path: '/order-detail/:id',
+        builder: (context, state) {
+          // Extraemos el ID que viene en la ruta
+          final orderId = state.pathParameters['id'] ?? 'Desconocido';
+          return OrderDetailScreen(orderId: orderId);
+        },
+      ),
+      GoRoute(
+        path: '/order-summary',
+        builder: (context, state) => const OrderSummaryScreen(),
+      ),
+      GoRoute(
+        path: '/daily-route',
+        builder: (context, state) => const DailyRouteScreen(),
+      ),
+      GoRoute(
+        path: '/simple-profile',
+        builder: (context, state) => const SimpleCustomerProfileScreen(),
+      ),
+      GoRoute(
+        path: '/metrics',
+        builder: (context, state) => const PortfolioMetricsScreen(),
+      ),
+      GoRoute(
+        path: '/retailer-dashboard',
+        builder: (context, state) => const RetailerDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/request-seller',
+        builder: (context, state) => const RequestSellerScreen(),
+      ),
+      GoRoute(
+        path: '/request-support',
+        builder: (context, state) => const RequestSupportScreen(),
+      ),
+      GoRoute(
+        path: '/account-statement',
+        builder: (context, state) => const AccountStatementScreen(),
+      ),
+      GoRoute(
+        path: '/my-machines',
+        builder: (context, state) => const MyMachinesScreen(),
+      ),
+      GoRoute(
+        path: '/report-scan-issue',
+        builder: (context, state) => const ReportScanIssueScreen(),
+      ),
+      GoRoute(
+        path: '/report-incident',
+        builder: (context, state) => const ReportIncidentScreen(),
+      ),
+      GoRoute(
+        path: '/digital-signature',
+        builder: (context, state) {
+          // Extraemos los datos enviados. Si no hay, ponemos valores por defecto.
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          final title = extra['title'] as String? ?? 'Firma de Conformidad';
+          final documentId = extra['documentId'] as String? ?? 'Documento';      
+          return DigitalSignatureScreen(title: title, documentId: documentId);
+        },
+      ),
+      GoRoute(
+        path: '/technician-dashboard',
+        builder: (context, state) => const TechnicianDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/technician-profile',
+        builder: (context, state) => const TechnicianProfileScreen(),
+      ),
+      GoRoute(
+        path: '/technician-visit/:clientId',
+        builder: (context, state) {
+          final clientId = state.pathParameters['clientId'] ?? '';
+          return TechnicianVisitScreen(clientId: clientId);
+        },
+      ),
+    ],
+  );
+});
