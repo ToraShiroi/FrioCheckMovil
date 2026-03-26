@@ -37,6 +37,8 @@ import '../../features/shared/presentation/digital_signature_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_ticket_detail.dart';
+import '../../features/tecnico/dashboard/presentation/machine_service_screen.dart';
 
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
@@ -134,11 +136,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/manual-entry',
         builder: (context, state) {
-          // Recibe la instrucción de si estamos finalizando o no
-          final extra = state.extra as Map<String, dynamic>? ?? {};
-          final isEndingVisit = extra['isEndingVisit'] as bool? ?? false;
-          
-          return ManualEntryScreen(isEndingVisit: isEndingVisit);
+          final extra = state.extra as Map<String, dynamic>?;
+          return ManualEntryScreen(
+            isEndingVisit: extra?['isEndingVisit'] ?? false,
+            extra: extra,
+          );
         },
       ),
       GoRoute(
@@ -237,7 +239,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-dashboard',
-        builder: (context, state) => const TechnicianDashboardScreen(),
+        builder: (context, state) {
+          // Si venimos de la credencial, extraemos el índice de la pestaña deseada
+          final extra = state.extra as Map<String, dynamic>?;
+          final int initialTab = extra?['tabIndex'] ?? 0;
+          
+          return TechnicianDashboardScreen(initialTab: initialTab);
+        },
       ),
       GoRoute(
         path: '/technician-profile',
@@ -248,6 +256,23 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           final clientId = state.pathParameters['clientId'] ?? '';
           return TechnicianVisitScreen(clientId: clientId);
+        },
+      ),
+      GoRoute(
+        path: '/technician-ticket-detail',
+        builder: (context, state) {
+          // Aquí recibimos el mapa 'extra' que enviamos desde el dashboard
+          final data = state.extra as Map<String, dynamic>;
+          return TechnicianTicketDetail(ticketData: data);
+        },
+      ),
+      GoRoute(
+        path: '/machine-service/:id/:sn',
+        name: 'machine-service',
+        builder: (context, state) {
+          final id = state.pathParameters['id']!;
+          final sn = state.pathParameters['sn']!;
+          return MachineServiceScreen(machineId: id, sn: sn);
         },
       ),
     ],
