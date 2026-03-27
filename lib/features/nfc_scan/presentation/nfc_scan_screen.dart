@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nfc_manager/nfc_manager.dart';
+import 'dart:convert';
+import 'dart:typed_data';
 
 class NfcScanScreen extends StatefulWidget {
   final bool isEndingVisit;
@@ -20,7 +22,7 @@ class NfcScanScreen extends StatefulWidget {
 
 class _NfcScanScreenState extends State<NfcScanScreen> {
   bool _isScanning = true;
-  String _statusMessage = 'Buscando señal NFC...';
+  String _statusMessage = 'Aproxima el teléfono al activo';
 
   @override
   void initState() {
@@ -34,107 +36,132 @@ class _NfcScanScreenState extends State<NfcScanScreen> {
     super.dispose();
   }
 
-  // --- 1. EXTRACCIÓN DE ID DEL TAG ---
-  String _extractTagId(NfcTag tag) {
-    try {
-      dynamic tagData = tag.data;
-      List<dynamic>? rawBytes;
 
-      final probes = [
-        () => tagData.id,
-        () => tagData.identifier,
-        () => tagData.uid,
-        () => tagData.nfca?.identifier,
-        () => tagData.mifare?.identifier,
-      ];
 
-      for (var probe in probes) {
+  // --- BUSCADOR RECURSIVO DE BYTES ---
+  // Esta función busca la cadena '{"id":' en cualquier parte de la memoria
+  String _findJsonInMap(Map<dynamic, dynamic> map) {
+    // Primero, verificar si hay NDEF data
+    if (map.containsKey('ndef')) {
+      final ndefData = map['ndef'];
+      if (ndefData is Map) {
+        final records = ndefData['records'];
+        if (records is List) {
+          for (var record in records) {
+            if (record is Map) {
+              final payload = record['payload'];
+              final type = record['type'];
+              if (payload is List<int> && type is List<int> && type.length == 1 && type[0] == 84) { // 'T' for text
+                try {
+                  if (payload.isNotEmpty) {
+                    int status = payload[0];
+                    int langLen = status & 0x3F; // bits 0-5
+                    int textStart = 1 + langLen;
+                    if (textStart < payload.length) {
+                      String text = utf8.decode(payload.sublist(textStart), allowMalformed: true);
+                      if (text.contains('{"id":')) {
+                        int start = text.indexOf('{');
+                        int end = text.lastIndexOf('}');
+                        if (start != -1 && end != -1) {
+                          return text.substring(start, end + 1);
+                        }
+                      }
+                    }
+                  }
+                } catch (_) {}
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Si no encontró en NDEF, buscar recursivamente en otros lugares
+    for (var value in map.values) {
+      if (value is Map) {
+        String result = _findJsonInMap(value);
+        if (result.isNotEmpty) return result;
+      } else if (value is List<int> || value is Uint8List) {
         try {
-          var result = probe();
-          if (result != null && result is Iterable) {
-            rawBytes = result.toList();
-            break; 
+          String decoded = utf8.decode(value as List<int>, allowMalformed: true);
+          if (decoded.contains('{"id":')) {
+            int start = decoded.indexOf('{');
+            int end = decoded.lastIndexOf('}');
+            if (start != -1 && end != -1) return decoded.substring(start, end + 1);
           }
         } catch (_) {}
+      } else if (value is List) {
+        for (var item in value) {
+          if (item is Map) {
+            String result = _findJsonInMap(item);
+            if (result.isNotEmpty) return result;
+          }
+        }
       }
-
-      if (rawBytes != null && rawBytes.isNotEmpty) {
-        return rawBytes.map((e) => (e as int).toRadixString(16).padLeft(2, '0').toUpperCase()).join(':');
-      }
-      return 'NO_ID_RAW'; 
-    } catch (e) {
-      return 'ERROR_LECTURA'; 
     }
+    return '';
   }
 
-  // --- 2. SESIÓN DE ESCANEO (CORREGIDA CON POLLING OPTIONS) ---
   void _startRealNfcScan() async {
     bool isAvailable = await NfcManager.instance.isAvailable();
     if (!isAvailable) {
-      setState(() {
-        _statusMessage = 'NFC no disponible o apagado';
-        _isScanning = false;
-      });
+      setState(() { _statusMessage = 'NFC no disponible'; _isScanning = false; });
       return;
     }
 
-    // startSession requiere obligatoriamente pollingOptions en versiones actuales
     NfcManager.instance.startSession(
-      pollingOptions: {
-        NfcPollingOption.iso14443,
-        NfcPollingOption.iso15693,
-        NfcPollingOption.iso18092,
-      },
+      pollingOptions: {NfcPollingOption.iso14443, NfcPollingOption.iso15693},
       onDiscovered: (NfcTag tag) async {
-        String scannedId = _extractTagId(tag);
-        NfcManager.instance.stopSession();
-
-        if (!mounted) return;
-        setState(() => _isScanning = false);
-
-        if (scannedId.startsWith('NO_ID') || scannedId.startsWith('ERROR')) {
-          _showSnackBar('Error al leer el tag NFC.', Colors.orange);
-          _retryScan();
-          return;
+        String rawJson = '';
+        
+        try {
+          // Intentamos convertir tag.data a un mapa real para inspeccionarlo
+          final data = tag.data;
+          print('DEBUG NFC: tag.data = $data');
+          if (data is Map) {
+            rawJson = _findJsonInMap(data);
+          }
+        } catch (e) {
+          debugPrint('Error en mapeo de datos: $e');
         }
 
-        // --- LÓGICA DE REDIRECCIÓN UNIFICADA (MAYÚSCULAS) ---
-        final String role = (widget.extra?['role'] ?? 'VENDOR').toString().toUpperCase();
-        final String? nextRoute = widget.extra?['nextRoute'];
+        await NfcManager.instance.stopSession();
+        if (!mounted) return;
 
-        if (widget.isEndingVisit) {
-          // --- ESCENARIO: CHECK-OUT (SALIDA) ---
-          String expected = widget.expectedNfcId?.trim().toLowerCase() ?? '';
-          String scanned = scannedId.trim().toLowerCase();
+        if (rawJson.isEmpty) {
+          _showSnackBar('El tag no tiene formato FrioCheck', Colors.orange);
+          return _retryScan();
+        }
 
-          if (scanned == expected && expected.isNotEmpty) {
-            _showSnackBar('Visita finalizada correctamente.', Colors.green);
-            
-            if (role == 'TECHNICIAN') {
-              context.go('/technician-dashboard');
-            } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
-              context.go('/transport-dashboard');
-            } else {
-              context.go('/home'); // Vendedor / Default
-            }
-          } else {
-            _showSnackBar('Tag incorrecto para esta salida.', Colors.redAccent);
-            _retryScan();
-          }
-        } else {
-          // --- ESCENARIO: CHECK-IN (ENTRADA) ---
-          _showSnackBar('Activo detectado: $scannedId', Colors.green);
+        try {
+          // Parsear el JSON
+          final Map<String, dynamic> ndefData = jsonDecode(rawJson);
           
-          if (nextRoute != null) {
-            final finalRoute = nextRoute.replaceAll(':id', scannedId);
-            context.pushReplacement(finalRoute, extra: scannedId);
-          } else if (role == 'TECHNICIAN') {
-            context.pushReplacement('/technician-visit/$scannedId');
-          } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
-            context.pushReplacement('/transport-delivery/$scannedId');
+          final String scannedId = (ndefData['id']?.toString() ?? '').trim().toUpperCase();
+          final String role = (widget.extra?['role'] ?? 'VENDOR').toString().toUpperCase();
+
+          if (widget.expectedNfcId != null && !widget.isEndingVisit) {
+            String expected = widget.expectedNfcId!.toUpperCase().trim();
+            if (scannedId == expected || (ndefData['sn']?.toString().toUpperCase() == expected)) {
+              _showSnackBar('Verificado: $scannedId', Colors.green);
+              if (mounted) Navigator.pop(context, true);
+            } else {
+              _showSnackBar('Tag incorrecto', Colors.redAccent);
+              _retryScan();
+            }
+          } else if (widget.isEndingVisit) {
+            _showSnackBar('Visita finalizada', Colors.green);
+            context.go(role == 'TECHNICIAN' ? '/technician-dashboard' : '/home');
           } else {
-            context.pushReplacement('/customer-visit', extra: scannedId);
+            setState(() => _isScanning = false);
+            context.pushReplacement(
+              role == 'TECHNICIAN' ? '/technician-visit/$scannedId' : '/customer-visit',
+              extra: scannedId
+            );
           }
+        } catch (e) {
+          _showSnackBar('Error al parsear datos del tag', Colors.redAccent);
+          _retryScan();
         }
       },
     );
@@ -143,130 +170,58 @@ class _NfcScanScreenState extends State<NfcScanScreen> {
   void _retryScan() {
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
-        setState(() {
-          _isScanning = true;
-          _statusMessage = 'Reintentando escaneo...';
-        });
+        setState(() { _isScanning = true; _statusMessage = 'Reintentando...'; });
         _startRealNfcScan();
       }
     });
   }
 
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String msg, Color color) {
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: Text(message, style: const TextStyle(fontWeight: FontWeight.bold)),
-      backgroundColor: color,
-      behavior: SnackBarBehavior.floating,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+      content: Text(msg, style: const TextStyle(fontWeight: FontWeight.bold)),
+      backgroundColor: color, behavior: SnackBarBehavior.floating,
     ));
   }
 
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final role = (widget.extra?['role'] ?? 'VENDOR').toString().toUpperCase();
-    
-    // Colores según Rol
-    Color highlightColor;
-    if (role == 'TECHNICIAN' || role == 'DRIVER' || role == 'TRANSPORTISTA') {
-      highlightColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-    } else {
-      highlightColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFFE85D04);
-    }
-
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
-    final cardBgColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final highlightColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: isDark ? Colors.white : Colors.black),
-          onPressed: () => context.pop(),
-        ),
-        title: Text(
-          widget.isEndingVisit ? 'FINALIZAR VISITA' : 'ESCANEAR NFC', 
-          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.2)
-        ),
-        centerTitle: true,
-      ),
+      backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
+      appBar: AppBar(title: const Text('Lector FrioCheck'), centerTitle: true),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           children: [
-            const SizedBox(height: 20),
-            Text(
-              'Aproxima el teléfono al activo',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black, height: 1.1),
+            const Spacer(),
+            Center(
+              child: _isScanning 
+                ? CircularProgressIndicator(color: highlightColor, strokeWidth: 5)
+                : Icon(Icons.check_circle, size: 100, color: highlightColor),
             ),
             const Spacer(),
-            
-            Stack(
-              alignment: Alignment.center,
-              children: [
-                Container(
-                  width: 240, height: 240,
-                  decoration: BoxDecoration(
-                    color: highlightColor.withOpacity(0.05),
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                Container(
-                  width: 180, height: 180,
-                  decoration: BoxDecoration(
-                    color: cardBgColor,
-                    shape: BoxShape.circle,
-                    boxShadow: [
-                      BoxShadow(color: highlightColor.withOpacity(0.2), blurRadius: 30, spreadRadius: 5)
-                    ],
-                  ),
-                  child: Center(
-                    child: _isScanning 
-                      ? CircularProgressIndicator(color: highlightColor, strokeWidth: 6)
-                      : Icon(Icons.nfc, size: 80, color: highlightColor),
-                  ),
-                ),
-              ],
-            ),
-            
-            const Spacer(),
-            
-            Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(Icons.sensors, color: highlightColor, size: 20),
-                const SizedBox(width: 10),
-                Text(_statusMessage, style: TextStyle(color: highlightColor, fontWeight: FontWeight.bold)),
-              ],
-            ),
+            Text(_statusMessage, style: TextStyle(color: highlightColor, fontWeight: FontWeight.bold, fontSize: 16)),
             const SizedBox(height: 40),
-            
-            SizedBox(
-              width: double.infinity,
-              height: 56,
-              child: ElevatedButton.icon(
-                onPressed: () => context.push('/manual-entry', extra: {
-                  'isEndingVisit': widget.isEndingVisit,
-                  'role': role
-                }),
-                icon: Icon(Icons.keyboard_outlined, color: isDark ? Colors.black : highlightColor),
-                label: Text(
-                  'INGRESO MANUAL', 
-                  style: TextStyle(color: isDark ? Colors.black : highlightColor, fontWeight: FontWeight.bold)
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: isDark ? highlightColor : highlightColor.withOpacity(0.1),
-                  elevation: 0,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                ),
-              ),
-            ),
-            const SizedBox(height: 16),
+            _actionButton('INGRESO MANUAL', Icons.keyboard, highlightColor, 
+              () => context.push('/manual-entry', extra: widget.extra)),
+            const SizedBox(height: 12),
+            _actionButton('REPORTAR FALLA', Icons.error_outline, Colors.redAccent, 
+              () => context.push('/report-incident')),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _actionButton(String label, IconData icon, Color color, VoidCallback onTap) {
+    return SizedBox(
+      width: double.infinity, height: 54,
+      child: ElevatedButton.icon(
+        onPressed: onTap, icon: Icon(icon, color: Colors.white),
+        label: Text(label, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+        style: ElevatedButton.styleFrom(backgroundColor: color, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16))),
       ),
     );
   }
