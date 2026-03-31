@@ -2,16 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class RetailerProfileScreen extends StatelessWidget {
-  const RetailerProfileScreen({super.key});
+  // 1. VARIABLE DINÁMICA: Determina si se muestra el botón de cambiar perfil
+  final bool hasMultipleRoles;
+
+  // 2. CONSTRUCTOR: Por defecto es false
+  const RetailerProfileScreen({
+    super.key,
+    this.hasMultipleRoles = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // SIMULACIÓN DE LÓGICA DE NEGOCIO
-    // Cuando conectes el backend, esto será algo como: usuario.roles.length > 1
-    const bool hasMultipleRoles = true; 
 
     // Colores base (Respetando el diseño original)
     final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);

@@ -37,7 +37,7 @@ import '../../features/shared/presentation/digital_signature_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
-
+import '../../features/carrier/carrier_dashboard_screen.dart';
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
   final String title;
@@ -99,8 +99,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const RoleSelectionScreen(),
       ),
       GoRoute(
+        path: '/role-selection',
+        builder: (context, state) {
+          final extraData = state.extra as Map<String, dynamic>?;
+          final roles = extraData?['roles'] as List<String>? ?? [];
+          return RoleSelectionScreen(availableRoles: roles);
+        },
+      ),
+      GoRoute(
         path: '/profile',
-        builder: (context, state) => const ProfileScreen(),
+        builder: (context, state) => const ProfileScreen(hasMultipleRoles: false),
       ),
       GoRoute(
         path: '/change-password',
@@ -241,7 +249,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-profile',
-        builder: (context, state) => const TechnicianProfileScreen(),
+        builder: (context, state) => const TechnicianProfileScreen(hasMultipleRoles: false),
       ),
       GoRoute(
         path: '/technician-visit/:clientId',
@@ -249,6 +257,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final clientId = state.pathParameters['clientId'] ?? '';
           return TechnicianVisitScreen(clientId: clientId);
         },
+      ),
+      GoRoute(
+        path: '/carrier-dashboard',
+        builder: (context, state) => const CarrierDashboardScreen(),
       ),
     ],
   );

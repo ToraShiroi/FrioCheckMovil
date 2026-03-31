@@ -1,8 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_svg/flutter_svg.dart';
+
 import '../../../core/theme/app_theme.dart';
-import 'package:flutter_svg/flutter_svg.dart'; // Import para SVG
+import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -13,6 +16,16 @@ class LoginScreen extends ConsumerStatefulWidget {
 
 class _LoginScreenState extends ConsumerState<LoginScreen> {
   bool _isPasswordHidden = true;
+
+  final _rutController = TextEditingController();
+  final _passwordController = TextEditingController();
+
+  @override
+  void dispose() {
+    _rutController.dispose();
+    _passwordController.dispose();
+    super.dispose();
+  }
 
   void _abrirConfiguracion() {
     showModalBottomSheet(
@@ -31,8 +44,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text('Configuración del Sistema', 
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Theme.of(context).colorScheme.onSurface)),
+                  Text(
+                    'Configuración del Sistema',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
+                  ),
                   const SizedBox(height: 20),
                   ListTile(
                     leading: const Icon(Icons.dark_mode),
@@ -47,16 +66,60 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
             );
-          }
+          },
         );
       },
     );
+  }
+
+  Future<void> _intentarLogin() async {
+    FocusScope.of(context).unfocus();
+
+    final rut = _rutController.text.trim().replaceAll('.', '');
+    final password = _passwordController.text.trim();
+
+    if (rut.isEmpty || password.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Por favor, ingresa tu RUT y contraseña')),
+      );
+      return;
+    }
+
+    try {
+      final role = await ref.read(authControllerProvider.notifier).login(rut, password);
+      
+      if (!mounted) return;
+
+      if (role != null) {
+        if (role == 'TECHNICIAN' || role == 'TECNICO') {
+          context.push('/technician-dashboard');
+        } else if (role == 'VENDOR' || role == 'VENDEDOR' || role == 'SELLER') {
+          context.push('/home');
+        } else if (role == 'MINORISTA' || role == 'RETAILER') {
+          context.push('/retailer-dashboard');
+        } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
+          context.push('/carrier-dashboard');
+        } else {
+          context.push('/role-selection');
+        }
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('RUT o contraseña incorrectos')),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Error al conectar con el servidor')),
+      );
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final isLoading = ref.watch(authControllerProvider);
 
     return Scaffold(
       body: SafeArea(
@@ -66,7 +129,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               const SizedBox(height: 16),
-              // CABECERA
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -78,12 +140,12 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   TextButton.icon(
                     onPressed: () => context.push('/support'),
                     icon: const Icon(
-                        Icons.info_outline,
-                        size: 16,
-                        color: Color(0xFF9BA4B5),
+                      Icons.info_outline,
+                      size: 16,
+                      color: Color(0xFF9BA4B5),
                     ),
                     label: Text(
-                      'REPORTAR UN PROBLEMA', 
+                      'REPORTAR UN PROBLEMA',
                       style: TextStyle(
                         color: isDark ? Colors.grey.shade400 : const Color(0xFF9BA4B5),
                         fontWeight: FontWeight.bold,
@@ -95,8 +157,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ],
               ),
               const SizedBox(height: 40),
-              
-            // LOGO SVG AQUI
               Center(
                 child: SvgPicture.asset(
                   isDark ? 'assets/logos/FrioCheckDark.svg' : 'assets/logos/FrioCheckLight.svg',
@@ -105,8 +165,6 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              
-              // TEXTOS DE BIENVENIDA
               Text(
                 'Bienvenido de nuevo',
                 textAlign: TextAlign.center,
@@ -119,36 +177,42 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: TextStyle(fontSize: 14, color: Colors.grey),
               ),
               const SizedBox(height: 48),
-              
-              // INPUT: RUT
-              Text('RUT', 
+              Text(
+                'RUT',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold, 
+                  fontWeight: FontWeight.bold,
                   letterSpacing: 1.2,
-                  color: isDark ? colorScheme.primary : colorScheme.onSurface
-                )
+                  color: isDark ? colorScheme.primary : colorScheme.onSurface,
+                ),
               ),
               const SizedBox(height: 8),
-              const TextField(
-                style: TextStyle(color: Colors.black87), // Letra negra para que se lea en fondo blanco
-                decoration: InputDecoration(
+              TextField(
+                controller: _rutController,
+                enabled: !isLoading,
+                keyboardType: TextInputType.text,
+                inputFormatters: [
+                  RutFormatter(),
+                ],
+                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
+                decoration: const InputDecoration(
                   hintText: '11.111.111-1',
                 ),
               ),
               const SizedBox(height: 24),
-              
-              // INPUT: CONTRASEÑA
-              Text('CONTRASEÑA', 
+              Text(
+                'CONTRASEÑA',
                 style: TextStyle(
-                  fontWeight: FontWeight.bold, 
+                  fontWeight: FontWeight.bold,
                   letterSpacing: 1.2,
-                  color: isDark ? colorScheme.primary : colorScheme.onSurface
-                )
+                  color: isDark ? colorScheme.primary : colorScheme.onSurface,
+                ),
               ),
               const SizedBox(height: 8),
               TextField(
+                controller: _passwordController,
+                enabled: !isLoading,
                 obscureText: _isPasswordHidden,
-                style: const TextStyle(color: Colors.black87),
+                style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   hintText: '••••••••',
                   suffixIcon: IconButton(
@@ -165,45 +229,46 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
-              
-              // BOTÓN PRINCIPAL (NARANJA O AZUL)
               Container(
                 height: 56,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  // Degradado naranja para oscuro, azul sólido para claro
-                  gradient: isDark 
-                    ? const LinearGradient(
-                        colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)],
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                      )
-                    : null,
+                  gradient: isDark
+                      ? const LinearGradient(
+                          colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)],
+                          begin: Alignment.topCenter,
+                          end: Alignment.bottomCenter,
+                        )
+                      : null,
                   color: isDark ? null : const Color(0xFF2B323A),
                 ),
                 child: ElevatedButton(
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent, // Lo hace transparente para mostrar el degradado de atrás
+                    backgroundColor: Colors.transparent,
                     shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12),
                     ),
                   ),
-                  onPressed: () => context.push('/role-selection'),
-                  child: const Text(
-                    'Login',
-                    style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                  ),
+                  onPressed: isLoading ? null : _intentarLogin,
+                  child: isLoading
+                      ? const SizedBox(
+                          height: 24,
+                          width: 24,
+                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
+                        )
+                      : const Text(
+                          'Login',
+                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
+                        ),
                 ),
               ),
               const SizedBox(height: 40),
-              
-              // ENLACE: OLVIDASTE TU CONTRASEÑA
               Center(
                 child: TextButton(
                   onPressed: () => context.push('/recovery-request'),
                   child: Text(
-                    '¿Olvidaste tú contraseña?',
+                    '¿Olvidaste tu contraseña?',
                     style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -212,6 +277,45 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class RutFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.text.contains('@') || newValue.text.contains('.com')) {
+      return newValue;
+    }
+
+    String text = newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
+
+    if (text.isEmpty) return newValue.copyWith(text: '');
+
+    if (text.length > 9) {
+      text = text.substring(0, 9);
+    }
+
+    String formatted = '';
+    if (text.length > 1) {
+      String verifier = text.substring(text.length - 1);
+      String numbers = text.substring(0, text.length - 1);
+
+      String formattedNumbers = '';
+      for (int i = numbers.length - 1, j = 1; i >= 0; i--, j++) {
+        formattedNumbers = numbers[i] + formattedNumbers;
+        if (j % 3 == 0 && i != 0) {
+          formattedNumbers = '.$formattedNumbers';
+        }
+      }
+      formatted = '$formattedNumbers-$verifier';
+    } else {
+      formatted = text;
+    }
+
+    return TextEditingValue(
+      text: formatted,
+      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

@@ -2,15 +2,19 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 
 class TechnicianProfileScreen extends StatelessWidget {
-  const TechnicianProfileScreen({super.key});
+  // 1. VARIABLE DINÁMICA: Para saber si mostramos el botón de cambiar perfil
+  final bool hasMultipleRoles;
+
+  // 2. CONSTRUCTOR: Por defecto es false
+  const TechnicianProfileScreen({
+    super.key,
+    this.hasMultipleRoles = false,
+  });
 
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // SIMULACIÓN DE LÓGICA DE NEGOCIO
-    const bool hasMultipleRoles = true; 
 
     // Colores base adaptados al Técnico
     final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
@@ -133,7 +137,7 @@ class TechnicianProfileScreen extends StatelessWidget {
 
             // --- BOTONES DE ACCIÓN ---
             
-            // 1. Botón de Cambiar de Cuenta (SÓLO SI TIENE MÁS DE 1 ROL)
+            // 1. Botón de Cambiar de Cuenta (SÓLO SE MUESTRA SI hasMultipleRoles ES TRUE)
             if (hasMultipleRoles) ...[
               SizedBox(
                 width: double.infinity,
