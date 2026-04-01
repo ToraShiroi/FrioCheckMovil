@@ -1,46 +1,51 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../auth/providers/auth_provider.dart';
 
-class ProfileScreen extends StatelessWidget {
-  // 1. VARIABLE DINÁMICA: Ahora la pantalla recibe esto desde afuera
-  final bool hasMultipleRoles;
-
-  // 2. CONSTRUCTOR: Por defecto es false para que no muestre el botón por error
-  const ProfileScreen({
-    super.key, 
-    this.hasMultipleRoles = false,
-  });
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
 
     // Colores base
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = colorScheme.onSurface;
-    final primaryCyan = isDark ? const Color(0xFF1CB4D5) : const Color(0xFF607D8B);
+    final primaryCyan =
+        isDark ? const Color(0xFF1CB4D5) : const Color(0xFF607D8B);
 
     return Scaffold(
       backgroundColor: backgroundColor,
-      
+
       // 1. APP BAR
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04)),
+          icon: Icon(Icons.arrow_back,
+              color:
+                  isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04)),
           onPressed: () {
             context.pop(); // Este comando cierra la pantalla
           },
         ),
-        title: Text('PERFIL DE USUARIO', 
-          style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+        title: Text('PERFIL DE USUARIO',
+            style: TextStyle(
+                color: textColor,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.0)),
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined, color: Color(0xFFE85D04), size: 20),
+            icon: const Icon(Icons.edit_outlined,
+                color: Color(0xFFE85D04), size: 20),
             onPressed: () {
               // Acción para editar perfil
             },
@@ -59,12 +64,13 @@ class ProfileScreen extends StatelessWidget {
               alignment: Alignment.bottomRight,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(4), // Espacio para el aro degradado
+                  padding:
+                      const EdgeInsets.all(4), // Espacio para el aro degradado
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: isDark 
-                          ? [const Color(0xFF1CB4D5), const Color(0xFF10B981)] 
+                      colors: isDark
+                          ? [const Color(0xFF1CB4D5), const Color(0xFF10B981)]
                           : [Colors.grey.shade300, Colors.grey.shade300],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -74,7 +80,8 @@ class ProfileScreen extends StatelessWidget {
                     radius: 50,
                     backgroundColor: Colors.grey.shade200,
                     // Placeholder para la foto
-                    child: const Icon(Icons.person, size: 50, color: Colors.grey), 
+                    child:
+                        const Icon(Icons.person, size: 50, color: Colors.grey),
                   ),
                 ),
                 // Iconito de check naranja
@@ -93,9 +100,18 @@ class ProfileScreen extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Juan Delgado', style: TextStyle(color: textColor, fontSize: 24, fontWeight: FontWeight.bold)),
+            Text('Juan Delgado',
+                style: TextStyle(
+                    color: textColor,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('VENDEDOR EN TERRENO', style: TextStyle(color: primaryCyan, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('VENDEDOR EN TERRENO',
+                style: TextStyle(
+                    color: primaryCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -103,53 +119,96 @@ class ProfileScreen extends StatelessWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('ID DE EMPLEADO: #V782910', style: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade700, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+              child: Text('ID DE EMPLEADO: #V782910',
+                  style: TextStyle(
+                      color: isDark ? Colors.grey : Colors.grey.shade700,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5)),
             ),
             const SizedBox(height: 32),
 
             // --- INFORMACIÓN PERSONAL ---
-            Align(alignment: Alignment.centerLeft, child: Text('INFORMACIÓN PERSONAL', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('INFORMACIÓN PERSONAL',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('NOMBRE COMPLETO', 'Juan Carlos Delgado Ruiz', Icons.person_outline, cardColor, isDark),
+            _buildInfoTile('NOMBRE COMPLETO', 'Juan Carlos Delgado Ruiz',
+                Icons.person_outline, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', 'j.delgado@corporativo.com', Icons.email_outlined, cardColor, isDark),
+            _buildInfoTile('CORREO ELECTRÓNICO', 'j.delgado@corporativo.com',
+                Icons.email_outlined, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO', '+56 9 8765 4321', Icons.phone_outlined, cardColor, isDark),
+            _buildInfoTile('TELÉFONO', '+56 9 8765 4321', Icons.phone_outlined,
+                cardColor, isDark),
             const SizedBox(height: 24),
 
             // --- INFORMACIÓN PROFESIONAL ---
-            Align(alignment: Alignment.centerLeft, child: Text('INFORMACIÓN PROFESIONAL', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('INFORMACIÓN PROFESIONAL',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('ZONA ASIGNADA', 'Región Metropolitana - Sector Sur', Icons.map_outlined, cardColor, isDark, iconColor: const Color(0xFFFA8B3B)),
+            _buildInfoTile('ZONA ASIGNADA', 'Región Metropolitana - Sector Sur',
+                Icons.map_outlined, cardColor, isDark,
+                iconColor: const Color(0xFFFA8B3B)),
             const SizedBox(height: 8),
-            _buildInfoTile('ANTIGÜEDAD', '4 años y 6 meses', Icons.calendar_today_outlined, cardColor, isDark, iconColor: const Color(0xFFFA8B3B)),
+            _buildInfoTile('ANTIGÜEDAD', '4 años y 6 meses',
+                Icons.calendar_today_outlined, cardColor, isDark,
+                iconColor: const Color(0xFFFA8B3B)),
             const SizedBox(height: 24),
 
             // --- CONFIGURACIÓN Y CUENTA ---
-            Align(alignment: Alignment.centerLeft, child: Text('CONFIGURACIÓN Y CUENTA', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('CONFIGURACIÓN Y CUENTA',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildSettingsTile('Cambiar Contraseña', Icons.lock_outline, cardColor, isDark, onTap: () {
+            _buildSettingsTile(
+                'Cambiar Contraseña', Icons.lock_outline, cardColor, isDark,
+                onTap: () {
               context.push('/change-password');
             }),
-            _buildSettingsTile('Notificaciones', Icons.notifications_none, cardColor, isDark),
+            _buildSettingsTile(
+                'Notificaciones', Icons.notifications_none, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildSettingsTile('Política de Privacidad', Icons.privacy_tip_outlined, cardColor, isDark),
+            _buildSettingsTile('Política de Privacidad',
+                Icons.privacy_tip_outlined, cardColor, isDark),
             const SizedBox(height: 32),
 
             // --- BOTONES DE ACCIÓN ---
-            
+
             // 1. Botón de Cambiar de Cuenta (SÓLO SE MUESTRA SI hasMultipleRoles ES TRUE)
             if (hasMultipleRoles) ...[
               SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton.icon(
-                  onPressed: () => context.go('/role-selection'), // Vuelve al selector de roles
+                  onPressed: () {
+                    final roles = ref.read(userRolesProvider);
+                    context.push('/role-selection', extra: roles);
+                  },
                   icon: const Icon(Icons.swap_horiz, color: Colors.white),
-                  label: const Text('Cambiar de Cuenta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  label: const Text('Cambiar de Cuenta',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: const Color(0xFFE85D04),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25)),
                     elevation: isDark ? 0 : 5,
                     shadowColor: const Color(0xFFE85D04).withOpacity(0.5),
                   ),
@@ -163,13 +222,23 @@ class ProfileScreen extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: OutlinedButton.icon(
-                onPressed: () => context.go('/login'), // Vuelve al login y limpia todo
+                onPressed: () {
+                  clearAuthSession(ref);
+                  context.go('/login');
+                },
                 icon: const Icon(Icons.logout, color: Color(0xFFE85D04)),
-                label: const Text('Cerrar Sesión', style: TextStyle(color: Color(0xFFE85D04), fontWeight: FontWeight.bold)),
+                label: const Text('Cerrar Sesión',
+                    style: TextStyle(
+                        color: Color(0xFFE85D04), fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
-                  side: BorderSide(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                  backgroundColor:
+                      isDark ? const Color(0xFF131B2A) : Colors.white,
+                  side: BorderSide(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.grey.shade300),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25)),
                 ),
               ),
             ),
@@ -182,8 +251,11 @@ class ProfileScreen extends StatelessWidget {
 
   // WIDGETS AUXILIARES PARA LIMPIAR EL CÓDIGO
 
-  Widget _buildInfoTile(String title, String subtitle, IconData icon, Color cardColor, bool isDark, {Color? iconColor}) {
-    final defaultIconColor = isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04);
+  Widget _buildInfoTile(String title, String subtitle, IconData icon,
+      Color cardColor, bool isDark,
+      {Color? iconColor}) {
+    final defaultIconColor =
+        isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04);
     final finalIconColor = iconColor ?? defaultIconColor;
 
     return Container(
@@ -191,14 +263,18 @@ class ProfileScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+        border: isDark
+            ? Border.all(color: Colors.white.withOpacity(0.05))
+            : Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark ? finalIconColor.withOpacity(0.1) : const Color(0xFFFEF0E6),
+              color: isDark
+                  ? finalIconColor.withOpacity(0.1)
+                  : const Color(0xFFFEF0E6),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: finalIconColor, size: 20),
@@ -208,9 +284,18 @@ class ProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: Colors.grey.shade500, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                Text(title,
+                    style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E232C), fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(subtitle,
+                    style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF1E232C),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold)),
               ],
             ),
           )
@@ -219,18 +304,27 @@ class ProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingsTile(String title, IconData icon, Color cardColor, bool isDark, {VoidCallback? onTap}) {
+  Widget _buildSettingsTile(
+      String title, IconData icon, Color cardColor, bool isDark,
+      {VoidCallback? onTap}) {
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+        border: isDark
+            ? Border.all(color: Colors.white.withOpacity(0.05))
+            : Border.all(color: Colors.grey.shade200),
       ),
       child: ListTile(
         leading: Icon(icon, color: Colors.grey.shade400, size: 22),
-        title: Text(title, style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E232C), fontSize: 14, fontWeight: FontWeight.bold)),
-        trailing: Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey.shade600),
-        onTap: onTap, 
+        title: Text(title,
+            style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF1E232C),
+                fontSize: 14,
+                fontWeight: FontWeight.bold)),
+        trailing: Icon(Icons.arrow_forward_ios,
+            size: 14, color: Colors.grey.shade600),
+        onTap: onTap,
       ),
     );
   }

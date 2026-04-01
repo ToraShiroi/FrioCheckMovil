@@ -37,7 +37,9 @@ import '../../features/shared/presentation/digital_signature_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
-import '../../features/carrier/carrier_dashboard_screen.dart';
+import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
+import '../../features/carrier/presentation/driver_profile_screen.dart';
+
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
   final String title;
@@ -45,31 +47,34 @@ class PlaceholderScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(title: Text(title)),
-    body: Center(
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Text(title, style: const TextStyle(fontSize: 20)),
-          const SizedBox(height: 20),
-          ElevatedButton(
-            onPressed: () => context.push('/nfc-scan'),
-            child: const Text('Ir a Escanear Activo (CORE)'),
+        appBar: AppBar(title: Text(title)),
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(title, style: const TextStyle(fontSize: 20)),
+              const SizedBox(height: 20),
+              ElevatedButton(
+                onPressed: () => context.push('/nfc-scan'),
+                child: const Text('Ir a Escanear Activo (CORE)'),
+              ),
+            ],
           ),
-        ],
-      ),
-    ),
-  );
+        ),
+      );
 }
 
 /// Proveedor global de enrutamiento.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
     initialLocation: '/login', // Inicia pagina de Login al comenzar aplicación
+
+    //initialLocation: '/role-selection', // Para pruebas rápidas, inicia en selección de rol. Cambiar a '/login' para producción.
+
     routes: [
       GoRoute(
         path: '/login',
-        builder: (context, state) => const LoginScreen(), 
+        builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
         path: '/home',
@@ -96,25 +101,20 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/role-selection',
-        builder: (context, state) => const RoleSelectionScreen(),
-      ),
-      GoRoute(
-        path: '/role-selection',
         builder: (context, state) {
-          final extraData = state.extra as Map<String, dynamic>?;
-          final roles = extraData?['roles'] as List<String>? ?? [];
+          final roles = state.extra as List<String>? ?? [];
           return RoleSelectionScreen(availableRoles: roles);
         },
       ),
       GoRoute(
         path: '/profile',
-        builder: (context, state) => const ProfileScreen(hasMultipleRoles: false),
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: '/change-password',
         builder: (context, state) => const ChangePasswordScreen(),
       ),
-      
+
       // --- RUTAS MODIFICADAS PARA PASAR VARIABLES ENTRE ELLAS ---
 
       GoRoute(
@@ -122,7 +122,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) {
           // Extraemos el mapa de datos que enviamos desde el dashboard
           final extra = state.extra as Map<String, dynamic>?;
-          
+
           return NfcScanScreen(
             isEndingVisit: extra?['isEndingVisit'] ?? false,
             expectedNfcId: extra?['expectedNfcId'],
@@ -133,7 +133,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/customer-visit',
         builder: (context, state) {
-          // Si llegamos desde un escaneo exitoso, recibe la ID. 
+          // Si llegamos desde un escaneo exitoso, recibe la ID.
           // Si llegamos desde ingreso manual, recibe 'MANUAL' (u otra cadena).
           final nfcId = state.extra as String? ?? 'INGRESO_MANUAL';
           return CustomerVisitScreen(nfcId: nfcId);
@@ -145,7 +145,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Recibe la instrucción de si estamos finalizando o no
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final isEndingVisit = extra['isEndingVisit'] as bool? ?? false;
-          
+
           return ManualEntryScreen(isEndingVisit: isEndingVisit);
         },
       ),
@@ -156,9 +156,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           final lat = double.tryParse(state.uri.queryParameters['lat'] ?? '');
           final lng = double.tryParse(state.uri.queryParameters['lng'] ?? '');
           final name = state.uri.queryParameters['name'] ?? 'Cliente';
-          
+
           // Se los pasamos a tu pantalla del mapa
-          return CustomerMapScreen(targetLat: lat, targetLng: lng, targetName: name);
+          return CustomerMapScreen(
+              targetLat: lat, targetLng: lng, targetName: name);
         },
       ),
       GoRoute(
@@ -239,7 +240,7 @@ final routerProvider = Provider<GoRouter>((ref) {
           // Extraemos los datos enviados. Si no hay, ponemos valores por defecto.
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final title = extra['title'] as String? ?? 'Firma de Conformidad';
-          final documentId = extra['documentId'] as String? ?? 'Documento';      
+          final documentId = extra['documentId'] as String? ?? 'Documento';
           return DigitalSignatureScreen(title: title, documentId: documentId);
         },
       ),
@@ -249,7 +250,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-profile',
-        builder: (context, state) => const TechnicianProfileScreen(hasMultipleRoles: false),
+        builder: (context, state) => const TechnicianProfileScreen(),
       ),
       GoRoute(
         path: '/technician-visit/:clientId',
@@ -260,7 +261,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/carrier-dashboard',
-        builder: (context, state) => const CarrierDashboardScreen(),
+        builder: (context, state) => const DriverDashboardScreen(),
+      ),
+      GoRoute(
+        path: '/driver-profile',
+        builder: (context, state) => const DriverProfileScreen(),
       ),
     ],
   );

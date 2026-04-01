@@ -1,30 +1,28 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../auth/providers/auth_provider.dart';
 
-class TechnicianProfileScreen extends StatelessWidget {
-  // 1. VARIABLE DINÁMICA: Para saber si mostramos el botón de cambiar perfil
-  final bool hasMultipleRoles;
-
-  // 2. CONSTRUCTOR: Por defecto es false
-  const TechnicianProfileScreen({
-    super.key,
-    this.hasMultipleRoles = false,
-  });
+class TechnicianProfileScreen extends ConsumerWidget {
+  const TechnicianProfileScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
 
     // Colores base adaptados al Técnico
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = colorScheme.onSurface;
-    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final primaryCyan =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
-      
+
       // 1. APP BAR
       appBar: AppBar(
         backgroundColor: Colors.transparent,
@@ -35,8 +33,12 @@ class TechnicianProfileScreen extends StatelessWidget {
             context.pop();
           },
         ),
-        title: Text('PERFIL TÉCNICO', 
-          style: TextStyle(color: textColor, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+        title: Text('PERFIL TÉCNICO',
+            style: TextStyle(
+                color: textColor,
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.0)),
         centerTitle: true,
         actions: [
           IconButton(
@@ -59,12 +61,12 @@ class TechnicianProfileScreen extends StatelessWidget {
               alignment: Alignment.bottomRight,
               children: [
                 Container(
-                  padding: const EdgeInsets.all(4), 
+                  padding: const EdgeInsets.all(4),
                   decoration: BoxDecoration(
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
-                      colors: isDark 
-                          ? [primaryCyan, const Color(0xFF10B981)] 
+                      colors: isDark
+                          ? [primaryCyan, const Color(0xFF10B981)]
                           : [Colors.grey.shade300, Colors.grey.shade300],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -74,7 +76,8 @@ class TechnicianProfileScreen extends StatelessWidget {
                     radius: 50,
                     backgroundColor: Colors.grey.shade200,
                     // Cambiamos el icono a uno más técnico
-                    child: const Icon(Icons.engineering, size: 50, color: Colors.grey), 
+                    child: const Icon(Icons.engineering,
+                        size: 50, color: Colors.grey),
                   ),
                 ),
                 Container(
@@ -86,15 +89,25 @@ class TechnicianProfileScreen extends StatelessWidget {
                   child: CircleAvatar(
                     radius: 12,
                     backgroundColor: primaryCyan,
-                    child: const Icon(Icons.check, color: Colors.white, size: 14),
+                    child:
+                        const Icon(Icons.check, color: Colors.white, size: 14),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Text('Roberto Fuentes', style: TextStyle(color: textColor, fontSize: 24, fontWeight: FontWeight.bold)),
+            Text('Roberto Fuentes',
+                style: TextStyle(
+                    color: textColor,
+                    fontSize: 24,
+                    fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('TÉCNICO ESPECIALISTA', style: TextStyle(color: primaryCyan, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('TÉCNICO ESPECIALISTA',
+                style: TextStyle(
+                    color: primaryCyan,
+                    fontSize: 11,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -102,53 +115,96 @@ class TechnicianProfileScreen extends StatelessWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('ID DE EMPLEADO: #T-99201', style: TextStyle(color: isDark ? Colors.grey : Colors.grey.shade700, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+              child: Text('ID DE EMPLEADO: #T-99201',
+                  style: TextStyle(
+                      color: isDark ? Colors.grey : Colors.grey.shade700,
+                      fontSize: 10,
+                      fontWeight: FontWeight.bold,
+                      letterSpacing: 0.5)),
             ),
             const SizedBox(height: 32),
 
             // --- INFORMACIÓN PERSONAL ---
-            Align(alignment: Alignment.centerLeft, child: Text('INFORMACIÓN PERSONAL', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('INFORMACIÓN PERSONAL',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('NOMBRE COMPLETO', 'Roberto Andrés Fuentes Moya', Icons.person_outline, cardColor, isDark, primaryCyan),
+            _buildInfoTile('NOMBRE COMPLETO', 'Roberto Andrés Fuentes Moya',
+                Icons.person_outline, cardColor, isDark, primaryCyan),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', 'r.fuentes@friocheck.cl', Icons.email_outlined, cardColor, isDark, primaryCyan),
+            _buildInfoTile('CORREO ELECTRÓNICO', 'r.fuentes@friocheck.cl',
+                Icons.email_outlined, cardColor, isDark, primaryCyan),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO MÓVIL', '+56 9 3322 1100', Icons.phone_outlined, cardColor, isDark, primaryCyan),
+            _buildInfoTile('TELÉFONO MÓVIL', '+56 9 3322 1100',
+                Icons.phone_outlined, cardColor, isDark, primaryCyan),
             const SizedBox(height: 24),
 
             // --- INFORMACIÓN PROFESIONAL ---
-            Align(alignment: Alignment.centerLeft, child: Text('INFORMACIÓN PROFESIONAL', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('INFORMACIÓN PROFESIONAL',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('ESPECIALIDAD', 'Refrigeración Comercial (Nivel 3)', Icons.build_circle_outlined, cardColor, isDark, primaryCyan, iconColor: const Color(0xFFFA8B3B)),
+            _buildInfoTile('ESPECIALIDAD', 'Refrigeración Comercial (Nivel 3)',
+                Icons.build_circle_outlined, cardColor, isDark, primaryCyan,
+                iconColor: const Color(0xFFFA8B3B)),
             const SizedBox(height: 8),
-            _buildInfoTile('LICENCIA DE CONDUCIR', 'Clase B - Vigente', Icons.drive_eta_outlined, cardColor, isDark, primaryCyan, iconColor: const Color(0xFFFA8B3B)),
+            _buildInfoTile('LICENCIA DE CONDUCIR', 'Clase B - Vigente',
+                Icons.drive_eta_outlined, cardColor, isDark, primaryCyan,
+                iconColor: const Color(0xFFFA8B3B)),
             const SizedBox(height: 24),
 
             // --- CONFIGURACIÓN Y CUENTA ---
-            Align(alignment: Alignment.centerLeft, child: Text('CONFIGURACIÓN Y CUENTA', style: TextStyle(color: primaryCyan, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0))),
+            Align(
+                alignment: Alignment.centerLeft,
+                child: Text('CONFIGURACIÓN Y CUENTA',
+                    style: TextStyle(
+                        color: primaryCyan,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildSettingsTile('Cambiar Contraseña', Icons.lock_outline, cardColor, isDark, onTap: () {
+            _buildSettingsTile(
+                'Cambiar Contraseña', Icons.lock_outline, cardColor, isDark,
+                onTap: () {
               context.push('/change-password');
             }),
-            _buildSettingsTile('Notificaciones', Icons.notifications_none, cardColor, isDark),
+            _buildSettingsTile(
+                'Notificaciones', Icons.notifications_none, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildSettingsTile('Soporte App Técnicos', Icons.help_outline, cardColor, isDark),
+            _buildSettingsTile(
+                'Soporte App Técnicos', Icons.help_outline, cardColor, isDark),
             const SizedBox(height: 32),
 
             // --- BOTONES DE ACCIÓN ---
-            
+
             // 1. Botón de Cambiar de Cuenta (SÓLO SE MUESTRA SI hasMultipleRoles ES TRUE)
             if (hasMultipleRoles) ...[
               SizedBox(
                 width: double.infinity,
                 height: 50,
                 child: ElevatedButton.icon(
-                  onPressed: () => context.go('/role-selection'), // Vuelve al selector de roles
+                  onPressed: () {
+                    final roles = ref.read(userRolesProvider);
+                    context.push('/role-selection', extra: roles);
+                  },
                   icon: const Icon(Icons.swap_horiz, color: Colors.white),
-                  label: const Text('Cambiar Perfil', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+                  label: const Text('Cambiar Perfil',
+                      style: TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryCyan,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(25)),
                     elevation: isDark ? 0 : 5,
                     shadowColor: primaryCyan.withOpacity(0.5),
                   ),
@@ -162,17 +218,27 @@ class TechnicianProfileScreen extends StatelessWidget {
               width: double.infinity,
               height: 50,
               child: OutlinedButton.icon(
-                onPressed: () => context.go('/login'), // Vuelve al login y limpia todo
+                onPressed: () {
+                  clearAuthSession(ref);
+                  context.go('/login');
+                },
                 icon: Icon(Icons.logout, color: primaryCyan),
-                label: Text('Cerrar Sesión', style: TextStyle(color: primaryCyan, fontWeight: FontWeight.bold)),
+                label: Text('Cerrar Sesión',
+                    style: TextStyle(
+                        color: primaryCyan, fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
-                  side: BorderSide(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300),
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(25)),
+                  backgroundColor:
+                      isDark ? const Color(0xFF131B2A) : Colors.white,
+                  side: BorderSide(
+                      color: isDark
+                          ? Colors.white.withOpacity(0.1)
+                          : Colors.grey.shade300),
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(25)),
                 ),
               ),
             ),
-            const SizedBox(height: 40), 
+            const SizedBox(height: 40),
           ],
         ),
       ),
@@ -180,7 +246,9 @@ class TechnicianProfileScreen extends StatelessWidget {
   }
 
   // WIDGETS AUXILIARES PARA LIMPIAR EL CÓDIGO
-  Widget _buildInfoTile(String title, String subtitle, IconData icon, Color cardColor, bool isDark, Color defaultColor, {Color? iconColor}) {
+  Widget _buildInfoTile(String title, String subtitle, IconData icon,
+      Color cardColor, bool isDark, Color defaultColor,
+      {Color? iconColor}) {
     final finalIconColor = iconColor ?? defaultColor;
 
     return Container(
@@ -188,14 +256,18 @@ class TechnicianProfileScreen extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+        border: isDark
+            ? Border.all(color: Colors.white.withOpacity(0.05))
+            : Border.all(color: Colors.grey.shade200),
       ),
       child: Row(
         children: [
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: isDark ? finalIconColor.withOpacity(0.1) : finalIconColor.withOpacity(0.05),
+              color: isDark
+                  ? finalIconColor.withOpacity(0.1)
+                  : finalIconColor.withOpacity(0.05),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: finalIconColor, size: 20),
@@ -205,9 +277,18 @@ class TechnicianProfileScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: TextStyle(color: Colors.grey.shade500, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 0.5)),
+                Text(title,
+                    style: TextStyle(
+                        color: Colors.grey.shade500,
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 0.5)),
                 const SizedBox(height: 2),
-                Text(subtitle, style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E232C), fontSize: 13, fontWeight: FontWeight.bold)),
+                Text(subtitle,
+                    style: TextStyle(
+                        color: isDark ? Colors.white : const Color(0xFF1E232C),
+                        fontSize: 13,
+                        fontWeight: FontWeight.bold)),
               ],
             ),
           )
@@ -216,18 +297,27 @@ class TechnicianProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildSettingsTile(String title, IconData icon, Color cardColor, bool isDark, {VoidCallback? onTap}) {
+  Widget _buildSettingsTile(
+      String title, IconData icon, Color cardColor, bool isDark,
+      {VoidCallback? onTap}) {
     return Container(
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+        border: isDark
+            ? Border.all(color: Colors.white.withOpacity(0.05))
+            : Border.all(color: Colors.grey.shade200),
       ),
       child: ListTile(
         leading: Icon(icon, color: Colors.grey.shade400, size: 22),
-        title: Text(title, style: TextStyle(color: isDark ? Colors.white : const Color(0xFF1E232C), fontSize: 14, fontWeight: FontWeight.bold)),
-        trailing: Icon(Icons.arrow_forward_ios, size: 14, color: Colors.grey.shade600),
-        onTap: onTap, 
+        title: Text(title,
+            style: TextStyle(
+                color: isDark ? Colors.white : const Color(0xFF1E232C),
+                fontSize: 14,
+                fontWeight: FontWeight.bold)),
+        trailing: Icon(Icons.arrow_forward_ios,
+            size: 14, color: Colors.grey.shade600),
+        onTap: onTap,
       ),
     );
   }

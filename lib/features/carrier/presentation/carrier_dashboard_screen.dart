@@ -1,0 +1,284 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+// Importa aquí tus pantallas reales de transportista
+// import 'driver_map_screen.dart';
+// import 'driver_truck_inventory_screen.dart';
+// import 'driver_credential_screen.dart';
+
+class DriverDashboardScreen extends StatefulWidget {
+  const DriverDashboardScreen({super.key});
+
+  @override
+  State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
+}
+
+class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
+  int _selectedIndex = 0;
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+
+    // VISTAS DEL MENÚ INFERIOR PARA TRANSPORTISTA
+    final List<Widget> pages = [
+      const _DriverHomeBody(),
+      const Center(child: Text("Mapa de Ruta")), // DriverMapScreen()
+      const Center(child: Text("Carga del Camión")), // DriverTruckInventoryScreen()
+      const Center(child: Text("Mi Credencial")), // DriverCredentialScreen()
+    ];
+
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        automaticallyImplyLeading: false,
+        title: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('Horvex Logística', style: TextStyle(color: primaryColor, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('Hoja de Ruta', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
+        actions: [
+          GestureDetector(
+            onTap: () => context.push('/driver-profile'),
+            child: Container(
+              margin: const EdgeInsets.only(right: 20),
+              padding: const EdgeInsets.all(2),
+              decoration: BoxDecoration(
+                shape: BoxShape.circle,
+                border: Border.all(color: primaryColor, width: 2),
+              ),
+              child: const CircleAvatar(
+                radius: 16,
+                backgroundColor: Colors.grey,
+                child: Icon(Icons.local_shipping, size: 18, color: Colors.white),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: IndexedStack(
+        index: _selectedIndex,
+        children: pages,
+      ),
+      bottomNavigationBar: BottomNavigationBar(
+        currentIndex: _selectedIndex,
+        onTap: (index) => setState(() => _selectedIndex = index),
+        backgroundColor: isDark ? const Color(0xFF09101C) : Colors.white,
+        selectedItemColor: primaryColor,
+        unselectedItemColor: Colors.blueGrey.shade300,
+        selectedFontSize: 10,
+        unselectedFontSize: 10,
+        type: BottomNavigationBarType.fixed,
+        items: const [
+          BottomNavigationBarItem(
+            icon: Icon(Icons.inventory_2_outlined),
+            activeIcon: Icon(Icons.inventory_2),
+            label: 'PEDIDOS',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.route_outlined),
+            activeIcon: Icon(Icons.route),
+            label: 'RUTA',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.local_shipping_outlined),
+            activeIcon: Icon(Icons.local_shipping),
+            label: 'CAMIÓN',
+          ),
+          BottomNavigationBarItem(
+            icon: Icon(Icons.badge_outlined),
+            activeIcon: Icon(Icons.badge),
+            label: 'CREDENCIAL',
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _DriverHomeBody extends StatelessWidget {
+  const _DriverHomeBody();
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+    final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(24.0),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Hola, Juan Carlos', style: TextStyle(color: primaryText, fontSize: 24, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 4),
+          Text('Tienes 5 paradas programadas para hoy.', style: TextStyle(color: secondaryText, fontSize: 14)),
+          const SizedBox(height: 32),
+
+          // BOTÓN PRINCIPAL: ESCANEO NFC (Carga o Entrega)
+          InkWell(
+            onTap: () {
+              context.push('/nfc-scan', extra: {
+                'role': 'DRIVER',
+                'isEndingVisit': false,
+              });
+            },
+            borderRadius: BorderRadius.circular(20),
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  colors: isDark 
+                      ? [const Color(0xFF005C7A), const Color(0xFF00B4D8)] 
+                      : [primaryColor, const Color(0xFF0077B6)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: [
+                  BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
+                ],
+              ),
+              child: const Column(
+                children: [
+                  Icon(Icons.nfc, color: Colors.white, size: 48),
+                  SizedBox(height: 12),
+                  Text('Escanear Activo / Pedido', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  SizedBox(height: 4),
+                  Text('Usa NFC para validar carga o realizar entrega', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 32),
+
+          Text('PROXIMAS ENTREGAS', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+          const SizedBox(height: 16),
+
+          _buildDeliveryCard(
+            context: context,
+            clientId: 'C-7721',
+            clientName: 'Market La Esquina',
+            task: 'Entrega: 1 Freezer + 5 Cajas',
+            status: 'EN RUTA',
+            statusColor: Colors.orange,
+            primaryColor: primaryColor,
+            cardColor: cardColor,
+            primaryText: primaryText,
+            secondaryText: secondaryText,
+            isDark: isDark,
+          ),
+          
+          _buildDeliveryCard(
+            context: context,
+            clientId: 'R-4410',
+            clientName: 'Botillería Oasis',
+            task: 'Retiro: 2 Máquinas (Mermas)',
+            status: 'PENDIENTE',
+            statusColor: Colors.redAccent,
+            primaryColor: primaryColor,
+            cardColor: cardColor,
+            primaryText: primaryText,
+            secondaryText: secondaryText,
+            isDark: isDark,
+          ),
+          
+          const SizedBox(height: 40),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDeliveryCard({
+    required BuildContext context,
+    required String clientId,
+    required String clientName,
+    required String task,
+    required String status,
+    required Color statusColor,
+    required Color primaryColor,
+    required Color cardColor,
+    required Color primaryText,
+    required Color secondaryText,
+    required bool isDark,
+  }) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                decoration: BoxDecoration(
+                  color: statusColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(status, style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold)),
+              ),
+              const Icon(Icons.chevron_right, color: Colors.grey),
+            ],
+          ),
+          const SizedBox(height: 16),
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: primaryColor.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(Icons.storefront, color: primaryColor, size: 28),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(clientName, style: TextStyle(color: primaryText, fontSize: 15, fontWeight: FontWeight.bold)),
+                    Text('ID Cliente: $clientId', style: TextStyle(color: secondaryText, fontSize: 12)),
+                    const SizedBox(height: 4),
+                    Text(task, style: TextStyle(color: primaryColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            child: OutlinedButton(
+              onPressed: () {
+                // Aquí navegas al detalle de la entrega específica
+                context.push('/driver-delivery-detail/$clientId');
+              },
+              style: OutlinedButton.styleFrom(
+                side: BorderSide(color: primaryColor.withOpacity(0.5)),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+              child: const Text('Gestionar Entrega', style: TextStyle(fontWeight: FontWeight.bold)),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

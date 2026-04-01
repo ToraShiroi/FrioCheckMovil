@@ -75,6 +75,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   Future<void> _intentarLogin() async {
     FocusScope.of(context).unfocus();
 
+    // --- LÓGICA DE ENVÍO ---
+    // Limpiamos los puntos para la lectura humana, pero DEJAMOS el guion para tu servidor
     final rut = _rutController.text.trim().replaceAll('.', '');
     final password = _passwordController.text.trim();
 
@@ -86,21 +88,24 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
 
     try {
-      final role = await ref.read(authControllerProvider.notifier).login(rut, password);
-      
+      final roles = await ref.read(authControllerProvider.notifier).login(rut, password);
+
       if (!mounted) return;
 
-      if (role != null) {
-        if (role == 'TECHNICIAN' || role == 'TECNICO') {
-          context.push('/technician-dashboard');
-        } else if (role == 'VENDOR' || role == 'VENDEDOR' || role == 'SELLER') {
-          context.push('/home');
-        } else if (role == 'MINORISTA' || role == 'RETAILER') {
-          context.push('/retailer-dashboard');
-        } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
-          context.push('/carrier-dashboard');
+      if (roles != null && roles.isNotEmpty) {
+        ref.read(userRolesProvider.notifier).state = roles;
+
+        if (roles.length == 1) {
+          final role = roles.first;
+          if (role == 'TECHNICIAN' || role == 'TECNICO') {
+            context.push('/technician-dashboard');
+          } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
+            context.push('/carrier-dashboard');
+          } else {
+            context.push('/role-selection');
+          }
         } else {
-          context.push('/role-selection');
+          context.push('/role-selection', extra: roles);
         }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -109,9 +114,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Error al conectar con el servidor')),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Error: $e')));
     }
   }
 
@@ -135,24 +138,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   IconButton(
                     icon: const Icon(Icons.settings, color: Colors.grey),
                     onPressed: _abrirConfiguracion,
-                    tooltip: 'Configuración',
                   ),
                   TextButton.icon(
                     onPressed: () => context.push('/support'),
-                    icon: const Icon(
-                      Icons.info_outline,
-                      size: 16,
-                      color: Color(0xFF9BA4B5),
-                    ),
-                    label: Text(
-                      'REPORTAR UN PROBLEMA',
-                      style: TextStyle(
-                        color: isDark ? Colors.grey.shade400 : const Color(0xFF9BA4B5),
-                        fontWeight: FontWeight.bold,
-                        fontSize: 12,
-                        letterSpacing: 1.0,
-                      ),
-                    ),
+                    icon: const Icon(Icons.info_outline, size: 16, color: Color(0xFF9BA4B5)),
+                    label: const Text('REPORTAR PROBLEMA', style: TextStyle(color: Color(0xFF9BA4B5), fontSize: 12)),
                   ),
                 ],
               ),
@@ -166,47 +156,28 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               ),
               const SizedBox(height: 32),
               Text(
-                'Bienvenido de nuevo',
+                'Bienvenido a FrioCheck',
                 textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 26, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
-              ),
-              const SizedBox(height: 8),
-              const Text(
-                'Por favor, inicia sesión.',
-                textAlign: TextAlign.center,
-                style: TextStyle(fontSize: 14, color: Colors.grey),
+                style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: colorScheme.onSurface),
               ),
               const SizedBox(height: 48),
-              Text(
-                'RUT',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                  color: isDark ? colorScheme.primary : colorScheme.onSurface,
-                ),
-              ),
+              Text('RUT', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? colorScheme.primary : colorScheme.onSurface)),
               const SizedBox(height: 8),
               TextField(
                 controller: _rutController,
                 enabled: !isLoading,
-                keyboardType: TextInputType.text,
+                autocorrect: false,
+                enableSuggestions: false,
+                keyboardType: TextInputType.visiblePassword,
                 inputFormatters: [
-                  RutFormatter(),
+                  FilteringTextInputFormatter.allow(RegExp(r'[0-9kK]')),
+                  RutFormatter(), // Restaurado con puntos y guion
                 ],
                 style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                decoration: const InputDecoration(
-                  hintText: '11.111.111-1',
-                ),
+                decoration: const InputDecoration(hintText: '12.345.678-K'),
               ),
               const SizedBox(height: 24),
-              Text(
-                'CONTRASEÑA',
-                style: TextStyle(
-                  fontWeight: FontWeight.bold,
-                  letterSpacing: 1.2,
-                  color: isDark ? colorScheme.primary : colorScheme.onSurface,
-                ),
-              ),
+              Text('CONTRASEÑA', style: TextStyle(fontWeight: FontWeight.bold, color: isDark ? colorScheme.primary : colorScheme.onSurface)),
               const SizedBox(height: 8),
               TextField(
                 controller: _passwordController,
@@ -216,15 +187,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 decoration: InputDecoration(
                   hintText: '••••••••',
                   suffixIcon: IconButton(
-                    icon: Icon(
-                      _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
-                      color: Colors.grey,
-                    ),
-                    onPressed: () {
-                      setState(() {
-                        _isPasswordHidden = !_isPasswordHidden;
-                      });
-                    },
+                    icon: Icon(_isPasswordHidden ? Icons.visibility_off : Icons.visibility),
+                    onPressed: () => setState(() => _isPasswordHidden = !_isPasswordHidden),
                   ),
                 ),
               ),
@@ -233,44 +197,22 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 height: 56,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
-                  gradient: isDark
-                      ? const LinearGradient(
-                          colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)],
-                          begin: Alignment.topCenter,
-                          end: Alignment.bottomCenter,
-                        )
-                      : null,
+                  gradient: isDark ? const LinearGradient(colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)]) : null,
                   color: isDark ? null : const Color(0xFF2B323A),
                 ),
                 child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.transparent,
-                    shadowColor: Colors.transparent,
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                  ),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent),
                   onPressed: isLoading ? null : _intentarLogin,
                   child: isLoading
-                      ? const SizedBox(
-                          height: 24,
-                          width: 24,
-                          child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Text(
-                          'Login',
-                          style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
-                        ),
+                      ? const SizedBox(height: 24, width: 24, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
+                      : const Text('INGRESAR', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white)),
                 ),
               ),
               const SizedBox(height: 40),
               Center(
                 child: TextButton(
                   onPressed: () => context.push('/recovery-request'),
-                  child: Text(
-                    '¿Olvidaste tu contraseña?',
-                    style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold),
-                  ),
+                  child: Text('¿Olvidaste tu contraseña?', style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.bold)),
                 ),
               ),
             ],
@@ -281,25 +223,36 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
+// --- FORMATEADOR RESTAURADO: CON PUNTOS Y GUION ---
 class RutFormatter extends TextInputFormatter {
   @override
-  TextEditingValue formatEditUpdate(TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.text.contains('@') || newValue.text.contains('.com')) {
-      return newValue;
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.text.isEmpty) return newValue.copyWith(text: '');
+
+    // 1. Limpiamos el texto de entrada de cualquier cosa que no sea número o K
+    String input = newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
+
+    // 2. LÓGICA DE BLINDAJE: Solo permitimos la 'K' si es el ÚLTIMO carácter posible
+    // Si hay una 'K' que NO está al final, la eliminamos.
+    String cleanText = "";
+    for (int i = 0; i < input.length; i++) {
+      if (RegExp(r'[0-9]').hasMatch(input[i])) {
+        cleanText += input[i];
+      } else if (input[i] == 'K' && i == input.length - 1) {
+        // Solo aceptamos la K si el usuario la acaba de escribir al final
+        cleanText += input[i];
+      }
     }
 
-    String text = newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
+    // 3. Limitar a 9 caracteres (máximo RUT chileno: 8 números + 1 DV)
+    if (cleanText.length > 9) cleanText = cleanText.substring(0, 9);
 
-    if (text.isEmpty) return newValue.copyWith(text: '');
-
-    if (text.length > 9) {
-      text = text.substring(0, 9);
-    }
-
+    // 4. Formatear con puntos y guion (Visual para el usuario)
     String formatted = '';
-    if (text.length > 1) {
-      String verifier = text.substring(text.length - 1);
-      String numbers = text.substring(0, text.length - 1);
+    if (cleanText.length > 1) {
+      String dv = cleanText.substring(cleanText.length - 1);
+      String numbers = cleanText.substring(0, cleanText.length - 1);
 
       String formattedNumbers = '';
       for (int i = numbers.length - 1, j = 1; i >= 0; i--, j++) {
@@ -308,9 +261,9 @@ class RutFormatter extends TextInputFormatter {
           formattedNumbers = '.$formattedNumbers';
         }
       }
-      formatted = '$formattedNumbers-$verifier';
+      formatted = '$formattedNumbers-$dv';
     } else {
-      formatted = text;
+      formatted = cleanText;
     }
 
     return TextEditingValue(
