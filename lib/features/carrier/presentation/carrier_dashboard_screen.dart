@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-// Importa aquí tus pantallas reales de transportista
-// import 'driver_map_screen.dart';
-// import 'driver_truck_inventory_screen.dart';
-// import 'driver_credential_screen.dart';
+// Importa aquí tus pantallas reales
+import 'carrier_identity_screen.dart';
+import '../../shared/presentation/app_drawer.dart';
+import '../../auth/providers/auth_provider.dart';
 
 class DriverDashboardScreen extends StatefulWidget {
   const DriverDashboardScreen({super.key});
@@ -19,29 +20,42 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final primaryColor =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
 
-    // VISTAS DEL MENÚ INFERIOR PARA TRANSPORTISTA
+    // VISTAS DEL MENÚ INFERIOR
     final List<Widget> pages = [
       const _DriverHomeBody(),
-      const Center(child: Text("Mapa de Ruta")), // DriverMapScreen()
-      const Center(child: Text("Carga del Camión")), // DriverTruckInventoryScreen()
-      const Center(child: Text("Mi Credencial")), // DriverCredentialScreen()
+      const Center(child: Text("Mapa de Ruta")),
+      const Center(child: Text("Carga del Camión")),
+      const CarrierIdentityScreen(), // <--- La credencial ahora vive aquí
     ];
 
     return Scaffold(
       backgroundColor: backgroundColor,
+      drawer: const AppDrawer(currentRoute: '/carrier-dashboard'),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         automaticallyImplyLeading: false,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: Icon(Icons.menu_rounded, color: primaryColor),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Horvex Logística', style: TextStyle(color: primaryColor, fontSize: 12, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
-            Text('Hoja de Ruta', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+            Text('FrioCheck Logística',
+                style: TextStyle(
+                    color: primaryColor,
+                    fontSize: 12,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
           ],
         ),
         actions: [
@@ -57,7 +71,8 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
               child: const CircleAvatar(
                 radius: 16,
                 backgroundColor: Colors.grey,
-                child: Icon(Icons.local_shipping, size: 18, color: Colors.white),
+                child:
+                    Icon(Icons.local_shipping, size: 18, color: Colors.white),
               ),
             ),
           ),
@@ -67,6 +82,7 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         index: _selectedIndex,
         children: pages,
       ),
+      // ... dentro del BottomNavigationBar ...
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _selectedIndex,
         onTap: (index) => setState(() => _selectedIndex = index),
@@ -78,9 +94,9 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
         type: BottomNavigationBarType.fixed,
         items: const [
           BottomNavigationBarItem(
-            icon: Icon(Icons.inventory_2_outlined),
-            activeIcon: Icon(Icons.inventory_2),
-            label: 'PEDIDOS',
+            icon: Icon(Icons.home_outlined),
+            activeIcon: Icon(Icons.home),
+            label: 'INICIO',
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.route_outlined),
@@ -103,66 +119,82 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
   }
 }
 
-class _DriverHomeBody extends StatelessWidget {
+class _DriverHomeBody extends ConsumerWidget {
   const _DriverHomeBody();
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final primaryColor =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final userName = ref.watch(userNameProvider) ?? 'Transportista';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Hola, Juan Carlos', style: TextStyle(color: primaryText, fontSize: 24, fontWeight: FontWeight.bold)),
+          Text('Hola, $userName',
+              style: TextStyle(
+                  color: primaryText,
+                  fontSize: 24,
+                  fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
-          Text('Tienes 5 paradas programadas para hoy.', style: TextStyle(color: secondaryText, fontSize: 14)),
+          Text('Tienes 5 paradas programadas para hoy.',
+              style: TextStyle(color: secondaryText, fontSize: 14)),
           const SizedBox(height: 32),
 
-          // BOTÓN PRINCIPAL: ESCANEO NFC (Carga o Entrega)
+          // BOTÓN PRINCIPAL: ESCANEO NFC
           InkWell(
-            onTap: () {
-              context.push('/nfc-scan', extra: {
-                'role': 'DRIVER',
-                'isEndingVisit': false,
-              });
-            },
+            onTap: () => context.push('/nfc-scan',
+                extra: {'role': 'DRIVER', 'isEndingVisit': false}),
             borderRadius: BorderRadius.circular(20),
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 24, horizontal: 20),
               decoration: BoxDecoration(
                 gradient: LinearGradient(
-                  colors: isDark 
-                      ? [const Color(0xFF005C7A), const Color(0xFF00B4D8)] 
+                  colors: isDark
+                      ? [const Color(0xFF005C7A), const Color(0xFF00B4D8)]
                       : [primaryColor, const Color(0xFF0077B6)],
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
                 ),
                 borderRadius: BorderRadius.circular(20),
                 boxShadow: [
-                  BoxShadow(color: primaryColor.withOpacity(0.3), blurRadius: 15, offset: const Offset(0, 8))
+                  BoxShadow(
+                      color: primaryColor.withOpacity(0.3),
+                      blurRadius: 15,
+                      offset: const Offset(0, 8))
                 ],
               ),
               child: const Column(
                 children: [
                   Icon(Icons.nfc, color: Colors.white, size: 48),
                   SizedBox(height: 12),
-                  Text('Escanear Activo / Pedido', style: TextStyle(color: Colors.white, fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('Escanear Activo / Pedido',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold)),
                   SizedBox(height: 4),
-                  Text('Usa NFC para validar carga o realizar entrega', style: TextStyle(color: Colors.white70, fontSize: 12)),
+                  Text('Usa NFC para validar carga o realizar entrega',
+                      style: TextStyle(color: Colors.white70, fontSize: 12)),
                 ],
               ),
             ),
           ),
-          const SizedBox(height: 32),
 
-          Text('PROXIMAS ENTREGAS', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+          const SizedBox(height: 32),
+          Text('PRÓXIMAS ENTREGAS',
+              style: TextStyle(
+                  color: secondaryText,
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.5)),
           const SizedBox(height: 16),
 
           _buildDeliveryCard(
@@ -178,7 +210,7 @@ class _DriverHomeBody extends StatelessWidget {
             secondaryText: secondaryText,
             isDark: isDark,
           ),
-          
+
           _buildDeliveryCard(
             context: context,
             clientId: 'R-4410',
@@ -192,7 +224,6 @@ class _DriverHomeBody extends StatelessWidget {
             secondaryText: secondaryText,
             isDark: isDark,
           ),
-          
           const SizedBox(height: 40),
         ],
       ),
@@ -218,7 +249,9 @@ class _DriverHomeBody extends StatelessWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+        border: Border.all(
+            color:
+                isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -227,12 +260,17 @@ class _DriverHomeBody extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(
                   color: statusColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(status, style: TextStyle(color: statusColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                child: Text(status,
+                    style: TextStyle(
+                        color: statusColor,
+                        fontSize: 10,
+                        fontWeight: FontWeight.bold)),
               ),
               const Icon(Icons.chevron_right, color: Colors.grey),
             ],
@@ -253,10 +291,19 @@ class _DriverHomeBody extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(clientName, style: TextStyle(color: primaryText, fontSize: 15, fontWeight: FontWeight.bold)),
-                    Text('ID Cliente: $clientId', style: TextStyle(color: secondaryText, fontSize: 12)),
+                    Text(clientName,
+                        style: TextStyle(
+                            color: primaryText,
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold)),
+                    Text('ID Cliente: $clientId',
+                        style: TextStyle(color: secondaryText, fontSize: 12)),
                     const SizedBox(height: 4),
-                    Text(task, style: TextStyle(color: primaryColor, fontSize: 12, fontWeight: FontWeight.w600)),
+                    Text(task,
+                        style: TextStyle(
+                            color: primaryColor,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600)),
                   ],
                 ),
               ),
@@ -266,15 +313,15 @@ class _DriverHomeBody extends StatelessWidget {
           SizedBox(
             width: double.infinity,
             child: OutlinedButton(
-              onPressed: () {
-                // Aquí navegas al detalle de la entrega específica
-                context.push('/driver-delivery-detail/$clientId');
-              },
+              onPressed: () =>
+                  context.push('/driver-delivery-detail/$clientId'),
               style: OutlinedButton.styleFrom(
                 side: BorderSide(color: primaryColor.withOpacity(0.5)),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(12)),
               ),
-              child: const Text('Gestionar Entrega', style: TextStyle(fontWeight: FontWeight.bold)),
+              child: const Text('Gestionar Entrega',
+                  style: TextStyle(fontWeight: FontWeight.bold)),
             ),
           ),
         ],

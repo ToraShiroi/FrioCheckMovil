@@ -13,15 +13,27 @@ class RequestSellerScreen extends StatefulWidget {
 class _RequestSellerScreenState extends State<RequestSellerScreen> {
   String? _selectedReason;
   final TextEditingController _notesController = TextEditingController();
-  
+
   // Variables para la imagen
   File? _imageFile;
   final ImagePicker _picker = ImagePicker();
 
   final List<Map<String, dynamic>> _reasons = [
-    {'id': 'stock', 'title': 'Quiebre de Stock', 'icon': Icons.inventory_2_outlined},
-    {'id': 'merma', 'title': 'Reportar Merma / Daño', 'icon': Icons.remove_shopping_cart_outlined},
-    {'id': 'promo', 'title': 'Dudas de Promociones', 'icon': Icons.local_offer_outlined},
+    {
+      'id': 'stock',
+      'title': 'Quiebre de Stock',
+      'icon': Icons.inventory_2_outlined
+    },
+    {
+      'id': 'merma',
+      'title': 'Reportar Merma / Daño',
+      'icon': Icons.remove_shopping_cart_outlined
+    },
+    {
+      'id': 'promo',
+      'title': 'Dudas de Promociones',
+      'icon': Icons.local_offer_outlined
+    },
     {'id': 'otro', 'title': 'Otro Motivo', 'icon': Icons.more_horiz},
   ];
 
@@ -38,7 +50,7 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
         source: source,
         imageQuality: 70, // Comprimimos un poco para no saturar el servidor
       );
-      
+
       if (pickedFile != null) {
         setState(() {
           _imageFile = File(pickedFile.path);
@@ -71,16 +83,22 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
               ),
             ),
             ListTile(
-              leading: const Icon(Icons.photo_camera_outlined, color: Color(0xFFE85D04)),
-              title: Text('Tomar foto con la cámara', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+              leading: const Icon(Icons.photo_camera_outlined,
+                  color: Color(0xFF00B4D8)),
+              title: Text('Tomar foto con la cámara',
+                  style:
+                      TextStyle(color: isDark ? Colors.white : Colors.black87)),
               onTap: () {
                 Navigator.of(SafeAreaContext).pop();
                 _pickImage(ImageSource.camera);
               },
             ),
             ListTile(
-              leading: const Icon(Icons.photo_library_outlined, color: Color(0xFFE85D04)),
-              title: Text('Elegir de la galería', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+              leading: const Icon(Icons.photo_library_outlined,
+                  color: Color(0xFFE85D04)),
+              title: Text('Elegir de la galería',
+                  style:
+                      TextStyle(color: isDark ? Colors.white : Colors.black87)),
               onTap: () {
                 Navigator.of(SafeAreaContext).pop();
                 _pickImage(ImageSource.gallery);
@@ -128,7 +146,8 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
@@ -144,7 +163,9 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
           icon: Icon(Icons.arrow_back, color: isDark ? cyanColor : orangeColor),
           onPressed: () => context.pop(),
         ),
-        title: Text('Solicitar Vendedor', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+        title: Text('Solicitar Vendedor',
+            style: TextStyle(
+                color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Column(
@@ -155,18 +176,30 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text('¿En qué podemos ayudarte?', style: TextStyle(color: primaryText, fontSize: 24, fontWeight: FontWeight.bold)),
+                    Text('¿En qué podemos ayudarte?',
+                        style: TextStyle(
+                            color: primaryText,
+                            fontSize: 24,
+                            fontWeight: FontWeight.bold)),
                     const SizedBox(height: 8),
-                    Text('Selecciona el motivo principal por el cual necesitas que tu vendedor FrioCheck te visite antes de lo programado.', 
-                      style: TextStyle(color: secondaryText, fontSize: 14, height: 1.4)),
+                    Text(
+                        'Selecciona el motivo principal por el cual necesitas que tu vendedor FrioCheck te visite antes de lo programado.',
+                        style: TextStyle(
+                            color: secondaryText, fontSize: 14, height: 1.4)),
                     const SizedBox(height: 32),
 
-                    Text('MOTIVO DE LA VISITA', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    Text('MOTIVO DE LA VISITA',
+                        style: TextStyle(
+                            color: secondaryText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5)),
                     const SizedBox(height: 16),
                     GridView.builder(
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
-                      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+                      gridDelegate:
+                          const SliverGridDelegateWithFixedCrossAxisCount(
                         crossAxisCount: 2,
                         crossAxisSpacing: 12,
                         mainAxisSpacing: 12,
@@ -192,14 +225,18 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                             duration: const Duration(milliseconds: 200),
                             padding: const EdgeInsets.all(16),
                             decoration: BoxDecoration(
-                              color: isSelected 
-                                  ? (isDark ? orangeColor.withOpacity(0.2) : orangeColor.withOpacity(0.1))
+                              color: isSelected
+                                  ? (isDark
+                                      ? orangeColor.withOpacity(0.2)
+                                      : orangeColor.withOpacity(0.1))
                                   : cardColor,
                               borderRadius: BorderRadius.circular(16),
                               border: Border.all(
-                                color: isSelected 
-                                    ? orangeColor 
-                                    : (isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+                                color: isSelected
+                                    ? orangeColor
+                                    : (isDark
+                                        ? Colors.white.withOpacity(0.05)
+                                        : Colors.grey.shade200),
                                 width: isSelected ? 2 : 1,
                               ),
                             ),
@@ -207,18 +244,22 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                               mainAxisAlignment: MainAxisAlignment.center,
                               children: [
                                 Icon(
-                                  reason['icon'], 
-                                  color: isSelected ? orangeColor : secondaryText,
+                                  reason['icon'],
+                                  color:
+                                      isSelected ? orangeColor : secondaryText,
                                   size: 32,
                                 ),
                                 const SizedBox(height: 12),
                                 Text(
-                                  reason['title'], 
+                                  reason['title'],
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: isSelected ? orangeColor : primaryText,
+                                    color:
+                                        isSelected ? orangeColor : primaryText,
                                     fontSize: 12,
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.normal,
+                                    fontWeight: isSelected
+                                        ? FontWeight.bold
+                                        : FontWeight.normal,
                                   ),
                                 ),
                               ],
@@ -231,27 +272,41 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
 
                     // --- SECCIÓN CONDICIONAL DE FOTO (MERMA) ---
                     if (_selectedReason == 'merma') ...[
-                      Text('ADJUNTAR FOTO (RECOMENDADO)', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                      Text('ADJUNTAR FOTO (RECOMENDADO)',
+                          style: TextStyle(
+                              color: secondaryText,
+                              fontSize: 11,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.5)),
                       const SizedBox(height: 12),
-                      
                       if (_imageFile == null) ...[
                         // Botón para agregar foto
                         InkWell(
-                          onTap: () => _showImageSourceActionSheet(context, isDark),
+                          onTap: () =>
+                              _showImageSourceActionSheet(context, isDark),
                           borderRadius: BorderRadius.circular(16),
                           child: Container(
                             width: double.infinity,
                             padding: const EdgeInsets.symmetric(vertical: 24),
                             decoration: BoxDecoration(
-                              color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade50,
+                              color: isDark
+                                  ? const Color(0xFF1A2232)
+                                  : Colors.grey.shade50,
                               borderRadius: BorderRadius.circular(16),
-                              border: Border.all(color: orangeColor.withOpacity(0.5), style: BorderStyle.solid),
+                              border: Border.all(
+                                  color: orangeColor.withOpacity(0.5),
+                                  style: BorderStyle.solid),
                             ),
                             child: Column(
                               children: [
-                                Icon(Icons.add_a_photo_outlined, color: orangeColor, size: 32),
+                                Icon(Icons.add_a_photo_outlined,
+                                    color: orangeColor, size: 32),
                                 const SizedBox(height: 8),
-                                Text('Tomar o subir foto de los productos', style: TextStyle(color: orangeColor, fontSize: 14, fontWeight: FontWeight.bold)),
+                                Text('Tomar o subir foto de los productos',
+                                    style: TextStyle(
+                                        color: orangeColor,
+                                        fontSize: 14,
+                                        fontWeight: FontWeight.bold)),
                               ],
                             ),
                           ),
@@ -265,7 +320,8 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                               height: 200,
                               decoration: BoxDecoration(
                                 borderRadius: BorderRadius.circular(16),
-                                border: Border.all(color: orangeColor.withOpacity(0.3)),
+                                border: Border.all(
+                                    color: orangeColor.withOpacity(0.3)),
                                 image: DecorationImage(
                                   image: FileImage(_imageFile!),
                                   fit: BoxFit.cover,
@@ -284,7 +340,8 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                                     color: Colors.black54,
                                     shape: BoxShape.circle,
                                   ),
-                                  child: const Icon(Icons.close, color: Colors.white, size: 20),
+                                  child: const Icon(Icons.close,
+                                      color: Colors.white, size: 20),
                                 ),
                               ),
                             ),
@@ -294,7 +351,12 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                       const SizedBox(height: 32),
                     ],
 
-                    Text('DETALLES ADICIONALES (OPCIONAL)', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    Text('DETALLES ADICIONALES (OPCIONAL)',
+                        style: TextStyle(
+                            color: secondaryText,
+                            fontSize: 11,
+                            fontWeight: FontWeight.bold,
+                            letterSpacing: 1.5)),
                     const SizedBox(height: 12),
                     TextField(
                       controller: _notesController,
@@ -307,11 +369,17 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                         fillColor: cardColor,
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade300),
+                          borderSide: BorderSide(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.05)
+                                  : Colors.grey.shade300),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade300),
+                          borderSide: BorderSide(
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.05)
+                                  : Colors.grey.shade300),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(16),
@@ -324,19 +392,15 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                 ),
               ),
             ),
-            
             Container(
               padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                boxShadow: [
-                  BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
-                    offset: const Offset(0, -4),
-                    blurRadius: 10,
-                  )
-                ]
-              ),
+              decoration: BoxDecoration(color: backgroundColor, boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.05),
+                  offset: const Offset(0, -4),
+                  blurRadius: 10,
+                )
+              ]),
               child: SizedBox(
                 width: double.infinity,
                 height: 54,
@@ -344,10 +408,15 @@ class _RequestSellerScreenState extends State<RequestSellerScreen> {
                   onPressed: _submitRequest,
                   style: ElevatedButton.styleFrom(
                     backgroundColor: orangeColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16)),
                     elevation: 0,
                   ),
-                  child: const Text('Enviar Solicitud', style: TextStyle(color: Colors.white, fontSize: 16, fontWeight: FontWeight.bold)),
+                  child: const Text('Enviar Solicitud',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold)),
                 ),
               ),
             ),

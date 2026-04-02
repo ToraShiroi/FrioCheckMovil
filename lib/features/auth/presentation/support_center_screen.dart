@@ -14,13 +14,19 @@ class SupportCenterScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: isDark ? Colors.white : Colors.black),
+          icon: Icon(Icons.arrow_back,
+              color: isDark ? Colors.white : Colors.black),
           onPressed: () => context.pop(),
         ),
-        title: Text('Centro de Soporte', style: TextStyle(color: colorScheme.onSurface, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Text('Centro de Soporte',
+            style: TextStyle(
+                color: colorScheme.onSurface,
+                fontSize: 16,
+                fontWeight: FontWeight.bold)),
         actions: [
           IconButton(
-            icon: Icon(Icons.help_outline, color: isDark ? Colors.grey : Colors.black54),
+            icon: Icon(Icons.help_outline,
+                color: isDark ? Colors.grey : Colors.black54),
             onPressed: () {},
           ),
         ],
@@ -39,9 +45,12 @@ class SupportCenterScreen extends StatelessWidget {
                 height: 1.2,
                 color: Colors.white,
                 shadows: isDark
-                    ? [const Shadow(color: Color(0xFF1CB4D5), blurRadius: 15)] // Resplandor celeste
+                    ? [
+                        const Shadow(color: Color(0xFF1CB4D5), blurRadius: 15)
+                      ] // Resplandor celeste
                     : [],
-              ).copyWith(color: isDark ? Colors.white : const Color(0xFF1E232C)),
+              ).copyWith(
+                  color: isDark ? Colors.white : const Color(0xFF1E232C)),
             ),
             const SizedBox(height: 12),
             const Text(
@@ -79,21 +88,25 @@ class SupportCenterScreen extends StatelessWidget {
               subtitle: 'Cierres inesperados o lentitud',
               isDark: isDark,
             ),
-            
+
             const SizedBox(height: 16),
 
             // TARJETA INFERIOR: CONTACTAR A SOPORTE
             Container(
               padding: const EdgeInsets.all(24.0),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF131B2A) : const Color(0xFFFCF3EE), // Fondo oscuro o crema
+                color: isDark
+                    ? const Color(0xFF131B2A)
+                    : const Color(0xFFFCF3EE), // Fondo oscuro o crema
                 borderRadius: BorderRadius.circular(20),
               ),
               child: Column(
                 children: [
                   Text(
                     '¿No encuentras lo que buscas?',
-                    style: TextStyle(color: colorScheme.onSurface, fontWeight: FontWeight.bold),
+                    style: TextStyle(
+                        color: colorScheme.onSurface,
+                        fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 16),
                   Container(
@@ -102,21 +115,29 @@ class SupportCenterScreen extends StatelessWidget {
                     decoration: BoxDecoration(
                       borderRadius: BorderRadius.circular(12),
                       gradient: isDark
-                          ? const LinearGradient(colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)], begin: Alignment.topCenter, end: Alignment.bottomCenter)
+                          ? const LinearGradient(
+                              colors: [Color(0xFF00E5FF), Color(0xFF00B4D8)],
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter)
                           : null,
-                      color: isDark ? null : const Color(0xFFE85D04),
+                      color: isDark ? null : const Color(0xFF00B4D8),
                     ),
                     child: ElevatedButton.icon(
                       style: ElevatedButton.styleFrom(
                         backgroundColor: Colors.transparent,
                         shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
                       onPressed: () {},
-                      icon: const Icon(Icons.support_agent, color: Colors.white),
+                      icon:
+                          const Icon(Icons.support_agent, color: Colors.white),
                       label: Text(
                         isDark ? 'CONTACTAR A SOPORTE' : 'Contactar a Soporte',
-                        style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold, color: Colors.white),
+                        style: const TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white),
                       ),
                     ),
                   ),
@@ -130,17 +151,32 @@ class SupportCenterScreen extends StatelessWidget {
               child: Column(
                 children: [
                   Text('HORARIO DE ATENCIÓN: 24/7',
-                      style: TextStyle(color: isDark ? const Color(0xFF1CB4D5) : Colors.grey, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                      style: TextStyle(
+                          color: isDark ? const Color(0xFF1CB4D5) : Colors.grey,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0)),
                   const SizedBox(height: 8),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text('Términos y Condiciones', style: TextStyle(color: isDark ? Colors.grey : const Color(0xFFE85D04), fontSize: 10)),
+                      Text('Términos y Condiciones',
+                          style: TextStyle(
+                              color: isDark
+                                  ? Colors.grey
+                                  : const Color(0xFF00B4D8),
+                              fontSize: 10)),
                       const Padding(
                         padding: EdgeInsets.symmetric(horizontal: 8.0),
-                        child: Text('•', style: TextStyle(color: Colors.grey, fontSize: 10)),
+                        child: Text('•',
+                            style: TextStyle(color: Colors.grey, fontSize: 10)),
                       ),
-                      Text('Privacidad', style: TextStyle(color: isDark ? Colors.grey : const Color(0xFFE85D04), fontSize: 10)),
+                      Text('Privacidad',
+                          style: TextStyle(
+                              color: isDark
+                                  ? Colors.grey
+                                  : const Color(0xFF00B4D8),
+                              fontSize: 10)),
                     ],
                   ),
                 ],
@@ -169,9 +205,14 @@ class SupportCenterScreen extends StatelessWidget {
         color: isDark ? const Color(0xFF131B2A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         border: isDark ? Border.all(color: Colors.grey.withOpacity(0.1)) : null,
-        boxShadow: isDark ? [] : [
-          BoxShadow(color: Colors.grey.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 5)),
-        ],
+        boxShadow: isDark
+            ? []
+            : [
+                BoxShadow(
+                    color: Colors.grey.withOpacity(0.05),
+                    blurRadius: 10,
+                    offset: const Offset(0, 5)),
+              ],
       ),
       child: ListTile(
         contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -179,15 +220,25 @@ class SupportCenterScreen extends StatelessWidget {
           width: 48,
           height: 48,
           decoration: BoxDecoration(
-            color: isDark ? const Color(0xFF2A201A) : const Color(0xFFFEF0E6), // Círculo oscuro/claro
+            color: isDark
+                ? const Color(0xFF2A201A)
+                : const Color(0xFFFEF0E6), // Círculo oscuro/claro
             shape: BoxShape.circle,
-            border: isDark ? Border.all(color: const Color(0xFFE85D04).withOpacity(0.3)) : null,
+            border: isDark
+                ? Border.all(color: const Color(0xFF00B4D8).withOpacity(0.3))
+                : null,
           ),
-          child: Icon(icon, color: const Color(0xFFE85D04)),
+          child: Icon(icon, color: const Color(0xFF00B4D8)),
         ),
-        title: Text(title, style: TextStyle(fontWeight: FontWeight.bold, color: colorScheme.onSurface, fontSize: 15)),
-        subtitle: Text(subtitle, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-        trailing: Icon(Icons.arrow_forward_ios, size: 16, color: isDark ? colorScheme.primary : Colors.grey),
+        title: Text(title,
+            style: TextStyle(
+                fontWeight: FontWeight.bold,
+                color: colorScheme.onSurface,
+                fontSize: 15)),
+        subtitle: Text(subtitle,
+            style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        trailing: Icon(Icons.arrow_forward_ios,
+            size: 16, color: isDark ? colorScheme.primary : Colors.grey),
         onTap: () {
           // Aquí en el futuro se abrirá el chat o formulario de soporte
         },

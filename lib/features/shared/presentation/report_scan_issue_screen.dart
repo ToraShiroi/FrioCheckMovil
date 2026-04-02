@@ -23,14 +23,15 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
     // Aquí irá la lógica para enviar el reporte al backend
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
-        content: const Text('Reporte enviado exitosamente. Puede continuar su visita.'),
+        content: const Text(
+            'Reporte enviado exitosamente. Puede continuar su visita.'),
         backgroundColor: const Color(0xFF10B981), // Verde éxito
         behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     );
     // Volver a la pantalla anterior después de reportar
-    context.pop(); 
+    context.pop();
   }
 
   @override
@@ -38,15 +39,15 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Colores basados en tus mockups
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    
+
     // Acentos dinámicos: Naranja en Light, Cyan en Dark
-    final orangeColor = const Color(0xFFE85D04);
-    final cyanColor = const Color(0xFF00E5FF);
-    final activeAccentColor = isDark ? cyanColor : orangeColor;
+    final primaryCyan =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -54,13 +55,12 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: activeAccentColor),
+          icon: Icon(Icons.arrow_back, color: primaryCyan),
           onPressed: () => context.pop(),
         ),
-        title: Text(
-          'Reportar Problema de Escaneo', 
-          style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.bold)
-        ),
+        title: Text('Reportar Problema de Escaneo',
+            style: TextStyle(
+                color: primaryText, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Column(
@@ -75,12 +75,16 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                     Row(
                       crossAxisAlignment: CrossAxisAlignment.center,
                       children: [
-                        Icon(Icons.warning_amber_rounded, color: orangeColor, size: 28),
+                        Icon(Icons.warning_amber_rounded,
+                            color: primaryCyan, size: 28),
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
                             'Seleccione el motivo del problema',
-                            style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold),
+                            style: TextStyle(
+                                color: primaryText,
+                                fontSize: 18,
+                                fontWeight: FontWeight.bold),
                           ),
                         ),
                       ],
@@ -88,7 +92,8 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                     const SizedBox(height: 12),
                     Text(
                       'Esta información nos ayuda a mejorar el proceso de logística y soporte.',
-                      style: TextStyle(color: secondaryText, fontSize: 14, height: 1.4),
+                      style: TextStyle(
+                          color: secondaryText, fontSize: 14, height: 1.4),
                     ),
                     const SizedBox(height: 32),
 
@@ -101,21 +106,29 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                         child: AnimatedContainer(
                           duration: const Duration(milliseconds: 200),
                           margin: const EdgeInsets.only(bottom: 16),
-                          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 20, vertical: 16),
                           decoration: BoxDecoration(
                             color: cardColor,
                             borderRadius: BorderRadius.circular(12),
                             border: Border.all(
                               // Borde de color si está seleccionado, sutil si no lo está
-                              color: isSelected 
-                                  ? activeAccentColor 
-                                  : (isDark ? Colors.white.withOpacity(0.05) : orangeColor.withOpacity(0.2)),
+                              color: isSelected
+                                  ? primaryCyan
+                                  : (isDark
+                                      ? Colors.white.withOpacity(0.05)
+                                      : primaryCyan.withOpacity(0.2)),
                               width: isSelected ? 1.5 : 1,
                             ),
                             // Sombra suave solo en modo claro
-                            boxShadow: isDark ? [] : [
-                              BoxShadow(color: orangeColor.withOpacity(0.05), blurRadius: 10, offset: const Offset(0, 4))
-                            ],
+                            boxShadow: isDark
+                                ? []
+                                : [
+                                    BoxShadow(
+                                        color: primaryCyan.withOpacity(0.05),
+                                        blurRadius: 10,
+                                        offset: const Offset(0, 4))
+                                  ],
                           ),
                           child: Row(
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -124,10 +137,11 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                                 child: Text(
                                   reason,
                                   style: TextStyle(
-                                    color: primaryText, 
-                                    fontSize: 14, 
-                                    fontWeight: isSelected ? FontWeight.bold : FontWeight.w600
-                                  ),
+                                      color: primaryText,
+                                      fontSize: 14,
+                                      fontWeight: isSelected
+                                          ? FontWeight.bold
+                                          : FontWeight.w600),
                                 ),
                               ),
                               // Círculo del Radio Button
@@ -137,7 +151,9 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                                 decoration: BoxDecoration(
                                   shape: BoxShape.circle,
                                   border: Border.all(
-                                    color: isSelected ? activeAccentColor : Colors.grey.shade400,
+                                    color: isSelected
+                                        ? primaryCyan
+                                        : Colors.grey.shade400,
                                     width: 2,
                                   ),
                                 ),
@@ -147,7 +163,7 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                                           width: 10,
                                           height: 10,
                                           decoration: BoxDecoration(
-                                            color: activeAccentColor,
+                                            color: primaryCyan,
                                             shape: BoxShape.circle,
                                           ),
                                         ),
@@ -176,16 +192,21 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                     child: ElevatedButton(
                       onPressed: _submitReport,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: orangeColor,
+                        backgroundColor: primaryCyan,
                         foregroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      child: const Text('CONFIRMAR REPORTE', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                      child: const Text('CONFIRMAR REPORTE',
+                          style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.bold,
+                              letterSpacing: 1.0)),
                     ),
                   ),
                   const SizedBox(height: 16),
-                  
+
                   // Botón Volver
                   SizedBox(
                     width: double.infinity,
@@ -194,11 +215,18 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                       onPressed: () => context.pop(),
                       style: TextButton.styleFrom(
                         // Fondo suave que cambia según el tema
-                        backgroundColor: isDark ? const Color(0xFF131B2A) : orangeColor.withOpacity(0.1),
-                        foregroundColor: activeAccentColor,
-                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                        backgroundColor: isDark
+                            ? const Color(0xFF131B2A)
+                            : primaryCyan.withOpacity(0.1),
+                        foregroundColor: primaryCyan,
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12)),
                       ),
-                      child: Text('Volver', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: activeAccentColor)),
+                      child: Text('Volver',
+                          style: TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.bold,
+                              color: primaryCyan)),
                     ),
                   ),
                 ],

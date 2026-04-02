@@ -14,6 +14,9 @@ final authControllerProvider =
 // Provider para guardar los roles del usuario
 final userRolesProvider = StateProvider<List<String>>((ref) => []);
 
+// Provider para guardar el nombre del usuario
+final userNameProvider = StateProvider<String?>((ref) => null);
+
 // Provider para saber si tiene múltiples roles
 final hasMultipleRolesProvider = Provider<bool>((ref) {
   final roles = ref.watch(userRolesProvider);
@@ -23,10 +26,15 @@ final hasMultipleRolesProvider = Provider<bool>((ref) {
 // Provider para el rol activo actual
 final activeRoleProvider = StateProvider<String?>((ref) => null);
 
+// Provider para saber si ya escaneó un NFC (para mostrar opciones de gestion)
+final hasScannedProvider = StateProvider<bool>((ref) => false);
+
 // Función para limpiar sesión
 void clearAuthSession(WidgetRef ref) {
   ref.read(userRolesProvider.notifier).state = [];
+  ref.read(userNameProvider.notifier).state = null;
   ref.read(activeRoleProvider.notifier).state = null;
+  ref.read(hasScannedProvider.notifier).state = false;
 }
 
 class AuthController extends StateNotifier<bool> {
@@ -34,14 +42,14 @@ class AuthController extends StateNotifier<bool> {
 
   AuthController(this._authService) : super(false);
 
-  Future<List<String>?> login(String rut, String password) async {
+  Future<LoginResult?> login(String rut, String password) async {
     state = true;
 
     try {
-      final roles = await _authService.login(rut, password);
+      final result = await _authService.login(rut, password);
 
       state = false;
-      return roles;
+      return result;
     } catch (e) {
       state = false;
       rethrow;

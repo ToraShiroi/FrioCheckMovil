@@ -14,20 +14,23 @@ class OrderDetailScreen extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     // Paleta de colores
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
-    final subtitleColor = isDark ? Colors.grey.shade400 : const Color(0xFF5A5A5A);
-    final orangeColor = const Color(0xFFE85D04);
-    final cyanColor = const Color(0xFF00E5FF);
-    final successColor = isDark ? cyanColor : const Color(0xFF10B981); // Verde en claro, Cyan en oscuro
+    final subtitleColor =
+        isDark ? Colors.grey.shade400 : const Color(0xFF5A5A5A);
+    final primaryCyan =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final successColor = const Color(0xFF10B981);
 
-    // SIMULACIÓN DE BASE DE DATOS: 
+    // SIMULACIÓN DE BASE DE DATOS:
     // Aquí a futuro usarás Riverpod para buscar el pedido usando widget.orderId
     final Map<String, dynamic> orderData = {
       'id': orderId,
       'status': 'Entregado',
-      'statusMessage': 'El repartidor entregó tu pedido el 15 de Octubre a las 14:30',
+      'statusMessage':
+          'El repartidor entregó tu pedido el 15 de Octubre a las 14:30',
       'date': '24 de Octubre, 2023',
       'delivery': {
         'name': 'Juan Pérez',
@@ -63,12 +66,14 @@ class OrderDetailScreen extends StatelessWidget {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: isDark ? Colors.white : const Color(0xFF1E232C)),
+          icon: Icon(Icons.arrow_back,
+              color: isDark ? Colors.white : const Color(0xFF1E232C)),
           onPressed: () => context.pop(),
         ),
         title: Text(
           'Detalle del Pedido',
-          style: TextStyle(color: textColor, fontSize: 18, fontWeight: FontWeight.bold),
+          style: TextStyle(
+              color: textColor, fontSize: 18, fontWeight: FontWeight.bold),
         ),
       ),
       body: SingleChildScrollView(
@@ -82,7 +87,9 @@ class OrderDetailScreen extends StatelessWidget {
               decoration: BoxDecoration(
                 color: cardColor,
                 borderRadius: BorderRadius.circular(16),
-                border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+                border: isDark
+                    ? Border.all(color: Colors.white.withOpacity(0.05))
+                    : Border.all(color: Colors.grey.shade200),
               ),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -92,11 +99,20 @@ class OrderDetailScreen extends StatelessWidget {
                     children: [
                       Row(
                         children: [
-                          Text('Estado: ', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14)),
-                          Text(orderData['status'], style: TextStyle(color: orangeColor, fontWeight: FontWeight.bold, fontSize: 14)),
+                          Text('Estado: ',
+                              style: TextStyle(
+                                  color: textColor,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14)),
+                          Text(orderData['status'],
+                              style: TextStyle(
+                                  color: primaryCyan,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 14)),
                         ],
                       ),
-                      Icon(Icons.check_circle_outline, color: successColor, size: 20),
+                      Icon(Icons.check_circle_outline,
+                          color: successColor, size: 20),
                     ],
                   ),
                   const SizedBox(height: 12),
@@ -105,15 +121,22 @@ class OrderDetailScreen extends StatelessWidget {
                     height: 6,
                     width: double.infinity,
                     decoration: BoxDecoration(
-                      color: orangeColor,
+                      color: primaryCyan,
                       borderRadius: BorderRadius.circular(3),
-                      boxShadow: isDark ? [BoxShadow(color: orangeColor.withOpacity(0.4), blurRadius: 8)] : [],
+                      boxShadow: isDark
+                          ? [
+                              BoxShadow(
+                                  color: primaryCyan.withOpacity(0.4),
+                                  blurRadius: 8)
+                            ]
+                          : [],
                     ),
                   ),
                   const SizedBox(height: 16),
                   Text(
                     orderData['statusMessage'],
-                    style: TextStyle(color: subtitleColor, fontSize: 12, height: 1.4),
+                    style: TextStyle(
+                        color: subtitleColor, fontSize: 12, height: 1.4),
                   ),
                 ],
               ),
@@ -121,41 +144,61 @@ class OrderDetailScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // 2. INFO DEL PEDIDO
-            _buildInfoRow('ID del Pedido', orderData['id'], textColor, isDark ? cyanColor : textColor, isDark),
+            _buildInfoRow('ID del Pedido', orderData['id'], textColor,
+                isDark ? primaryCyan : textColor, isDark),
             const SizedBox(height: 16),
-            _buildInfoRow('Fecha', orderData['date'], textColor, textColor, isDark),
+            _buildInfoRow(
+                'Fecha', orderData['date'], textColor, textColor, isDark),
             const SizedBox(height: 32),
 
             // 3. RESUMEN DE ENTREGA
             Row(
               children: [
                 if (isDark) ...[
-                  Container(width: 6, height: 6, decoration: BoxDecoration(color: cyanColor, shape: BoxShape.circle)),
+                  Container(
+                      width: 6,
+                      height: 6,
+                      decoration: BoxDecoration(
+                          color: primaryCyan, shape: BoxShape.circle)),
                   const SizedBox(width: 8),
                 ],
-                Text('Resumen de Entrega', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.bold)),
+                Text('Resumen de Entrega',
+                    style: TextStyle(
+                        color: textColor,
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold)),
               ],
             ),
             const SizedBox(height: 16),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
-                color: isDark ? const Color(0xFF1A2232) : const Color(0xFFF9FAFB),
+                color:
+                    isDark ? const Color(0xFF1A2232) : const Color(0xFFF9FAFB),
                 borderRadius: BorderRadius.circular(16),
               ),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Icon(Icons.location_on_outlined, color: isDark ? cyanColor : orangeColor, size: 24),
+                  Icon(Icons.location_on_outlined,
+                      color: isDark ? primaryCyan : primaryCyan, size: 24),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(orderData['delivery']['name'], style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 14)),
+                        Text(orderData['delivery']['name'],
+                            style: TextStyle(
+                                color: textColor,
+                                fontWeight: FontWeight.bold,
+                                fontSize: 14)),
                         const SizedBox(height: 4),
-                        Text(orderData['delivery']['address'], style: TextStyle(color: subtitleColor, fontSize: 12)),
-                        Text(orderData['delivery']['city'], style: TextStyle(color: subtitleColor, fontSize: 12)),
+                        Text(orderData['delivery']['address'],
+                            style:
+                                TextStyle(color: subtitleColor, fontSize: 12)),
+                        Text(orderData['delivery']['city'],
+                            style:
+                                TextStyle(color: subtitleColor, fontSize: 12)),
                       ],
                     ),
                   ),
@@ -165,7 +208,11 @@ class OrderDetailScreen extends StatelessWidget {
             const SizedBox(height: 32),
 
             // 4. PRODUCTOS
-            Text('Productos', style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.bold)),
+            Text('Productos',
+                style: TextStyle(
+                    color: textColor,
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold)),
             const SizedBox(height: 16),
             ...List.generate(orderData['products'].length, (index) {
               final product = orderData['products'][index];
@@ -174,7 +221,8 @@ class OrderDetailScreen extends StatelessWidget {
                 child: Container(
                   padding: const EdgeInsets.all(12),
                   decoration: BoxDecoration(
-                    color: isDark ? const Color(0xFF131B2A) : Colors.transparent,
+                    color:
+                        isDark ? const Color(0xFF131B2A) : Colors.transparent,
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Row(
@@ -187,18 +235,30 @@ class OrderDetailScreen extends StatelessWidget {
                           color: product['imageColor'],
                           borderRadius: BorderRadius.circular(12),
                         ),
-                        child: const Icon(Icons.icecream, color: Colors.white54),
+                        child:
+                            const Icon(Icons.icecream, color: Colors.white54),
                       ),
                       const SizedBox(width: 16),
                       Expanded(
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(product['name'], style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13)),
+                            Text(product['name'],
+                                style: TextStyle(
+                                    color: textColor,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13)),
                             const SizedBox(height: 4),
-                            Text('Cantidad: ${product['qty']} x \$${product['unitPrice']}', style: TextStyle(color: subtitleColor, fontSize: 11)),
+                            Text(
+                                'Cantidad: ${product['qty']} x \$${product['unitPrice']}',
+                                style: TextStyle(
+                                    color: subtitleColor, fontSize: 11)),
                             const SizedBox(height: 4),
-                            Text('\$${product['totalPrice']}', style: TextStyle(color: orangeColor, fontWeight: FontWeight.bold, fontSize: 13)),
+                            Text('\$${product['totalPrice']}',
+                                style: TextStyle(
+                                    color: primaryCyan,
+                                    fontWeight: FontWeight.bold,
+                                    fontSize: 13)),
                           ],
                         ),
                       ),
@@ -213,17 +273,29 @@ class OrderDetailScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 16),
               decoration: BoxDecoration(
-                border: Border.symmetric(horizontal: BorderSide(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200, style: BorderStyle.solid)),
+                border: Border.symmetric(
+                    horizontal: BorderSide(
+                        color: isDark
+                            ? Colors.white.withOpacity(0.05)
+                            : Colors.grey.shade200,
+                        style: BorderStyle.solid)),
               ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  Text('Método de pago', style: TextStyle(color: subtitleColor, fontSize: 13)),
+                  Text('Método de pago',
+                      style: TextStyle(color: subtitleColor, fontSize: 13)),
                   Row(
                     children: [
-                      Icon(Icons.credit_card, color: isDark ? cyanColor : subtitleColor, size: 18),
+                      Icon(Icons.credit_card,
+                          color: isDark ? primaryCyan : subtitleColor,
+                          size: 18),
                       const SizedBox(width: 8),
-                      Text(orderData['paymentMethod'], style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 13)),
+                      Text(orderData['paymentMethod'],
+                          style: TextStyle(
+                              color: textColor,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13)),
                     ],
                   ),
                 ],
@@ -232,15 +304,23 @@ class OrderDetailScreen extends StatelessWidget {
             const SizedBox(height: 24),
 
             // 6. RESUMEN DE COSTOS
-            _buildCostRow('Subtotal', '\$${orderData['subtotal']}', subtitleColor, textColor),
+            _buildCostRow('Subtotal', '\$${orderData['subtotal']}',
+                subtitleColor, textColor),
             const SizedBox(height: 12),
-            _buildCostRow('Envío', '\$${orderData['shipping']}', subtitleColor, textColor),
+            _buildCostRow('Envío', '\$${orderData['shipping']}', subtitleColor,
+                textColor),
             const SizedBox(height: 12),
-            _buildCostRow('Impuestos (19%)', '\$${orderData['taxes']}', subtitleColor, textColor),
+            _buildCostRow('Impuestos (19%)', '\$${orderData['taxes']}',
+                subtitleColor, textColor),
             const SizedBox(height: 16),
-            Divider(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+            Divider(
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.grey.shade200),
             const SizedBox(height: 16),
-            _buildCostRow('Total', '\$${orderData['total']}', textColor, orangeColor, isBold: true, fontSize: 18),
+            _buildCostRow(
+                'Total', '\$${orderData['total']}', textColor, primaryCyan,
+                isBold: true, fontSize: 18),
             const SizedBox(height: 40),
 
             // 7. BOTÓN VOLVER
@@ -250,10 +330,15 @@ class OrderDetailScreen extends StatelessWidget {
               child: ElevatedButton.icon(
                 onPressed: () => context.pop(),
                 icon: const Icon(Icons.history, color: Colors.white, size: 20),
-                label: const Text('Volver al historial', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
+                label: const Text('Volver al historial',
+                    style: TextStyle(
+                        color: Colors.white,
+                        fontWeight: FontWeight.bold,
+                        fontSize: 16)),
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: orangeColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+                  backgroundColor: primaryCyan,
+                  shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16)),
                   elevation: 0,
                 ),
               ),
@@ -266,22 +351,35 @@ class OrderDetailScreen extends StatelessWidget {
   }
 
   // Helpers visuales
-  Widget _buildInfoRow(String label, String value, Color labelColor, Color valueColor, bool isDark) {
+  Widget _buildInfoRow(String label, String value, Color labelColor,
+      Color valueColor, bool isDark) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
         Text(label, style: TextStyle(color: labelColor, fontSize: 13)),
-        Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: 13)),
+        Text(value,
+            style: TextStyle(
+                color: valueColor, fontWeight: FontWeight.bold, fontSize: 13)),
       ],
     );
   }
 
-  Widget _buildCostRow(String label, String value, Color labelColor, Color valueColor, {bool isBold = false, double fontSize = 13}) {
+  Widget _buildCostRow(
+      String label, String value, Color labelColor, Color valueColor,
+      {bool isBold = false, double fontSize = 13}) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label, style: TextStyle(color: labelColor, fontSize: fontSize, fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
-        Text(value, style: TextStyle(color: valueColor, fontWeight: FontWeight.bold, fontSize: fontSize)),
+        Text(label,
+            style: TextStyle(
+                color: labelColor,
+                fontSize: fontSize,
+                fontWeight: isBold ? FontWeight.bold : FontWeight.normal)),
+        Text(value,
+            style: TextStyle(
+                color: valueColor,
+                fontWeight: FontWeight.bold,
+                fontSize: fontSize)),
       ],
     );
   }

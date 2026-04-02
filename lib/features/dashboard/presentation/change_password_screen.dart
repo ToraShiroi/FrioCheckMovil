@@ -75,9 +75,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
       SnackBar(
         content: Row(
           children: [
-            Icon(isError ? Icons.error_outline : Icons.check_circle_outline, color: Colors.white),
+            Icon(isError ? Icons.error_outline : Icons.check_circle_outline,
+                color: Colors.white),
             const SizedBox(width: 12),
-            Expanded(child: Text(message, style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))),
+            Expanded(
+                child: Text(message,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.bold))),
           ],
         ),
         backgroundColor: isError ? Colors.redAccent : Colors.green,
@@ -94,9 +98,12 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final textColor = colorScheme.onSurface;
-    final labelColor = isDark ? const Color(0xFF1CB4D5) : const Color(0xFF374151); // Cyan oscuro o gris oscuro
+    final labelColor = isDark
+        ? const Color(0xFF1CB4D5)
+        : const Color(0xFF374151); // Cyan oscuro o gris oscuro
     final inputFillColor = isDark ? const Color(0xFF131B2A) : Colors.white;
 
     return Scaffold(
@@ -105,67 +112,94 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04)),
+          icon: Icon(Icons.arrow_back,
+              color:
+                  isDark ? const Color(0xFF1CB4D5) : const Color(0xFF00E5FF)),
           onPressed: () => context.pop(),
         ),
-        title: Text('Cambiar Contraseña', 
-          style: TextStyle(color: textColor, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Text('Cambiar Contraseña',
+            style: TextStyle(
+                color: textColor, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Establece tu nueva\ncontraseña', 
-              style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold, color: textColor, height: 1.2)),
+            Text('Establece tu nueva\ncontraseña',
+                style: TextStyle(
+                    fontSize: 28,
+                    fontWeight: FontWeight.bold,
+                    color: textColor,
+                    height: 1.2)),
             const SizedBox(height: 12),
-            Text('Asegúrate de que sea una contraseña segura que no uses en otros sitios.',
-              style: TextStyle(fontSize: 14, color: isDark ? Colors.grey.shade400 : Colors.grey.shade600)),
+            Text(
+                'Asegúrate de que sea una contraseña segura que no uses en otros sitios.',
+                style: TextStyle(
+                    fontSize: 14,
+                    color:
+                        isDark ? Colors.grey.shade400 : Colors.grey.shade600)),
             const SizedBox(height: 32),
 
             // CAMPO: CONTRASEÑA ACTUAL
-            Text('CONTRASEÑA ACTUAL', style: TextStyle(color: labelColor, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('CONTRASEÑA ACTUAL',
+                style: TextStyle(
+                    color: labelColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
             const SizedBox(height: 8),
             _buildPasswordField(
-              hint: 'Introduce tu contraseña actual', 
-              controller: _currentPasswordController, 
-              obscureText: _obscureCurrent, 
-              fillColor: inputFillColor,
-              isDark: isDark,
-              onToggleVisibility: () => setState(() => _obscureCurrent = !_obscureCurrent)
-            ),
+                hint: 'Introduce tu contraseña actual',
+                controller: _currentPasswordController,
+                obscureText: _obscureCurrent,
+                fillColor: inputFillColor,
+                isDark: isDark,
+                onToggleVisibility: () =>
+                    setState(() => _obscureCurrent = !_obscureCurrent)),
             const SizedBox(height: 24),
 
             // CAMPO: NUEVA CONTRASEÑA
-            Text('NUEVA CONTRASEÑA', style: TextStyle(color: labelColor, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('NUEVA CONTRASEÑA',
+                style: TextStyle(
+                    color: labelColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
             const SizedBox(height: 8),
             _buildPasswordField(
-              hint: 'Mínimo 8 caracteres', 
-              controller: _newPasswordController, 
-              obscureText: _obscureNew, 
-              fillColor: inputFillColor,
-              isDark: isDark,
-              onToggleVisibility: () => setState(() => _obscureNew = !_obscureNew)
-            ),
+                hint: 'Mínimo 8 caracteres',
+                controller: _newPasswordController,
+                obscureText: _obscureNew,
+                fillColor: inputFillColor,
+                isDark: isDark,
+                onToggleVisibility: () =>
+                    setState(() => _obscureNew = !_obscureNew)),
             const SizedBox(height: 12),
 
             // REQUISITOS DE CONTRASEÑA
             _buildRequirementRow('Mínimo 8 caracteres', _hasMinLength, isDark),
             const SizedBox(height: 8),
-            _buildRequirementRow('Incluye un número o símbolo', _hasNumberOrSymbol, isDark),
+            _buildRequirementRow(
+                'Incluye un número o símbolo', _hasNumberOrSymbol, isDark),
             const SizedBox(height: 24),
 
             // CAMPO: CONFIRMAR NUEVA CONTRASEÑA
-            Text('CONFIRMAR NUEVA CONTRASEÑA', style: TextStyle(color: labelColor, fontSize: 10, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+            Text('CONFIRMAR NUEVA CONTRASEÑA',
+                style: TextStyle(
+                    color: labelColor,
+                    fontSize: 10,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 1.0)),
             const SizedBox(height: 8),
             _buildPasswordField(
-              hint: 'Repite la nueva contraseña', 
-              controller: _confirmPasswordController, 
-              obscureText: _obscureConfirm, 
-              fillColor: inputFillColor,
-              isDark: isDark,
-              onToggleVisibility: () => setState(() => _obscureConfirm = !_obscureConfirm)
-            ),
+                hint: 'Repite la nueva contraseña',
+                controller: _confirmPasswordController,
+                obscureText: _obscureConfirm,
+                fillColor: inputFillColor,
+                isDark: isDark,
+                onToggleVisibility: () =>
+                    setState(() => _obscureConfirm = !_obscureConfirm)),
             const SizedBox(height: 40),
 
             // BOTÓN ACTUALIZAR
@@ -174,12 +208,23 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               height: 56,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(12),
-                gradient: const LinearGradient(colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)], begin: Alignment.topCenter, end: Alignment.bottomCenter),
+                gradient: const LinearGradient(
+                    colors: [Color(0xFF00E5FF), Color(0xFF00E5FF)],
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter),
               ),
               child: ElevatedButton(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.transparent, shadowColor: Colors.transparent, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))),
+                style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    shadowColor: Colors.transparent,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12))),
                 onPressed: _updatePassword,
-                child: const Text('Actualizar Contraseña', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Colors.white)),
+                child: const Text('Actualizar Contraseña',
+                    style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.white)),
               ),
             ),
             const SizedBox(height: 16),
@@ -190,7 +235,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
               height: 56,
               child: TextButton(
                 onPressed: () => context.pop(),
-                child: Text('CANCELAR', style: TextStyle(color: isDark ? Colors.grey.shade300 : const Color(0xFF1E232C), fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                child: Text('CANCELAR',
+                    style: TextStyle(
+                        color: isDark
+                            ? Colors.grey.shade300
+                            : const Color(0xFF1E232C),
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.0)),
               ),
             )
           ],
@@ -201,14 +252,13 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
 
   // --- WIDGETS AUXILIARES ---
 
-  Widget _buildPasswordField({
-    required String hint, 
-    required TextEditingController controller, 
-    required bool obscureText, 
-    required Color fillColor,
-    required bool isDark,
-    required VoidCallback onToggleVisibility
-  }) {
+  Widget _buildPasswordField(
+      {required String hint,
+      required TextEditingController controller,
+      required bool obscureText,
+      required Color fillColor,
+      required bool isDark,
+      required VoidCallback onToggleVisibility}) {
     return TextField(
       controller: controller,
       obscureText: obscureText,
@@ -218,12 +268,30 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
         hintStyle: TextStyle(color: Colors.grey.shade500, fontSize: 14),
         filled: true,
         fillColor: fillColor,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
-        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300)),
-        enabledBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: BorderSide(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200)),
-        focusedBorder: OutlineInputBorder(borderRadius: BorderRadius.circular(12), borderSide: const BorderSide(color: Color(0xFFE85D04))),
+        contentPadding:
+            const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        border: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.1)
+                    : Colors.grey.shade300)),
+        enabledBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: BorderSide(
+                color: isDark
+                    ? Colors.white.withOpacity(0.05)
+                    : Colors.grey.shade200)),
+        focusedBorder: OutlineInputBorder(
+            borderRadius: BorderRadius.circular(12),
+            borderSide: const BorderSide(color: Color(0xFF00E5FF))),
         suffixIcon: IconButton(
-          icon: Icon(obscureText ? Icons.visibility_outlined : Icons.visibility_off_outlined, color: Colors.grey.shade500, size: 20),
+          icon: Icon(
+              obscureText
+                  ? Icons.visibility_outlined
+                  : Icons.visibility_off_outlined,
+              color: Colors.grey.shade500,
+              size: 20),
           onPressed: onToggleVisibility,
         ),
       ),
@@ -233,13 +301,15 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
   Widget _buildRequirementRow(String text, bool isMet, bool isDark) {
     return Row(
       children: [
-        Icon(
-          isMet ? Icons.check_circle : Icons.radio_button_unchecked, 
-          color: isMet ? Colors.green : Colors.grey.shade500, 
-          size: 16
-        ),
+        Icon(isMet ? Icons.check_circle : Icons.radio_button_unchecked,
+            color: isMet ? Colors.green : Colors.grey.shade500, size: 16),
         const SizedBox(width: 8),
-        Text(text, style: TextStyle(color: isMet ? (isDark ? Colors.grey.shade300 : Colors.black87) : Colors.grey.shade500, fontSize: 12)),
+        Text(text,
+            style: TextStyle(
+                color: isMet
+                    ? (isDark ? Colors.grey.shade300 : Colors.black87)
+                    : Colors.grey.shade500,
+                fontSize: 12)),
       ],
     );
   }

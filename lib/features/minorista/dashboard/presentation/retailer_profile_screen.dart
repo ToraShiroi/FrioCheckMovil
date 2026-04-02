@@ -18,7 +18,7 @@ class RetailerProfileScreen extends ConsumerWidget {
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = colorScheme.onSurface;
     final primaryCyan =
-        isDark ? const Color(0xFF1CB4D5) : const Color(0xFF607D8B);
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -39,7 +39,7 @@ class RetailerProfileScreen extends ConsumerWidget {
         actions: [
           IconButton(
             icon: const Icon(Icons.edit_outlined,
-                color: Color(0xFFE85D04), size: 20),
+                color: Color(0xFF00E5FF), size: 20),
             onPressed: () {
               // Acción para editar perfil
             },
@@ -63,7 +63,7 @@ class RetailerProfileScreen extends ConsumerWidget {
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       colors: isDark
-                          ? [const Color(0xFF1CB4D5), const Color(0xFF10B981)]
+                          ? [const Color(0xFF00E5FF), const Color(0xFF10B981)]
                           : [Colors.grey.shade300, Colors.grey.shade300],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -86,7 +86,7 @@ class RetailerProfileScreen extends ConsumerWidget {
                   ),
                   child: const CircleAvatar(
                     radius: 12,
-                    backgroundColor: Color(0xFFE85D04),
+                    backgroundColor: Color(0xFF00E5FF),
                     child: Icon(Icons.check, color: Colors.white, size: 14),
                   ),
                 ),
@@ -157,11 +157,11 @@ class RetailerProfileScreen extends ConsumerWidget {
                 Icons.location_on_outlined,
                 cardColor,
                 isDark,
-                iconColor: const Color(0xFFFA8B3B)),
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 8),
             _buildInfoTile('RUT EMPRESA', '76.123.456-K', Icons.badge_outlined,
                 cardColor, isDark,
-                iconColor: const Color(0xFFFA8B3B)),
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 24),
 
             // --- CONFIGURACIÓN Y CUENTA ---
@@ -200,11 +200,11 @@ class RetailerProfileScreen extends ConsumerWidget {
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFFE85D04),
+                    backgroundColor: const Color(0xFF00E5FF),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25)),
                     elevation: isDark ? 0 : 5,
-                    shadowColor: const Color(0xFFE85D04).withOpacity(0.5),
+                    shadowColor: const Color(0xFF00E5FF).withOpacity(0.5),
                   ),
                 ),
               ),
@@ -220,10 +220,10 @@ class RetailerProfileScreen extends ConsumerWidget {
                   clearAuthSession(ref);
                   context.go('/login');
                 },
-                icon: const Icon(Icons.logout, color: Color(0xFFE85D04)),
+                icon: const Icon(Icons.logout, color: Color(0xFF00E5FF)),
                 label: const Text('Cerrar Sesión',
                     style: TextStyle(
-                        color: Color(0xFFE85D04), fontWeight: FontWeight.bold)),
+                        color: Color(0xFF00E5FF), fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
                   backgroundColor:
                       isDark ? const Color(0xFF131B2A) : Colors.white,
@@ -248,7 +248,7 @@ class RetailerProfileScreen extends ConsumerWidget {
       Color cardColor, bool isDark,
       {Color? iconColor}) {
     final defaultIconColor =
-        isDark ? const Color(0xFF1CB4D5) : const Color(0xFFE85D04);
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00E5FF);
     final finalIconColor = iconColor ?? defaultIconColor;
 
     return Container(

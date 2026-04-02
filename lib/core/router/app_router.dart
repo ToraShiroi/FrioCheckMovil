@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Importaciones de las pantallas reales
 import '../../features/auth/presentation/login_screen.dart';
+import '../../features/auth/presentation/onboarding_screen.dart';
 import '../../features/nfc_scan/presentation/nfc_scan_screen.dart';
 import '../../features/asset/presentation/asset_screen.dart';
 import '../../features/auth/presentation/recovery_request_screen.dart';
@@ -11,6 +12,7 @@ import '../../features/auth/presentation/recovery_success_screen.dart';
 import '../../features/auth/presentation/support_center_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
 import '../../features/dashboard/presentation/seller_dashboard_screen.dart';
+import '../../features/dashboard/presentation/credential_screen.dart';
 import '../../features/dashboard/presentation/profile_screen.dart';
 import '../../features/dashboard/presentation/change_password_screen.dart';
 import '../../features/dashboard/presentation/customer_visit_screen.dart';
@@ -39,6 +41,7 @@ import '../../features/tecnico/dashboard/presentation/technician_profile_screen.
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
 import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
 import '../../features/carrier/presentation/driver_profile_screen.dart';
+import '../../features/carrier/presentation/carrier_identity_screen.dart';
 
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
@@ -77,15 +80,16 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
+        path: '/onboarding',
+        builder: (context, state) => const OnboardingScreen(),
+      ),
+      GoRoute(
         path: '/home',
         builder: (context, state) => const SellerDashboardScreen(),
       ),
       GoRoute(
-        path: '/asset/:id',
-        builder: (context, state) {
-          final id = state.pathParameters['id'] ?? 'unknown';
-          return AssetScreen(assetId: id);
-        },
+        path: '/seller-credential',
+        builder: (context, state) => const CredentialScreen(),
       ),
       GoRoute(
         path: '/recovery-request',
@@ -266,6 +270,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/driver-profile',
         builder: (context, state) => const DriverProfileScreen(),
+      ),
+      GoRoute(
+        path: '/carrier-identity',
+        builder: (context, state) => const CarrierIdentityScreen(),
       ),
     ],
   );

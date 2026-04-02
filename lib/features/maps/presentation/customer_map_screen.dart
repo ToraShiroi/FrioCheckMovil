@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/presentation/seller_bottom_nav.dart';
 
 class CustomerMapScreen extends StatefulWidget {
   // 1. Añadimos los parámetros para recibir los datos de la ruta
@@ -54,16 +55,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       final targetCustomer = {
         'id': 'target_1',
         'name': widget.targetName ?? 'Cliente',
-        'address': 'Destino de ruta actual', // Texto genérico para no romper la tarjeta
+        'address':
+            'Destino de ruta actual', // Texto genérico para no romper la tarjeta
         'distance': 'Calculando...',
         'lat': widget.targetLat,
         'lng': widget.targetLng,
         'status': 'pendiente',
       };
-      
+
       // Lo añadimos a la lista de marcadores del mapa
       _customers.add(targetCustomer);
-      
+
       // Lo auto-seleccionamos para que la tarjeta de abajo aparezca abierta
       _selectedCustomer = targetCustomer;
     }
@@ -82,14 +84,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
 
     return Scaffold(
       // Fondo base para evitar destellos blancos en modo oscuro
-      backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
+      backgroundColor:
+          isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
       body: Stack(
         children: [
           // 1. EL MAPA
           GoogleMap(
             initialCameraPosition: CameraPosition(
               target: initialPos,
-              zoom: widget.targetLat != null ? 15 : 13, // Más zoom si vamos a un cliente específico
+              zoom: widget.targetLat != null
+                  ? 15
+                  : 13, // Más zoom si vamos a un cliente específico
             ),
             onMapCreated: (controller) => _mapController = controller,
             onTap: (_) => setState(() => _selectedCustomer = null),
@@ -98,6 +103,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
             zoomControlsEnabled: false,
             mapToolbarEnabled: false,
             compassEnabled: false,
+            padding: EdgeInsets.only(bottom: 60),
           ),
 
           // 2. HEADER (Basado en el mockup)
@@ -118,12 +124,15 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           // 4. TARJETA DETALLE CLIENTE (BottomSheet del mockup)
           if (_selectedCustomer != null)
             Positioned(
-              bottom: 20,
+              bottom: 80,
               left: 15,
               right: 15,
               child: _buildCustomerCard(isDark),
             ),
         ],
+      ),
+      bottomNavigationBar: const SellerBottomNav(
+        currentScreen: 'map',
       ),
     );
   }
@@ -135,20 +144,27 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF131B2A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)
+        ],
       ),
       child: Row(
         children: [
           IconButton(
-            icon: Icon(Icons.arrow_back, color: isDark ? Colors.white : Colors.black),
+            icon: Icon(Icons.arrow_back,
+                color: isDark ? Colors.white : Colors.black),
             onPressed: () => context.pop(),
           ),
           Expanded(
-            child: Text('Mapa de Clientes', 
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, color: isDark ? Colors.white : Colors.black)),
+            child: Text('Mapa de Clientes',
+                style: TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 18,
+                    color: isDark ? Colors.white : Colors.black)),
           ),
           IconButton(
-            icon: Icon(Icons.refresh, color: isDark ? Colors.white : Colors.black),
+            icon: Icon(Icons.refresh,
+                color: isDark ? Colors.white : Colors.black),
             onPressed: () {},
           ),
         ],
@@ -160,7 +176,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131B2A).withOpacity(0.9) : Colors.white.withOpacity(0.9),
+        color: isDark
+            ? const Color(0xFF131B2A).withOpacity(0.9)
+            : Colors.white.withOpacity(0.9),
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: const Color(0xFFE85D04).withOpacity(0.3)),
       ),
@@ -172,10 +190,9 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           Text(
             'Ruta de hoy: 12/15 clientes',
             style: TextStyle(
-              fontSize: 12, 
-              fontWeight: FontWeight.bold,
-              color: isDark ? Colors.white : Colors.black87
-            ),
+                fontSize: 12,
+                fontWeight: FontWeight.bold,
+                color: isDark ? Colors.white : Colors.black87),
           ),
         ],
       ),
@@ -188,7 +205,10 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF131B2A) : Colors.white,
         borderRadius: BorderRadius.circular(28),
-        boxShadow: [BoxShadow(color: Colors.black26, blurRadius: 25, offset: const Offset(0, 8))],
+        boxShadow: [
+          BoxShadow(
+              color: Colors.black26, blurRadius: 25, offset: const Offset(0, 8))
+        ],
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -196,13 +216,19 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
         children: [
           Center(
             child: Container(
-              width: 40, height: 4, 
-              decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(10))
-            ),
+                width: 40,
+                height: 4,
+                decoration: BoxDecoration(
+                    color: Colors.grey[300],
+                    borderRadius: BorderRadius.circular(10))),
           ),
           const SizedBox(height: 20),
-          const Text('PRÓXIMA VISITA', 
-            style: TextStyle(color: Color(0xFFE85D04), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          const Text('PRÓXIMA VISITA',
+              style: TextStyle(
+                  color: Color(0xFFE85D04),
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.2)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -211,17 +237,23 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(_selectedCustomer!['name'], 
-                      style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold, color: isDark ? Colors.white : Colors.black)),
+                    Text(_selectedCustomer!['name'],
+                        style: TextStyle(
+                            fontSize: 22,
+                            fontWeight: FontWeight.bold,
+                            color: isDark ? Colors.white : Colors.black)),
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        const Icon(Icons.location_on_outlined, size: 16, color: Colors.grey),
+                        const Icon(Icons.location_on_outlined,
+                            size: 16, color: Colors.grey),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: Text(_selectedCustomer!['address'], 
-                            maxLines: 1, overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(color: Colors.grey, fontSize: 13)),
+                          child: Text(_selectedCustomer!['address'],
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                  color: Colors.grey, fontSize: 13)),
                         ),
                       ],
                     ),
@@ -241,11 +273,13 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 context.push('/simple-profile');
               },
               icon: const Icon(Icons.directions, size: 20),
-              label: const Text('Ver Perfil', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
+              label: const Text('Ver Perfil',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16)),
               style: OutlinedButton.styleFrom(
                 foregroundColor: const Color(0xFFE85D04),
                 side: const BorderSide(color: Color(0xFFE85D04), width: 1.5),
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14)),
               ),
             ),
           ),
@@ -263,10 +297,16 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       ),
       child: Column(
         children: [
-          Text(distance, 
-            style: const TextStyle(color: Color(0xFFE85D04), fontWeight: FontWeight.bold, fontSize: 18)),
-          const Text('DISTANCIA', 
-            style: TextStyle(color: Color(0xFFE85D04), fontSize: 9, fontWeight: FontWeight.bold)),
+          Text(distance,
+              style: const TextStyle(
+                  color: Color(0xFFE85D04),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18)),
+          const Text('DISTANCIA',
+              style: TextStyle(
+                  color: Color(0xFFE85D04),
+                  fontSize: 9,
+                  fontWeight: FontWeight.bold)),
         ],
       ),
     );
@@ -277,15 +317,14 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
       return Marker(
         markerId: MarkerId(c['id']),
         position: LatLng(c['lat'], c['lng']),
-        icon: BitmapDescriptor.defaultMarkerWithHue(
-          c['status'] == 'visitado' ? BitmapDescriptor.hueCyan : BitmapDescriptor.hueOrange
-        ),
+        icon: BitmapDescriptor.defaultMarkerWithHue(c['status'] == 'visitado'
+            ? BitmapDescriptor.hueCyan
+            : BitmapDescriptor.hueOrange),
         onTap: () {
           setState(() => _selectedCustomer = c);
           _mapController?.animateCamera(
-            // Restamos 0.006 en Latitud para que el pin no quede tapado por la tarjeta de abajo
-            CameraUpdate.newLatLng(LatLng(c['lat'] - 0.006, c['lng']))
-          );
+              // Restamos 0.006 en Latitud para que el pin no quede tapado por la tarjeta de abajo
+              CameraUpdate.newLatLng(LatLng(c['lat'] - 0.006, c['lng'])));
         },
       );
     }).toSet();

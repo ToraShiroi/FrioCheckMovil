@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/auth_provider.dart';
 
-class RoleSelectionScreen extends StatelessWidget {
-  // 1. VARIABLE DINÁMICA: La lista de roles que tiene el usuario
+class RoleSelectionScreen extends ConsumerWidget {
   final List<String> availableRoles;
 
-  // 2. CONSTRUCTOR: Pedimos la lista. Si no mandan nada, por seguridad mostramos vacío.
   const RoleSelectionScreen({
     super.key,
     this.availableRoles = const [],
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
@@ -31,7 +31,6 @@ class RoleSelectionScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // APP BAR TRANSPARENTE
               Padding(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 8.0, vertical: 8.0),
@@ -40,13 +39,13 @@ class RoleSelectionScreen extends StatelessWidget {
                     IconButton(
                       icon: Icon(Icons.arrow_back,
                           color: isDark
-                              ? const Color(0xFF1CB4D5)
+                              ? const Color(0xFF00E5FF)
                               : colorScheme.primary),
                       onPressed: () => context.pop(),
                     ),
                     const Expanded(
                       child: Text(
-                        'Selección de rol',
+                        'Seleccion de rol',
                         textAlign: TextAlign.center,
                         style: TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold),
@@ -56,17 +55,14 @@ class RoleSelectionScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 24),
-
-              // SALUDO
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24.0),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      '¡Hola de nuevo!', // Quitamos el nombre "Juan" quemado por ahora
+                      '¡Hola de nuevo!',
                       style: TextStyle(
                         fontSize: 36,
                         fontWeight: FontWeight.bold,
@@ -87,66 +83,58 @@ class RoleSelectionScreen extends StatelessWidget {
                   ],
                 ),
               ),
-
               const SizedBox(height: 40),
-
-              // LISTA DE ROLES DINÁMICA
               Expanded(
                 child: SingleChildScrollView(
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Column(
                     children: [
-                      // VENDEDOR
                       if (availableRoles.contains('VENDEDOR') ||
                           availableRoles.contains('SELLER') ||
                           availableRoles.contains('VENDOR'))
                         _buildRoleCard(
                           context: context,
+                          ref: ref,
                           icon: Icons.storefront_outlined,
                           title: 'Vendedor',
+                          roleKey: 'VENDOR',
                           iconColor: const Color(0xFF60A5FA),
                           isDark: isDark,
-                          onTap: () => context.go('/home'),
                         ),
-
-                      // MINORISTA
                       if (availableRoles.contains('MINORISTA') ||
                           availableRoles.contains('RETAILER'))
                         _buildRoleCard(
                           context: context,
+                          ref: ref,
                           icon: Icons.shopping_bag_outlined,
                           title: 'Minorista',
+                          roleKey: 'MINORISTA',
                           iconColor: const Color(0xFF22D3EE),
                           isDark: isDark,
-                          onTap: () => context.go('/retailer-dashboard'),
                         ),
-
-                      // TÉCNICO
                       if (availableRoles.contains('TECNICO') ||
                           availableRoles.contains('TECHNICIAN'))
                         _buildRoleCard(
                           context: context,
+                          ref: ref,
                           icon: Icons.build_outlined,
-                          title: 'Técnico',
+                          title: 'Tecnico',
+                          roleKey: 'TECHNICIAN',
                           iconColor: const Color(0xFFFBBF24),
                           isDark: isDark,
-                          onTap: () => context.go('/technician-dashboard'),
                         ),
-
-                      // TRANSPORTISTA (Opcional, si lo usas)
                       if (availableRoles.contains('TRANSPORTISTA') ||
                           availableRoles.contains('DRIVER') ||
-                          availableRoles.contains('TRANSPORTER'))
+                          availableRoles.contains('CARRIER'))
                         _buildRoleCard(
                           context: context,
+                          ref: ref,
                           icon: Icons.local_shipping_outlined,
                           title: 'Transportista',
+                          roleKey: 'DRIVER',
                           iconColor: const Color(0xFF3B82F6),
                           isDark: isDark,
-                          onTap: () => context.go('/carrier-dashboard'),
                         ),
-
-                      // Mensaje por si no tiene roles válidos
                       if (availableRoles.isEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 20.0),
@@ -160,20 +148,21 @@ class RoleSelectionScreen extends StatelessWidget {
                   ),
                 ),
               ),
-
-              // BOTÓN CERRAR SESIÓN
               Padding(
                 padding: const EdgeInsets.all(24.0),
                 child: Center(
                   child: OutlinedButton.icon(
-                    onPressed: () => context.go('/login'),
+                    onPressed: () {
+                      clearAuthSession(ref);
+                      context.go('/login');
+                    },
                     icon: Icon(Icons.logout,
                         size: 18,
                         color: isDark
                             ? Colors.grey.shade400
                             : Colors.grey.shade700),
                     label: Text(
-                      'CERRAR SESIÓN',
+                      'CERRAR SESION',
                       style: TextStyle(
                         color: isDark
                             ? Colors.grey.shade400
@@ -206,14 +195,14 @@ class RoleSelectionScreen extends StatelessWidget {
     );
   }
 
-  // WIDGET REUTILIZABLE PARA LAS TARJETAS DE ROL
   Widget _buildRoleCard({
     required BuildContext context,
+    required WidgetRef ref,
     required IconData icon,
     required String title,
+    required String roleKey,
     required Color iconColor,
     required bool isDark,
-    required VoidCallback onTap,
   }) {
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -256,7 +245,18 @@ class RoleSelectionScreen extends StatelessWidget {
           size: 14,
           color: isDark ? iconColor : Colors.grey,
         ),
-        onTap: onTap,
+        onTap: () {
+          ref.read(activeRoleProvider.notifier).state = roleKey;
+          if (roleKey == 'VENDOR') {
+            context.go('/home');
+          } else if (roleKey == 'MINORISTA') {
+            context.go('/retailer-dashboard');
+          } else if (roleKey == 'TECHNICIAN') {
+            context.go('/technician-dashboard');
+          } else if (roleKey == 'DRIVER') {
+            context.go('/carrier-dashboard');
+          }
+        },
       ),
     );
   }

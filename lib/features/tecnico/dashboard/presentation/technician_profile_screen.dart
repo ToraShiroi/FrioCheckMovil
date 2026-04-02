@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/providers/auth_provider.dart';
+// Asegúrate de que la ruta a tu app_theme sea la correcta
+import '../../../../core/theme/app_theme.dart';
 
 class TechnicianProfileScreen extends ConsumerWidget {
   const TechnicianProfileScreen({super.key});
@@ -23,15 +25,13 @@ class TechnicianProfileScreen extends ConsumerWidget {
     return Scaffold(
       backgroundColor: backgroundColor,
 
-      // 1. APP BAR
+      // 1. APP BAR ACTUALIZADO CON MODO OSCURO
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: primaryCyan),
-          onPressed: () {
-            context.pop();
-          },
+          onPressed: () => context.pop(),
         ),
         title: Text('PERFIL TÉCNICO',
             style: TextStyle(
@@ -41,10 +41,16 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 letterSpacing: 1.0)),
         centerTitle: true,
         actions: [
+          // REEMPLAZO DEL LÁPIZ POR EL TOGGLE DE TEMA
           IconButton(
-            icon: Icon(Icons.edit_outlined, color: primaryCyan, size: 20),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              color: primaryCyan,
+              size: 22,
+            ),
             onPressed: () {
-              // Acción para editar perfil
+              // Misma lógica que en el perfil del transportista
+              ref.read(themeProvider.notifier).toggleTheme(!isDark);
             },
           ),
           const SizedBox(width: 8),
@@ -56,7 +62,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
-            // --- SECCIÓN DE CABECERA (AVATAR Y NOMBRES) ---
+            // --- SECCIÓN DE CABECERA ---
             Stack(
               alignment: Alignment.bottomRight,
               children: [
@@ -74,8 +80,8 @@ class TechnicianProfileScreen extends ConsumerWidget {
                   ),
                   child: CircleAvatar(
                     radius: 50,
-                    backgroundColor: Colors.grey.shade200,
-                    // Cambiamos el icono a uno más técnico
+                    backgroundColor:
+                        isDark ? const Color(0xFF1E232C) : Colors.grey.shade200,
                     child: const Icon(Icons.engineering,
                         size: 50, color: Colors.grey),
                   ),
@@ -156,11 +162,11 @@ class TechnicianProfileScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             _buildInfoTile('ESPECIALIDAD', 'Refrigeración Comercial (Nivel 3)',
                 Icons.build_circle_outlined, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFFFA8B3B)),
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 8),
             _buildInfoTile('LICENCIA DE CONDUCIR', 'Clase B - Vigente',
                 Icons.drive_eta_outlined, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFFFA8B3B)),
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 24),
 
             // --- CONFIGURACIÓN Y CUENTA ---
@@ -178,6 +184,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 onTap: () {
               context.push('/change-password');
             }),
+            const SizedBox(height: 8),
             _buildSettingsTile(
                 'Notificaciones', Icons.notifications_none, cardColor, isDark),
             const SizedBox(height: 8),
@@ -187,7 +194,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
 
             // --- BOTONES DE ACCIÓN ---
 
-            // 1. Botón de Cambiar de Cuenta (SÓLO SE MUESTRA SI hasMultipleRoles ES TRUE)
             if (hasMultipleRoles) ...[
               SizedBox(
                 width: double.infinity,
@@ -213,7 +219,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
               const SizedBox(height: 16),
             ],
 
-            // 2. Botón de Cerrar Sesión (SIEMPRE VISIBLE)
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -245,7 +250,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
     );
   }
 
-  // WIDGETS AUXILIARES PARA LIMPIAR EL CÓDIGO
+  // WIDGETS AUXILIARES
   Widget _buildInfoTile(String title, String subtitle, IconData icon,
       Color cardColor, bool isDark, Color defaultColor,
       {Color? iconColor}) {
@@ -301,6 +306,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
       String title, IconData icon, Color cardColor, bool isDark,
       {VoidCallback? onTap}) {
     return Container(
+      margin: const EdgeInsets.only(bottom: 8), // Añadido margen inferior
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),

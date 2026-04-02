@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class DriverProfileScreen extends ConsumerWidget {
   const DriverProfileScreen({super.key});
@@ -12,16 +13,18 @@ class DriverProfileScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
 
-    // Colores base adaptados al Transportista (Estilo FrioCheck)
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    // Colores base adaptados al estilo Horvex / FrioCheck
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = colorScheme.onSurface;
-    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final primaryCyan =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
 
-      // 1. APP BAR
+      // 1. APP BAR CON BOTÓN DE MODO OSCURO ACTIVADO
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -38,9 +41,15 @@ class DriverProfileScreen extends ConsumerWidget {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: Icon(Icons.edit_outlined, color: primaryCyan, size: 20),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              color: primaryCyan,
+              size: 22,
+            ),
             onPressed: () {
-              // Acción para editar perfil
+              // --- CORRECCIÓN AQUÍ ---
+              // Llamamos a themeProvider y le pasamos el valor opuesto al actual
+              ref.read(themeProvider.notifier).toggleTheme(!isDark);
             },
           ),
           const SizedBox(width: 8),
@@ -52,7 +61,7 @@ class DriverProfileScreen extends ConsumerWidget {
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
-            // --- SECCIÓN DE CABECERA ---
+            // --- SECCIÓN DE CABECERA (AVATAR) ---
             Stack(
               alignment: Alignment.bottomRight,
               children: [
@@ -70,7 +79,8 @@ class DriverProfileScreen extends ConsumerWidget {
                   ),
                   child: CircleAvatar(
                     radius: 50,
-                    backgroundColor: Colors.grey.shade200,
+                    backgroundColor:
+                        isDark ? const Color(0xFF1E232C) : Colors.grey.shade200,
                     child: const Icon(Icons.local_shipping,
                         size: 50, color: Colors.grey),
                   ),
@@ -84,7 +94,8 @@ class DriverProfileScreen extends ConsumerWidget {
                   child: CircleAvatar(
                     radius: 12,
                     backgroundColor: primaryCyan,
-                    child: const Icon(Icons.check, color: Colors.white, size: 14),
+                    child:
+                        const Icon(Icons.check, color: Colors.white, size: 14),
                   ),
                 ),
               ],
@@ -119,17 +130,10 @@ class DriverProfileScreen extends ConsumerWidget {
             const SizedBox(height: 32),
 
             // --- INFORMACIÓN PERSONAL ---
-            Align(
-                alignment: Alignment.centerLeft,
-                child: Text('DATOS ADMINISTRATIVOS',
-                    style: TextStyle(
-                        color: primaryCyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0))),
+            _buildSectionLabel('DATOS ADMINISTRATIVOS', primaryCyan),
             const SizedBox(height: 12),
-            _buildInfoTile('RUT', '12.345.678-K',
-                Icons.badge_outlined, cardColor, isDark, primaryCyan),
+            _buildInfoTile('RUT', '12.345.678-K', Icons.badge_outlined,
+                cardColor, isDark, primaryCyan),
             const SizedBox(height: 8),
             _buildInfoTile('CORREO CORPORATIVO', 'j.perez@friocheck.cl',
                 Icons.email_outlined, cardColor, isDark, primaryCyan),
@@ -139,33 +143,19 @@ class DriverProfileScreen extends ConsumerWidget {
             const SizedBox(height: 24),
 
             // --- INFORMACIÓN DEL VEHÍCULO ---
-            Align(
-                alignment: Alignment.centerLeft,
-                child: Text('VEHÍCULO ASIGNADO',
-                    style: TextStyle(
-                        color: primaryCyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0))),
+            _buildSectionLabel('VEHÍCULO ASIGNADO', primaryCyan),
             const SizedBox(height: 12),
-            _buildInfoTile('PATENTE', 'HX-BD-22',
-                Icons.local_shipping_outlined, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFFFA8B3B)),
+            _buildInfoTile('PATENTE', 'HX-BD-22', Icons.local_shipping_outlined,
+                cardColor, isDark, primaryCyan,
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 8),
             _buildInfoTile('TIPO DE CARGA', 'Frío (Mantenimiento y Pedidos)',
                 Icons.ac_unit, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFFFA8B3B)),
+                iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 24),
 
             // --- CONFIGURACIÓN Y CUENTA ---
-            Align(
-                alignment: Alignment.centerLeft,
-                child: Text('CONFIGURACIÓN Y CUENTA',
-                    style: TextStyle(
-                        color: primaryCyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0))),
+            _buildSectionLabel('CONFIGURACIÓN Y CUENTA', primaryCyan),
             const SizedBox(height: 12),
             _buildSettingsTile(
                 'Cambiar Contraseña', Icons.lock_outline, cardColor, isDark,
@@ -177,7 +167,6 @@ class DriverProfileScreen extends ConsumerWidget {
 
             // --- BOTONES DE ACCIÓN ---
 
-            // 1. Botón de Cambiar de Cuenta (Solo si hay múltiples roles)
             if (hasMultipleRoles) ...[
               SizedBox(
                 width: double.infinity,
@@ -195,14 +184,13 @@ class DriverProfileScreen extends ConsumerWidget {
                     backgroundColor: primaryCyan,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25)),
-                    elevation: isDark ? 0 : 5,
+                    elevation: isDark ? 0 : 4,
                   ),
                 ),
               ),
               const SizedBox(height: 16),
             ],
 
-            // 2. Botón de Cerrar Sesión
             SizedBox(
               width: double.infinity,
               height: 50,
@@ -216,7 +204,8 @@ class DriverProfileScreen extends ConsumerWidget {
                     style: TextStyle(
                         color: primaryCyan, fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+                  backgroundColor:
+                      isDark ? const Color(0xFF131B2A) : Colors.white,
                   side: BorderSide(
                       color: isDark
                           ? Colors.white.withOpacity(0.1)
@@ -233,7 +222,20 @@ class DriverProfileScreen extends ConsumerWidget {
     );
   }
 
-  // WIDGETS AUXILIARES
+  // --- WIDGETS AUXILIARES ---
+
+  Widget _buildSectionLabel(String text, Color color) {
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: Text(text,
+          style: TextStyle(
+              color: color,
+              fontSize: 10,
+              fontWeight: FontWeight.bold,
+              letterSpacing: 1.0)),
+    );
+  }
+
   Widget _buildInfoTile(String title, String subtitle, IconData icon,
       Color cardColor, bool isDark, Color defaultColor,
       {Color? iconColor}) {
@@ -244,9 +246,9 @@ class DriverProfileScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark
-            ? Border.all(color: Colors.white.withOpacity(0.05))
-            : Border.all(color: Colors.grey.shade200),
+        border: Border.all(
+            color:
+                isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
       ),
       child: Row(
         children: [
@@ -290,9 +292,9 @@ class DriverProfileScreen extends ConsumerWidget {
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),
-        border: isDark
-            ? Border.all(color: Colors.white.withOpacity(0.05))
-            : Border.all(color: Colors.grey.shade200),
+        border: Border.all(
+            color:
+                isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
       ),
       child: ListTile(
         leading: Icon(icon, color: Colors.grey.shade400, size: 22),

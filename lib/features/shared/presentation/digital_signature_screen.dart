@@ -8,7 +8,7 @@ class DigitalSignatureScreen extends StatefulWidget {
   final String documentId;
 
   const DigitalSignatureScreen({
-    super.key, 
+    super.key,
     this.title = 'Firma de Conformidad',
     this.documentId = 'Documento',
   });
@@ -29,7 +29,9 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
     if (!_isInitialized) {
       final isDark = Theme.of(context).brightness == Brightness.dark;
       _signatureController = SignatureController(
-        penColor: isDark ? Colors.white : Colors.black87, // <-- El color se define al nacer
+        penColor: isDark
+            ? Colors.white
+            : Colors.black87, // <-- El color se define al nacer
         penStrokeWidth: 4,
         exportBackgroundColor: Colors.transparent,
       );
@@ -78,7 +80,7 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
       );
 
       // Regresar a la pantalla anterior indicando éxito (true)
-      context.pop(true); 
+      context.pop(true);
     }
   }
 
@@ -86,10 +88,12 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final backgroundColor =
+        isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    final orangeColor = const Color(0xFFE85D04);
+    final primaryCyan =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -97,10 +101,12 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
         backgroundColor: Colors.transparent,
         elevation: 0,
         leading: IconButton(
-          icon: Icon(Icons.close, color: isDark ? const Color(0xFF00E5FF) : orangeColor),
+          icon: Icon(Icons.close, color: primaryCyan),
           onPressed: () => context.pop(false),
         ),
-        title: Text(widget.title, style: TextStyle(color: primaryText, fontSize: 16, fontWeight: FontWeight.bold)),
+        title: Text(widget.title,
+            style: TextStyle(
+                color: primaryText, fontSize: 16, fontWeight: FontWeight.bold)),
       ),
       body: SafeArea(
         child: Column(
@@ -115,19 +121,24 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: orangeColor.withOpacity(0.1),
+                        color: primaryCyan.withOpacity(0.1),
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: orangeColor.withOpacity(0.3)),
+                        border: Border.all(color: primaryCyan.withOpacity(0.3)),
                       ),
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Icon(Icons.info_outline, color: orangeColor, size: 20),
+                          Icon(Icons.info_outline,
+                              color: primaryCyan, size: 20),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'Al firmar este documento, el cliente confirma la recepción conforme de los servicios o productos detallados en el ${widget.documentId}.',
-                              style: TextStyle(color: isDark ? Colors.white70 : Colors.black87, fontSize: 12, height: 1.4),
+                              style: TextStyle(
+                                  color:
+                                      isDark ? Colors.white70 : Colors.black87,
+                                  fontSize: 12,
+                                  height: 1.4),
                             ),
                           ),
                         ],
@@ -139,13 +150,20 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text('FIRMA DEL CLIENTE', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                        Text('FIRMA DEL CLIENTE',
+                            style: TextStyle(
+                                color: secondaryText,
+                                fontSize: 11,
+                                fontWeight: FontWeight.bold,
+                                letterSpacing: 1.5)),
                         TextButton.icon(
                           onPressed: _clearSignature,
-                          icon: const Icon(Icons.cleaning_services_outlined, size: 14),
-                          label: const Text('Limpiar', style: TextStyle(fontSize: 12)),
+                          icon: const Icon(Icons.cleaning_services_outlined,
+                              size: 14),
+                          label: const Text('Limpiar',
+                              style: TextStyle(fontSize: 12)),
                           style: TextButton.styleFrom(
-                            foregroundColor: orangeColor,
+                            foregroundColor: primaryCyan,
                             padding: EdgeInsets.zero,
                             minimumSize: const Size(50, 20),
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -154,29 +172,32 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    
+
                     // Lienzo de la firma
                     ClipRRect(
                       borderRadius: BorderRadius.circular(16),
                       child: Container(
                         decoration: BoxDecoration(
-                          color: isDark ? const Color(0xFF1A2232) : Colors.white,
+                          color:
+                              isDark ? const Color(0xFF1A2232) : Colors.white,
                           border: Border.all(
-                            color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300, 
-                            width: 2
-                          ),
+                              color: isDark
+                                  ? Colors.white.withOpacity(0.1)
+                                  : Colors.grey.shade300,
+                              width: 2),
                           borderRadius: BorderRadius.circular(16),
                         ),
                         child: Signature(
                           controller: _signatureController,
-                          height: 300, 
+                          height: 300,
                           backgroundColor: Colors.transparent,
                         ),
                       ),
                     ),
                     const SizedBox(height: 16),
                     Center(
-                      child: Text('Firme dentro del recuadro usando su dedo', style: TextStyle(color: secondaryText, fontSize: 12)),
+                      child: Text('Firme dentro del recuadro usando su dedo',
+                          style: TextStyle(color: secondaryText, fontSize: 12)),
                     ),
                   ],
                 ),
@@ -186,20 +207,28 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
             // --- BOTÓN CONFIRMAR ---
             Container(
               padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: backgroundColor,
-                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, -4), blurRadius: 10)]
-              ),
+              decoration: BoxDecoration(color: backgroundColor, boxShadow: [
+                BoxShadow(
+                    color: Colors.black.withOpacity(0.05),
+                    offset: const Offset(0, -4),
+                    blurRadius: 10)
+              ]),
               child: SizedBox(
                 width: double.infinity,
                 height: 54,
                 child: ElevatedButton.icon(
                   onPressed: _saveSignature,
                   icon: const Icon(Icons.check, color: Colors.white),
-                  label: const Text('CONFIRMAR Y FIRMAR', style: TextStyle(color: Colors.white, fontSize: 14, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                  label: const Text('CONFIRMAR Y FIRMAR',
+                      style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 14,
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: 1.0)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: orangeColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                    backgroundColor: primaryCyan,
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(12)),
                     elevation: 0,
                   ),
                 ),

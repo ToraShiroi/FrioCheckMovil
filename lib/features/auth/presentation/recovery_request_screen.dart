@@ -87,11 +87,11 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
                 child: TextButton.icon(
                   onPressed: () => context.push('/support'),
                   icon: const Icon(Icons.info_outline,
-                      size: 16, color: Color(0xFFFA8B3B)),
+                      size: 16, color: Color(0xFF00E5FF)),
                   label: const Text(
                     'REPORTAR UN PROBLEMA',
                     style: TextStyle(
-                      color: Color(0xFFFA8B3B),
+                      color: Color(0xFF00E5FF),
                       fontWeight: FontWeight.bold,
                       fontSize: 11,
                       letterSpacing: 1.0,
@@ -126,14 +126,14 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
                       height: 80,
                       decoration: BoxDecoration(
                         gradient: const LinearGradient(
-                          colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)],
+                          colors: [Color(0xFF00E5FF), Color(0xFF00B4D8)],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
                         ),
                         shape: BoxShape.circle,
                         boxShadow: [
                           BoxShadow(
-                              color: const Color(0xFFE85D04).withOpacity(0.4),
+                              color: const Color(0xFF00B4D8).withOpacity(0.4),
                               blurRadius: 15,
                               offset: const Offset(0, 5)),
                         ],
@@ -196,7 +196,7 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
                       decoration: BoxDecoration(
                         borderRadius: BorderRadius.circular(12),
                         gradient: const LinearGradient(
-                            colors: [Color(0xFFFA8B3B), Color(0xFFE85D04)],
+                            colors: [Color(0xFF00E5FF), Color(0xFF00B4D8)],
                             begin: Alignment.topCenter,
                             end: Alignment.bottomCenter),
                       ),
@@ -230,12 +230,12 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
                           size: 16,
                           color: isDark
                               ? colorScheme.primary
-                              : const Color(0xFFE85D04)),
+                              : const Color(0xFF00B4D8)),
                       label: Text('Volver al inicio de sesión',
                           style: TextStyle(
                               color: isDark
                                   ? colorScheme.primary
-                                  : const Color(0xFFE85D04))),
+                                  : const Color(0xFF00B4D8))),
                     ),
                   ],
                 ),
