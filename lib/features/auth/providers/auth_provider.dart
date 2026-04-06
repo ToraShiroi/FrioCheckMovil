@@ -4,7 +4,6 @@ import '../data/auth_service.dart';
 final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
 });
-
 final authControllerProvider =
     StateNotifierProvider<AuthController, bool>((ref) {
   final authService = ref.watch(authServiceProvider);
@@ -16,6 +15,9 @@ final userRolesProvider = StateProvider<List<String>>((ref) => []);
 
 // Provider para guardar el nombre del usuario
 final userNameProvider = StateProvider<String?>((ref) => null);
+
+// Provider para datos completos del usuario (perfil)
+final userProfileProvider = StateProvider<Map<String, dynamic>?>((ref) => null);
 
 // Provider para saber si tiene múltiples roles
 final hasMultipleRolesProvider = Provider<bool>((ref) {
@@ -29,25 +31,27 @@ final activeRoleProvider = StateProvider<String?>((ref) => null);
 // Provider para saber si ya escaneó un NFC (para mostrar opciones de gestion)
 final hasScannedProvider = StateProvider<bool>((ref) => false);
 
+// Provider para guardar datos de la máquina escaneada por NFC
+final scannedMachineProvider =
+    StateProvider<Map<String, dynamic>?>((ref) => null);
+
 // Función para limpiar sesión
 void clearAuthSession(WidgetRef ref) {
   ref.read(userRolesProvider.notifier).state = [];
   ref.read(userNameProvider.notifier).state = null;
+  ref.read(userProfileProvider.notifier).state = null;
   ref.read(activeRoleProvider.notifier).state = null;
   ref.read(hasScannedProvider.notifier).state = false;
+  ref.read(scannedMachineProvider.notifier).state = null;
 }
 
 class AuthController extends StateNotifier<bool> {
   final AuthService _authService;
-
   AuthController(this._authService) : super(false);
-
   Future<LoginResult?> login(String rut, String password) async {
     state = true;
-
     try {
       final result = await _authService.login(rut, password);
-
       state = false;
       return result;
     } catch (e) {

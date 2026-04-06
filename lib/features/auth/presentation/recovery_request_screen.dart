@@ -39,14 +39,28 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
     setState(() => _isLoading = true);
 
     try {
-      // Usamos el endpoint check-user para verificar si existe el usuario
+      // Usamos el endpoint check-user que ahora devuelve el email
       final authService = ref.read(authServiceProvider);
-      final existe = await authService.checkUser(rutLimpio);
+      final userData = await authService.checkUser(rutLimpio);
 
       if (!mounted) return;
 
-      if (existe) {
-        context.push('/recovery-success');
+      if (userData != null &&
+          userData['exists'] == true &&
+          userData['active'] == true) {
+        // Obtener el email de la respuesta
+        String? userEmail = userData['email']?.toString();
+        if (userEmail == null || userEmail.isEmpty) {
+          userEmail = userData['user']?['email']?.toString();
+        }
+
+        print('DEBUG RECOVERY: Email encontrado: $userEmail');
+
+        // Pasar el email a la siguiente pantalla
+        context.push('/recovery-success', extra: {
+          'identifier': rutLimpio,
+          'email': userEmail ?? '',
+        });
       } else {
         _mostrarError('El RUT ingresado no existe en nuestros registros.');
       }

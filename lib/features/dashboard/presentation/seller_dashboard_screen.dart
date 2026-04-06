@@ -7,6 +7,16 @@ import '../../shared/presentation/app_drawer.dart';
 import '../../shared/presentation/seller_bottom_nav.dart';
 import '../../auth/providers/auth_provider.dart';
 
+// Función para obtener iniciales del nombre
+String _getInitials(String? name) {
+  if (name == null || name.isEmpty) return 'U';
+  final parts = name.trim().split(' ');
+  if (parts.length >= 2) {
+    return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+  }
+  return parts[0][0].toUpperCase();
+}
+
 class SellerDashboardScreen extends StatefulWidget {
   const SellerDashboardScreen({super.key});
 
@@ -105,20 +115,26 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
                   fontWeight: FontWeight.bold,
                   letterSpacing: 1.0)),
           actions: [
-            GestureDetector(
-              onTap: () => context.push('/profile'),
-              child: Container(
-                margin: const EdgeInsets.only(right: 16, left: 8),
-                child: const CircleAvatar(
-                  radius: 16,
-                  backgroundColor: Color(0xFF00E5FF),
-                  child: Text('JD',
-                      style: TextStyle(
-                          color: Colors.white,
-                          fontSize: 12,
-                          fontWeight: FontWeight.bold)),
-                ),
-              ),
+            Consumer(
+              builder: (context, ref, child) {
+                final userName = ref.watch(userNameProvider);
+                final initials = _getInitials(userName);
+                return GestureDetector(
+                  onTap: () => context.push('/profile'),
+                  child: Container(
+                    margin: const EdgeInsets.only(right: 16, left: 8),
+                    child: CircleAvatar(
+                      radius: 16,
+                      backgroundColor: const Color(0xFF00E5FF),
+                      child: Text(initials,
+                          style: const TextStyle(
+                              color: Colors.white,
+                              fontSize: 12,
+                              fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                );
+              },
             )
           ],
         ),

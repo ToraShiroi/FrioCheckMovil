@@ -97,7 +97,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/recovery-success',
-        builder: (context, state) => const RecoverySuccessScreen(),
+        builder: (context, state) {
+          final extra = state.extra as Map<String, dynamic>? ?? {};
+          return RecoverySuccessScreen(
+            identifier: extra['identifier'] as String? ?? '',
+            userEmail: extra['email'] as String? ?? '',
+          );
+        },
       ),
       GoRoute(
         path: '/support',

@@ -1,32 +1,36 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../../auth/providers/auth_provider.dart';
 
-class ChangePasswordScreen extends StatefulWidget {
+class ChangePasswordScreen extends ConsumerStatefulWidget {
   const ChangePasswordScreen({super.key});
 
   @override
-  State<ChangePasswordScreen> createState() => _ChangePasswordScreenState();
+  ConsumerState<ChangePasswordScreen> createState() =>
+      _ChangePasswordScreenState();
 }
 
-class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
-  // Controladores de texto
+class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
   final _currentPasswordController = TextEditingController();
   final _newPasswordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
+  final _storage = const FlutterSecureStorage();
 
-  // Visibilidad de contraseñas
   bool _obscureCurrent = true;
   bool _obscureNew = true;
   bool _obscureConfirm = true;
+  bool _isLoading = false;
 
-  // Validaciones en tiempo real
   bool _hasMinLength = false;
   bool _hasNumberOrSymbol = false;
 
   @override
   void initState() {
     super.initState();
-    // Escuchar los cambios en la nueva contraseña para actualizar los tickets verdes
     _newPasswordController.addListener(_validatePassword);
   }
 
@@ -46,30 +50,71 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
     });
   }
 
-  // --- LÓGICA DE SIMULACIÓN PARA EL TOAST ---
-  void _updatePassword() {
-    // 1. Validar que las contraseñas nuevas coincidan
+  Future<void> _updatePassword() async {
     if (_newPasswordController.text != _confirmPasswordController.text) {
       _showToast('Las contraseñas nuevas no coinciden', isError: true);
       return;
     }
 
-    // 2. Validar que cumpla las reglas
     if (!_hasMinLength || !_hasNumberOrSymbol) {
       _showToast('La nueva contraseña no cumple los requisitos', isError: true);
       return;
     }
 
-    // 3. Simular conexión al servidor (La contraseña "real" es 123456)
-    if (_currentPasswordController.text == '123456') {
-      _showToast('¡Contraseña cambiada exitosamente!', isError: false);
-      context.pop(); // Regresar al perfil después del éxito
-    } else {
-      _showToast('Contraseña actual incorrecta', isError: true);
+    setState(() => _isLoading = true);
+
+    try {
+      final token = await _storage.read(key: 'auth_token');
+      if (token == null) {
+        _showToast('Sesión expirada. Inicia sesión nuevamente.', isError: true);
+        return;
+      }
+
+      final userProfile = ref.read(userProfileProvider);
+      final userId = userProfile?['id']?.toString();
+      if (userId == null) {
+        _showToast('Error al obtener usuario. Inicia sesión nuevamente.',
+            isError: true);
+        return;
+      }
+
+      final response = await http
+          .patch(
+            Uri.parse(
+                'https://friocheck-api-b9eqhbd5ddevfbat.canadacentral-01.azurewebsites.net/api/v1/users/$userId/change-password'),
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': 'Bearer $token',
+            },
+            body: jsonEncode({
+              'currentPassword': _currentPasswordController.text,
+              'newPassword': _newPasswordController.text,
+            }),
+          )
+          .timeout(const Duration(seconds: 15));
+
+      if (mounted) {
+        if (response.statusCode == 200) {
+          _showToast('¡Contraseña cambiada exitosamente!', isError: false);
+          await Future.delayed(const Duration(seconds: 2));
+          if (mounted) context.pop();
+        } else if (response.statusCode == 401) {
+          _showToast('Contraseña actual incorrecta', isError: true);
+        } else {
+          final errorData = jsonDecode(response.body);
+          _showToast(errorData['message'] ?? 'Error al cambiar contraseña',
+              isError: true);
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        _showToast('Error de conexión. Intenta más tarde.', isError: true);
+      }
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
-  // Creador del "Toast" nativo
   void _showToast(String message, {required bool isError}) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
@@ -85,7 +130,7 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
           ],
         ),
         backgroundColor: isError ? Colors.redAccent : Colors.green,
-        behavior: SnackBarBehavior.floating, // Hace que flote como un Toast
+        behavior: SnackBarBehavior.floating,
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         margin: const EdgeInsets.all(20),
         duration: const Duration(seconds: 3),
@@ -219,12 +264,18 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                     shadowColor: Colors.transparent,
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12))),
-                onPressed: _updatePassword,
-                child: const Text('Actualizar Contraseña',
-                    style: TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
-                        color: Colors.white)),
+                onPressed: _isLoading ? null : _updatePassword,
+                child: _isLoading
+                    ? const SizedBox(
+                        height: 24,
+                        width: 24,
+                        child: CircularProgressIndicator(
+                            color: Colors.white, strokeWidth: 2))
+                    : const Text('Actualizar Contraseña',
+                        style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white)),
               ),
             ),
             const SizedBox(height: 16),

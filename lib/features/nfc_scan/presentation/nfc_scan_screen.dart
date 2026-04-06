@@ -1,21 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:nfc_manager/nfc_manager.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:nfc_manager_ndef/nfc_manager_ndef.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../services/api_service.dart';
+import 'dart:convert';
 
 class NfcScanScreen extends ConsumerStatefulWidget {
   final bool isEndingVisit;
   final String? expectedNfcId;
-  final Map<String, dynamic>? extra; // Recibe rol, nextRoute, etc.
-
+  final Map<String, dynamic>? extra;
   const NfcScanScreen({
     super.key,
     this.isEndingVisit = false,
     this.expectedNfcId,
     this.extra,
   });
-
   @override
   ConsumerState<NfcScanScreen> createState() => _NfcScanScreenState();
 }
@@ -23,7 +24,6 @@ class NfcScanScreen extends ConsumerStatefulWidget {
 class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   bool _isScanning = true;
   String _statusMessage = 'Buscando señal NFC...';
-
   @override
   void initState() {
     super.initState();
@@ -36,12 +36,10 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
     super.dispose();
   }
 
-  // --- 1. EXTRACCIÓN DINÁMICA DE ID ---
   String _extractTagId(NfcTag tag) {
     try {
       dynamic tagData = tag.data;
       List<dynamic>? rawBytes;
-
       final probes = [
         () => tagData.id,
         () => tagData.identifier,
@@ -52,7 +50,6 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         () => tagData.mifareClassic?.identifier,
         () => tagData.isodep?.identifier,
       ];
-
       for (var probe in probes) {
         try {
           var result = probe();
@@ -62,21 +59,184 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
           }
         } catch (_) {}
       }
-
       if (rawBytes != null && rawBytes.isNotEmpty) {
         return rawBytes
             .map((e) =>
                 (e as int).toRadixString(16).padLeft(2, '0').toUpperCase())
             .join(':');
       }
-
       return 'NO_ID_RAW';
     } catch (e) {
       return 'ERROR_LECTURA';
     }
   }
 
-  // --- 2. LÓGICA DE VALIDACIÓN CON POLLING OPTIONS ---
+  Future<String?> _extractNdefUuid(NfcTag tag) async {
+    try {
+      final ndef = Ndef.from(tag);
+      if (ndef == null) {
+        print("DEBUG NDEF: Tag no soporta NDEF");
+        return null;
+      }
+      final cachedMessage = ndef.cachedMessage;
+      if (cachedMessage == null) {
+        print("DEBUG NDEF: No hay mensaje NDEF cacheado");
+        return null;
+      }
+      print(
+          "DEBUG NDEF: cachedMessage.records length: ${cachedMessage.records.length}");
+      for (final record in cachedMessage.records) {
+        final payload = record.payload;
+        if (payload == null || payload.isEmpty) {
+          print("DEBUG NDEF: Payload vacío");
+          continue;
+        }
+        print("DEBUG NDEF: Payload bytes: ${payload.toList()}");
+
+        String text = '';
+        final statusByte = payload[0];
+        final languageCodeLength = statusByte & 0x3F;
+        print(
+            "DEBUG NDEF: statusByte=$statusByte, langLength=$languageCodeLength");
+
+        if (payload.length > 1 + languageCodeLength) {
+          final textBytes = payload.sublist(1 + languageCodeLength);
+          print("DEBUG NDEF: textBytes length: ${textBytes.length}");
+          try {
+            text = utf8.decode(textBytes);
+          } catch (_) {
+            text = String.fromCharCodes(textBytes);
+          }
+        }
+        print("DEBUG NDEF: Texto decodificado -> $text");
+
+        try {
+          final jsonData = jsonDecode(text);
+          print("DEBUG NDEF: JSON parseado -> $jsonData");
+          if (jsonData is Map) {
+            final nfcId = jsonData['nfc_id'] ?? jsonData['nfcId'];
+            if (nfcId != null && nfcId.toString().isNotEmpty) {
+              print("DEBUG NDEF: nfc_id del JSON -> $nfcId");
+              return nfcId.toString();
+            }
+          }
+        } catch (_) {}
+
+        final uuidRegex = RegExp(
+          r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
+        );
+        final match = uuidRegex.firstMatch(text);
+        if (match != null) {
+          final uuid = match.group(0)!;
+          print("DEBUG NDEF: UUID extraído -> $uuid");
+          return uuid;
+        }
+      }
+      print("DEBUG NDEF: No se encontró UUID en los registros");
+      return null;
+    } catch (e) {
+      print("DEBUG NDEF: Error al extraer UUID -> $e");
+      return null;
+    }
+  }
+
+  Future<void> _validateNfcWithBackend(String scannedId) async {
+    print("DEBUG: Entrando a _validateNfcWithBackend");
+    print("DEBUG: ID a enviar -> $scannedId");
+    final String role = widget.extra?['role'] ?? 'vendedor';
+    final String? nextRoute = widget.extra?['nextRoute'];
+
+    // MODO DE PRUEBA - Cambiar a false cuando el backend esté listo
+    final isTestMode =
+        false; //En Produccion, esto debería ser false o controlado por una variable de entorno.
+    if (isTestMode) {
+      print("DEBUG: MODO TEST - Simulando respuesta exitosa");
+      ref.read(scannedMachineProvider.notifier).state = {
+        'id': 'test-machine-id',
+        'nfcId': scannedId,
+        'assetSn': 'SN-RF-00001',
+        'name': 'Máquina de Prueba',
+      };
+      _showSnackBar('Cliente detectado (MODO TEST)', Colors.green);
+      ref.read(hasScannedProvider.notifier).state = true;
+      if (nextRoute != null) {
+        context.pushReplacement(nextRoute, extra: scannedId);
+      } else if (role == 'technician') {
+        context.pushReplacement('/technician-visit/$scannedId');
+      } else {
+        context.pushReplacement('/customer-visit', extra: scannedId);
+      }
+      return;
+    }
+
+    final result = await ApiService().getMachineByNfc(scannedId);
+    print("DEBUG: Resultado del backend -> $result");
+    if (!mounted) return;
+    if (result == null) {
+      _showSnackBar('Error de conexión. Intenta nuevamente.', Colors.red);
+      _retryScan();
+      return;
+    }
+    final found = result['found'] ?? false;
+    final error = result['error'];
+    if (found) {
+      ref.read(scannedMachineProvider.notifier).state = result['machine'];
+      _showSnackBar('Cliente detectado.', Colors.green);
+      if (widget.isEndingVisit) {
+        String expected = widget.expectedNfcId?.trim().toLowerCase() ?? '';
+        String scanned = scannedId.trim().toLowerCase();
+        if (scanned == expected && expected.isNotEmpty) {
+          _showSnackBar('Visita finalizada exitosamente.', Colors.green);
+          if (role == 'technician') {
+            context.go('/technician-dashboard');
+          } else if (role == 'transportista') {
+            context.go('/transport-dashboard');
+          } else {
+            context.go('/home');
+          }
+        } else {
+          _showSnackBar('Tarjeta incorrecta para salida.', Colors.redAccent);
+          _retryScan();
+        }
+      } else {
+        ref.read(hasScannedProvider.notifier).state = true;
+        if (nextRoute != null) {
+          context.pushReplacement(nextRoute, extra: scannedId);
+        } else if (role == 'technician') {
+          context.pushReplacement('/technician-visit/$scannedId');
+        } else {
+          context.pushReplacement('/customer-visit', extra: scannedId);
+        }
+      }
+    } else {
+      String mensajeError;
+      switch (error) {
+        case 'NFC_NOT_REGISTERED':
+          mensajeError = 'Este tag no está registrado en tu empresa';
+          break;
+        case 'NFC_BLOCKED':
+          mensajeError = 'Este tag está inactivo';
+          break;
+        case 'MACHINE_NOT_LINKED':
+          mensajeError = 'El tag no tiene una máquina vinculada';
+          break;
+        case 'MACHINE_NOT_FOUND':
+          mensajeError = 'La máquina vinculada fue eliminada';
+          break;
+        case 'NO_TOKEN':
+          mensajeError = 'Sesión expirada. Inicia sesión nuevamente';
+          break;
+        case 'NETWORK_ERROR':
+          mensajeError = 'Error de conexión. Intenta nuevamente';
+          break;
+        default:
+          mensajeError = 'Tag no reconocido. Intenta nuevamente';
+      }
+      _showSnackBar(mensajeError, Colors.red);
+      _retryScan();
+    }
+  }
+
   void _startRealNfcScan() async {
     bool isAvailable = await NfcManager.instance.isAvailable();
     if (!isAvailable) {
@@ -86,7 +246,6 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       });
       return;
     }
-
     NfcManager.instance.startSession(
       pollingOptions: {
         NfcPollingOption.iso14443,
@@ -94,70 +253,25 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         NfcPollingOption.iso18092,
       },
       onDiscovered: (NfcTag tag) async {
-        String scannedId = _extractTagId(tag);
-        print("DEBUG NFC: Rol detectado -> ${widget.extra?['role']}");
-        print("DEBUG NFC: Ruta siguiente -> ${widget.extra?['nextRoute']}");
+        String chipId = _extractTagId(tag);
+        print("DEBUG NFC: Chip ID -> $chipId");
+        final nfcUuid = await _extractNdefUuid(tag);
+        print("DEBUG NFC: UUID del NDEF -> $nfcUuid");
         NfcManager.instance.stopSession();
-
         if (!mounted) return;
         setState(() => _isScanning = false);
-
-        if (scannedId.startsWith('NO_ID') || scannedId.startsWith('ERROR')) {
-          _showSnackBar('Error al leer la tarjeta.', Colors.orange);
+        if (nfcUuid == null || nfcUuid.isEmpty) {
+          _showSnackBar('No se encontró UUID en la tarjeta.', Colors.orange);
           _retryScan();
           return;
         }
-
-        // --- LÓGICA DE NAVEGACIÓN SEGÚN PARÁMETROS Y ROL ---
-        final String role = widget.extra?['role'] ?? 'vendedor';
-        final String? nextRoute = widget.extra?['nextRoute'];
-
-        if (widget.isEndingVisit) {
-          // --- LÓGICA DE CHECK-OUT ---
-          String expected = widget.expectedNfcId?.trim().toLowerCase() ?? '';
-          String scanned = scannedId.trim().toLowerCase();
-
-          if (scanned == expected && expected.isNotEmpty) {
-            _showSnackBar('Visita finalizada exitosamente.', Colors.green);
-
-            // Redirección según rol al salir
-            if (role == 'technician') {
-              context.go('/technician-dashboard');
-            } else if (role == 'transportista') {
-              context.go('/transport-dashboard');
-            } else {
-              context.go('/home');
-            }
-          } else {
-            _showSnackBar('Tarjeta incorrecta para salida.', Colors.redAccent);
-            _retryScan();
-          }
-        } else {
-          // --- LÓGICA DE CHECK-IN (INICIO DE VISITA) ---
-          _showSnackBar('Cliente detectado.', Colors.green);
-
-          // Activar que ya se escaneó para mostrar opciones de gestion
-          ref.read(hasScannedProvider.notifier).state = true;
-
-          // PRIORIDAD 1: Si enviamos una ruta específica (Técnico / Transportista)
-          if (nextRoute != null) {
-            context.pushReplacement(nextRoute, extra: scannedId);
-          }
-          // PRIORIDAD 2: Si no hay ruta pero sabemos que es técnico
-          else if (role == 'technician') {
-            context.pushReplacement('/technician-visit/$scannedId');
-          }
-          // PRIORIDAD 3: Por defecto es Vendedor
-          else {
-            context.pushReplacement('/customer-visit', extra: scannedId);
-          }
-        }
+        await _validateNfcWithBackend(nfcUuid);
       },
     );
   }
 
   void _retryScan() {
-    Future.delayed(const Duration(seconds: 1), () {
+    Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() {
           _isScanning = true;
@@ -173,7 +287,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       content: Text(message),
       backgroundColor: color,
       behavior: SnackBarBehavior.floating,
-      duration: const Duration(seconds: 2),
+      duration: const Duration(seconds: 3),
     ));
   }
 
@@ -181,27 +295,14 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    // Obtenemos el rol para el color de la interfaz
     final role = widget.extra?['role'] ?? 'vendedor';
-
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final textColor = colorScheme.onSurface;
-
-    // El color de realce se adapta al rol: Cyan para técnicos/transporte, Naranja para ventas
-    Color highlightColor;
-    if (role == 'technician' || role == 'transportista') {
-      highlightColor =
-          isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-    } else {
-      highlightColor =
-          isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-    }
-
+    final highlightColor =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final imageBgColor =
         isDark ? const Color(0xFF131B2A) : const Color(0xFFF4EBE1);
-
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
@@ -343,15 +444,13 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
               children: [
                 TextButton(
                   onPressed: () => context.push('/report-scan-issue'),
-                  child: Text(
-                    'Reportar problema de escaneo',
-                    style: TextStyle(
-                        color: highlightColor,
-                        fontSize: 13,
-                        fontWeight: FontWeight.bold,
-                        decoration: TextDecoration.underline,
-                        decorationColor: highlightColor),
-                  ),
+                  child: Text('Reportar problema de escaneo',
+                      style: TextStyle(
+                          color: highlightColor,
+                          fontSize: 13,
+                          fontWeight: FontWeight.bold,
+                          decoration: TextDecoration.underline,
+                          decorationColor: highlightColor)),
                 ),
                 const SizedBox(height: 8),
                 SizedBox(

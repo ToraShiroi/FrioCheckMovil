@@ -4,12 +4,48 @@ import 'package:qr_flutter/qr_flutter.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../shared/presentation/app_drawer.dart';
 import '../../shared/presentation/seller_bottom_nav.dart';
+
+String _formatRut(String? rut) {
+  if (rut == null || rut.isEmpty) return 'N/A';
+  final cleanRut = rut.replaceAll('.', '').replaceAll('-', '');
+  if (cleanRut.length < 2) return rut;
+  final body = cleanRut.substring(0, cleanRut.length - 1);
+  final dv = cleanRut.substring(cleanRut.length - 1);
+  final formatted = body.replaceAllMapped(
+    RegExp(r'(\d{1,3})(?=(\d{3})+(?!\d))'),
+    (m) => '${m[1]}.',
+  );
+  return '$formatted-$dv';
+}
+
 class CredentialScreen extends ConsumerWidget {
   const CredentialScreen({super.key});
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Vendedor';
+    final userProfile = ref.watch(userProfileProvider);
+    final activeRole = ref.watch(activeRoleProvider) ?? 'VENDEDOR';
+
+    String roleLabel = 'VENDEDOR';
+    if (activeRole.toUpperCase().contains('VENDEDOR') ||
+        activeRole.toUpperCase() == 'VENDOR') {
+      roleLabel = 'VENDEDOR AUTORIZADO';
+    } else if (activeRole.toUpperCase().contains('TECNICO') ||
+        activeRole.toUpperCase() == 'TECHNICIAN') {
+      roleLabel = 'TÉCNICO AUTORIZADO';
+    } else if (activeRole.toUpperCase().contains('TRANSPORTISTA') ||
+        activeRole.toUpperCase() == 'DRIVER') {
+      roleLabel = 'TRANSPORTISTA AUTORIZADO';
+    } else if (activeRole.toUpperCase().contains('MINORISTA') ||
+        activeRole.toUpperCase() == 'RETAILER') {
+      roleLabel = 'MINORISTA AUTORIZADO';
+    }
+
+    final userRut = userProfile?['rut'] ??
+        userProfile?['identifier'] ??
+        userProfile?['email'] ??
+        'N/A';
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
@@ -127,7 +163,7 @@ class CredentialScreen extends ConsumerWidget {
                           fontSize: 24,
                           fontWeight: FontWeight.bold)),
                   const SizedBox(height: 4),
-                  Text('VENDEDOR EN TERRENO',
+                  Text(roleLabel,
                       style: TextStyle(
                           color: secondaryText,
                           fontSize: 12,
@@ -149,7 +185,7 @@ class CredentialScreen extends ConsumerWidget {
                         Icon(Icons.badge_outlined,
                             color: secondaryText, size: 16),
                         const SizedBox(width: 8),
-                        Text('RUT: 12.345.678-K',
+                        Text('RUT: ${_formatRut(userRut)}',
                             style: TextStyle(
                                 color: primaryText,
                                 fontSize: 14,

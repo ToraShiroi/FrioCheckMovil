@@ -10,6 +10,61 @@ class CredentialWidget extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Vendedor';
+    final userProfile = ref.watch(userProfileProvider);
+
+    // Obtener datos del usuario
+    final rut = userProfile?['rut'] ??
+        userProfile?['identifier'] ??
+        userProfile?['dni'] ??
+        '';
+    final role =
+        userProfile?['role'] ?? userProfile?['roles']?.first ?? 'VENDOR';
+
+    // Obtener label del rol
+    String roleLabel = 'VENDEDOR EN TERRENO';
+    if (role is List && role.isNotEmpty) {
+      final roleStr = role.first.toString().toUpperCase();
+      switch (roleStr) {
+        case 'VENDOR':
+          roleLabel = 'VENDEDOR EN TERRENO';
+          break;
+        case 'TECHNICIAN':
+        case 'TECNICO':
+          roleLabel = 'TÉCNICO ESPECIALIZADO';
+          break;
+        case 'DRIVER':
+        case 'TRANSPORTISTA':
+          roleLabel = 'TRANSPORTISTA';
+          break;
+        case 'ADMIN':
+        case 'ADMINISTRATOR':
+          roleLabel = 'ADMINISTRADOR';
+          break;
+        default:
+          roleLabel = roleStr;
+      }
+    } else if (role is String) {
+      final roleStr = role.toString().toUpperCase();
+      switch (roleStr) {
+        case 'VENDOR':
+          roleLabel = 'VENDEDOR EN TERRENO';
+          break;
+        case 'TECHNICIAN':
+        case 'TECNICO':
+          roleLabel = 'TÉCNICO ESPECIALIZADO';
+          break;
+        case 'DRIVER':
+        case 'TRANSPORTISTA':
+          roleLabel = 'TRANSPORTISTA';
+          break;
+        case 'ADMIN':
+        case 'ADMINISTRATOR':
+          roleLabel = 'ADMINISTRADOR';
+          break;
+        default:
+          roleLabel = roleStr;
+      }
+    }
 
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
@@ -140,7 +195,7 @@ class CredentialWidget extends ConsumerWidget {
                                 fontSize: 24,
                                 fontWeight: FontWeight.bold)),
                         const SizedBox(height: 4),
-                        Text('VENDEDOR EN TERRENO',
+                        Text(roleLabel,
                             style: TextStyle(
                                 color: secondaryText,
                                 fontSize: 12,
@@ -162,7 +217,8 @@ class CredentialWidget extends ConsumerWidget {
                               Icon(Icons.badge_outlined,
                                   color: secondaryText, size: 16),
                               const SizedBox(width: 8),
-                              Text('RUT: 12.345.678-K',
+                              Text(
+                                  'RUT: ${rut.isNotEmpty ? rut : 'No disponible'}',
                                   style: TextStyle(
                                       color: primaryText,
                                       fontSize: 14,

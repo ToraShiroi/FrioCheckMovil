@@ -102,6 +102,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ref.read(userNameProvider.notifier).state = result.userName;
         }
 
+        // Guardar datos completos del usuario (perfil)
+        if (result.userData != null) {
+          ref.read(userProfileProvider.notifier).state = result.userData;
+        }
+
         if (result.roles.length == 1) {
           final role = result.roles.first;
           if (role == 'TECHNICIAN' || role == 'TECNICO') {

@@ -13,6 +13,70 @@ class ProfileScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
 
+    // Obtener datos del usuario desde el provider
+    final userProfile = ref.watch(userProfileProvider);
+    final userName = ref.watch(userNameProvider);
+
+    // Datos del usuario (con valores por defecto si no hay datos)
+    final firstName = userProfile?['firstName'] ?? '';
+    final lastName = userProfile?['lastName'] ?? '';
+    final email = userProfile?['email'] ?? '';
+    final phone = userProfile?['phone'] ??
+        userProfile?['telefono'] ??
+        userProfile?['mobile'] ??
+        '';
+    final rut = userProfile?['rut'] ??
+        userProfile?['identifier'] ??
+        userProfile?['dni'] ??
+        '';
+    final id = userProfile?['id'] ?? '';
+
+    // Manejar role que viene como array [[VENDOR]] o [VENDOR]
+    dynamic roleData = userProfile?['role'];
+    String roleString = 'VENDEDOR';
+    if (roleData is List && roleData.isNotEmpty) {
+      // Si es [[VENDOR]], tomar el primer elemento del primer array
+      if (roleData.first is List) {
+        roleString = roleData.first.first?.toString() ?? 'VENDEDOR';
+      } else {
+        roleString = roleData.first?.toString() ?? 'VENDEDOR';
+      }
+    } else if (roleData is String) {
+      roleString = roleData;
+    }
+
+    final tenantId = userProfile?['tenantId'] ?? '';
+
+    // Debug: mostrar todos los datos disponibles
+    print('DEBUG PROFILE: userProfile = $userProfile');
+    print('DEBUG PROFILE: roleData = $roleData, roleString = $roleString');
+
+    // Nombre completo
+    final fullName = userName ??
+        (firstName.isNotEmpty ? '$firstName $lastName'.trim() : 'Usuario');
+
+    // Role label - personalizar para mostrar texto amigable
+    String roleLabel = 'VENDEDOR AUTORIZADO';
+    switch (roleString.toUpperCase()) {
+      case 'VENDOR':
+        roleLabel = 'VENDEDOR AUTORIZADO';
+        break;
+      case 'TECHNICIAN':
+      case 'TECNICO':
+        roleLabel = 'TÉCNICO AUTORIZADO';
+        break;
+      case 'ADMIN':
+      case 'ADMINISTRATOR':
+        roleLabel = 'ADMINISTRADOR';
+        break;
+      case 'DRIVER':
+      case 'TRANSPORTISTA':
+        roleLabel = 'TRANSPORTISTA';
+        break;
+      default:
+        roleLabel = roleString;
+    }
+
     // Colores base
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
@@ -100,13 +164,13 @@ class ProfileScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Juan Delgado',
+            Text(fullName,
                 style: TextStyle(
                     color: textColor,
                     fontSize: 24,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('VENDEDOR EN TERRENO',
+            Text(roleLabel,
                 style: TextStyle(
                     color: primaryCyan,
                     fontSize: 11,
@@ -119,7 +183,7 @@ class ProfileScreen extends ConsumerWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('ID DE EMPLEADO: #V782910',
+              child: Text('RUT: ${rut.isNotEmpty ? rut : 'No disponible'}',
                   style: TextStyle(
                       color: isDark ? Colors.grey : Colors.grey.shade700,
                       fontSize: 10,
@@ -138,14 +202,33 @@ class ProfileScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('NOMBRE COMPLETO', 'Juan Carlos Delgado Ruiz',
-                Icons.person_outline, cardColor, isDark),
+            _buildInfoTile(
+                'NOMBRE COMPLETO',
+                fullName.isNotEmpty ? fullName : 'No disponible',
+                Icons.person_outline,
+                cardColor,
+                isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', 'j.delgado@corporativo.com',
-                Icons.email_outlined, cardColor, isDark),
+            _buildInfoTile(
+                'CORREO ELECTRÓNICO',
+                email.isNotEmpty ? email : 'No disponible',
+                Icons.email_outlined,
+                cardColor,
+                isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO', '+56 9 8765 4321', Icons.phone_outlined,
-                cardColor, isDark),
+            _buildInfoTile(
+                'TELÉFONO',
+                phone.isNotEmpty ? phone : 'No disponible',
+                Icons.phone_outlined,
+                cardColor,
+                isDark),
+            const SizedBox(height: 8),
+            _buildInfoTile(
+                'RUT / IDENTIFICADOR',
+                rut.isNotEmpty ? rut : 'No disponible',
+                Icons.badge_outlined,
+                cardColor,
+                isDark),
             const SizedBox(height: 24),
 
             // --- INFORMACIÓN PROFESIONAL ---
