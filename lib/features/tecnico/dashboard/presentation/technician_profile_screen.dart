@@ -13,6 +13,12 @@ class TechnicianProfileScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
+    final userName = ref.watch(userNameProvider) ?? 'Técnico FrioCheck';
+    final userProfile = ref.watch(userProfileProvider) ?? {};
+    
+    final email = userProfile['email'] ?? 'tecnico@friocheck.cl';
+    final phone = userProfile['phone'] ?? '+56 9 0000 0000';
+    final userRut = userProfile['rut'] ?? '12.345.678-9';
 
     // Colores base adaptados al Técnico
     final backgroundColor =
@@ -102,7 +108,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Roberto Fuentes',
+            Text(userName,
                 style: TextStyle(
                     color: textColor,
                     fontSize: 24,
@@ -121,7 +127,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('ID DE EMPLEADO: #T-99201',
+              child: Text('RUT: $userRut'.toUpperCase(),
                   style: TextStyle(
                       color: isDark ? Colors.grey : Colors.grey.shade700,
                       fontSize: 10,
@@ -140,13 +146,13 @@ class TechnicianProfileScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('NOMBRE COMPLETO', 'Roberto Andrés Fuentes Moya',
+            _buildInfoTile('NOMBRE COMPLETO', userName,
                 Icons.person_outline, cardColor, isDark, primaryCyan),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', 'r.fuentes@friocheck.cl',
+            _buildInfoTile('CORREO ELECTRÓNICO', email,
                 Icons.email_outlined, cardColor, isDark, primaryCyan),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO MÓVIL', '+56 9 3322 1100',
+            _buildInfoTile('TELÉFONO MÓVIL', phone,
                 Icons.phone_outlined, cardColor, isDark, primaryCyan),
             const SizedBox(height: 24),
 

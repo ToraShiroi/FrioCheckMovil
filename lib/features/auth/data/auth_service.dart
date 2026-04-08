@@ -69,6 +69,10 @@ class AuthService {
         return LoginResult(
             roles: roles, userName: userName, userData: data['user']);
       } else {
+        print('=== ERROR LOGIN ===');
+        print('Status: ${response.statusCode}');
+        print('Body: ${response.body}');
+        print('===================');
         return null;
       }
     } catch (e) {

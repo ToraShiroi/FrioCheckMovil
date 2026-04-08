@@ -4,17 +4,19 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 // Importa aquí tus pantallas reales
 import 'carrier_identity_screen.dart';
+import 'carrier_truck_screen.dart';
+import 'carrier_route_screen.dart';
 import '../../shared/presentation/app_drawer.dart';
 import '../../auth/providers/auth_provider.dart';
 
-class DriverDashboardScreen extends StatefulWidget {
+class DriverDashboardScreen extends ConsumerStatefulWidget {
   const DriverDashboardScreen({super.key});
 
   @override
-  State<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
+  ConsumerState<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
 }
 
-class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
+class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
   int _selectedIndex = 0;
 
   @override
@@ -25,12 +27,17 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    
+    final userName = ref.watch(userNameProvider) ?? 'Transportista';
+    final initials = userName.isNotEmpty 
+        ? userName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join() 
+        : 'T';
 
     // VISTAS DEL MENÚ INFERIOR
     final List<Widget> pages = [
       const _DriverHomeBody(),
-      const Center(child: Text("Mapa de Ruta")),
-      const Center(child: Text("Carga del Camión")),
+      const CarrierRouteScreen(), // <--- Nueva pestaña del mapa de ruta
+      const CarrierTruckScreen(), // <--- Nueva pestaña del camión
       const CarrierIdentityScreen(), // <--- La credencial ahora vive aquí
     ];
 
@@ -68,11 +75,17 @@ class _DriverDashboardScreenState extends State<DriverDashboardScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: primaryColor, width: 2),
               ),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 16,
-                backgroundColor: Colors.grey,
-                child:
-                    Icon(Icons.local_shipping, size: 18, color: Colors.white),
+                backgroundColor: primaryColor.withOpacity(0.2),
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    color: primaryColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ),
           ),

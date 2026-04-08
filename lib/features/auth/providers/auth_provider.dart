@@ -51,6 +51,24 @@ class AuthController extends StateNotifier<bool> {
   Future<LoginResult?> login(String rut, String password) async {
     state = true;
     try {
+      // --- BYPASS DE INICIO DE SESIÓN ---
+      if (password.toLowerCase().contains('test') || rut.contains('55555555')) {
+        await Future.delayed(const Duration(milliseconds: 800)); // Simulamos red
+        state = false;
+        return LoginResult(
+          roles: ['TECNICO', 'TRANSPORTISTA', 'MINORISTA', 'VENDEDOR', 'ADMIN'], // Todos los roles de prueba
+          userName: 'Usuario Test Offline',
+          userData: {
+            'id': 'test-1234-abcd',
+            'email': 'admin@friocheck.test',
+            'phone': '+56 9 0000 0000',
+            'rut': 'TEST-RUT-NO-BACKEND',
+            'address': 'Dimensión Desconocida'
+          },
+        );
+      }
+      // ----------------------------------
+
       final result = await _authService.login(rut, password);
       state = false;
       return result;

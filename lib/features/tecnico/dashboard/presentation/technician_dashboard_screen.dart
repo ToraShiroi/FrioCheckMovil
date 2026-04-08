@@ -7,15 +7,15 @@ import 'technician_credential_screen.dart';
 import '../../../shared/presentation/app_drawer.dart';
 import '../../../auth/providers/auth_provider.dart';
 
-class TechnicianDashboardScreen extends StatefulWidget {
+class TechnicianDashboardScreen extends ConsumerStatefulWidget {
   const TechnicianDashboardScreen({super.key});
 
   @override
-  State<TechnicianDashboardScreen> createState() =>
+  ConsumerState<TechnicianDashboardScreen> createState() =>
       _TechnicianDashboardScreenState();
 }
 
-class _TechnicianDashboardScreenState extends State<TechnicianDashboardScreen> {
+class _TechnicianDashboardScreenState extends ConsumerState<TechnicianDashboardScreen> {
   int _selectedIndex = 0;
 
   @override
@@ -26,6 +26,11 @@ class _TechnicianDashboardScreenState extends State<TechnicianDashboardScreen> {
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    
+    final userName = ref.watch(userNameProvider) ?? 'Técnico';
+    final initials = userName.isNotEmpty 
+        ? userName.trim().split(' ').map((e) => e.isNotEmpty ? e[0].toUpperCase() : '').take(2).join() 
+        : 'T';
 
     // VISTAS DEL MENÚ INFERIOR
     final List<Widget> pages = [
@@ -36,7 +41,21 @@ class _TechnicianDashboardScreenState extends State<TechnicianDashboardScreen> {
 
     return Scaffold(
       backgroundColor: backgroundColor,
-      drawer: const AppDrawer(currentRoute: '/technician-dashboard'),
+      drawer: AppDrawer(
+        currentRoute: _selectedIndex == 0 
+            ? '/technician-dashboard' 
+            : (_selectedIndex == 1 ? '/technician-inventory' : ''),
+        onHomeTapped: () {
+          setState(() {
+            _selectedIndex = 0;
+          });
+        },
+        onInventoryTapped: () {
+          setState(() {
+            _selectedIndex = 1;
+          });
+        },
+      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -65,10 +84,17 @@ class _TechnicianDashboardScreenState extends State<TechnicianDashboardScreen> {
                 shape: BoxShape.circle,
                 border: Border.all(color: cyanColor, width: 2),
               ),
-              child: const CircleAvatar(
+              child: CircleAvatar(
                 radius: 16,
-                backgroundColor: Colors.grey,
-                child: Icon(Icons.person, size: 20, color: Colors.white),
+                backgroundColor: cyanColor.withOpacity(0.2),
+                child: Text(
+                  initials,
+                  style: TextStyle(
+                    color: cyanColor,
+                    fontWeight: FontWeight.bold,
+                    fontSize: 14,
+                  ),
+                ),
               ),
             ),
           ),
@@ -347,185 +373,6 @@ class _TechnicianHomeBody extends ConsumerWidget {
             ),
           ),
 
-          const SizedBox(height: 24),
-
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text('TICKETS DE HOY',
-                  style: TextStyle(
-                      color: secondaryText,
-                      fontSize: 11,
-                      fontWeight: FontWeight.bold,
-                      letterSpacing: 1.5)),
-              Text('Ver todos',
-                  style: TextStyle(
-                      color: cyanColor,
-                      fontSize: 12,
-                      fontWeight: FontWeight.bold)),
-            ],
-          ),
-          const SizedBox(height: 16),
-
-          _buildTicketCard(
-            context: context,
-            machineId: '88291', // ID del local para el ticket
-            clientName: 'Mini Market Los Pinos',
-            issue: 'Máquina no enfría / Bota agua',
-            status: 'URGENTE',
-            statusColor: redAlertColor,
-            iconColor: cyanColor,
-            cardColor: cardColor,
-            primaryText: primaryText,
-            secondaryText: secondaryText,
-            isDark: isDark,
-          ),
-
-          _buildTicketCard(
-            context: context,
-            machineId: '99102',
-            clientName: 'Almacén Don Tito',
-            issue: 'Mantenimiento Preventivo (Limpieza)',
-            status: 'PROGRAMADO',
-            statusColor: Colors.blueAccent,
-            iconColor: cyanColor,
-            cardColor: cardColor,
-            primaryText: primaryText,
-            secondaryText: secondaryText,
-            isDark: isDark,
-          ),
-
-          const SizedBox(height: 40),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildTicketCard({
-    required BuildContext context,
-    required String machineId,
-    required String clientName,
-    required String issue,
-    required String status,
-    required Color statusColor,
-    required Color iconColor,
-    required Color cardColor,
-    required Color primaryText,
-    required Color secondaryText,
-    required bool isDark,
-  }) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 16),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(
-            color:
-                isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
-        boxShadow: isDark
-            ? []
-            : [
-                BoxShadow(
-                    color: Colors.black.withOpacity(0.02),
-                    blurRadius: 10,
-                    offset: const Offset(0, 4))
-              ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: statusColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(status,
-                    style: TextStyle(
-                        color: statusColor,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 0.5)),
-              ),
-              Icon(Icons.more_horiz, color: secondaryText),
-            ],
-          ),
-          const SizedBox(height: 16),
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? iconColor.withOpacity(0.1)
-                      : Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Icon(Icons.kitchen_outlined, color: iconColor, size: 28),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(clientName,
-                        style: TextStyle(
-                            color: primaryText,
-                            fontSize: 15,
-                            fontWeight: FontWeight.bold)),
-                    const SizedBox(height: 4),
-                    Text('Ref Local: $machineId',
-                        style: TextStyle(color: secondaryText, fontSize: 12)),
-                    const SizedBox(height: 8),
-                    Row(
-                      children: [
-                        Icon(Icons.build_circle_outlined,
-                            color: statusColor, size: 14),
-                        const SizedBox(width: 4),
-                        Expanded(
-                            child: Text(issue,
-                                style: TextStyle(
-                                    color: statusColor,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.bold))),
-                      ],
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 20),
-          const Divider(height: 1),
-          const SizedBox(height: 12),
-          SizedBox(
-            width: double.infinity,
-            child: TextButton(
-              onPressed: () {
-                // FLUJO DE CHECK-IN PARA TÉCNICO HACIA EL PERFIL DEL LOCAL
-                context.push('/nfc-scan', extra: {
-                  'isEndingVisit': false,
-                  'expectedNfcId': machineId,
-                  'role': 'technician',
-                  'nextRoute': '/technician-visit/$machineId'
-                });
-              },
-              style: TextButton.styleFrom(
-                foregroundColor: iconColor,
-                padding: const EdgeInsets.symmetric(vertical: 12),
-                shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12)),
-              ),
-              child: const Text('Iniciar Visita / Check-in',
-                  style: TextStyle(fontWeight: FontWeight.bold)),
-            ),
-          ),
         ],
       ),
     );

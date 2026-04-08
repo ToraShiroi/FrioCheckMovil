@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../../auth/providers/auth_provider.dart';
+import '../../../../core/theme/app_theme.dart';
 
 class RetailerProfileScreen extends ConsumerWidget {
   const RetailerProfileScreen({super.key});
@@ -11,6 +12,17 @@ class RetailerProfileScreen extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
+    final userProfile = ref.watch(userProfileProvider);
+    final userName = ref.watch(userNameProvider) ?? 'Cliente FrioCheck';
+    
+    // Extracción cuidadosa de datos para no crashear
+    final shortId = userProfile != null && userProfile['id'] != null 
+        ? userProfile['id'].toString().substring(0, 8).toUpperCase() 
+        : 'N/A';
+    final email = userProfile?['email'] ?? 'No registrado';
+    final phone = userProfile?['phone'] ?? 'No registrado';
+    final address = userProfile?['address'] ?? 'No registrada';
+    final rut = userProfile?['rut'] ?? 'No registrado';
 
     // Colores base (Respetando el diseño original)
     final backgroundColor =
@@ -38,10 +50,13 @@ class RetailerProfileScreen extends ConsumerWidget {
         centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.edit_outlined,
-                color: Color(0xFF00E5FF), size: 20),
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              color: primaryCyan,
+              size: 22,
+            ),
             onPressed: () {
-              // Acción para editar perfil
+              ref.read(themeProvider.notifier).toggleTheme(!isDark);
             },
           ),
           const SizedBox(width: 8),
@@ -93,7 +108,8 @@ class RetailerProfileScreen extends ConsumerWidget {
               ],
             ),
             const SizedBox(height: 16),
-            Text('Mini Market Los Pinos',
+            Text(userName,
+                textAlign: TextAlign.center,
                 style: TextStyle(
                     color: textColor,
                     fontSize: 24,
@@ -112,7 +128,7 @@ class RetailerProfileScreen extends ConsumerWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('ID DE CLIENTE: #C88291',
+              child: Text('RUT: $rut'.toUpperCase(),
                   style: TextStyle(
                       color: isDark ? Colors.grey : Colors.grey.shade700,
                       fontSize: 10,
@@ -131,13 +147,13 @@ class RetailerProfileScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('REPRESENTANTE LEGAL', 'Roberto Sánchez',
+            _buildInfoTile('REPRESENTANTE LEGAL', userName,
                 Icons.person_outline, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', 'contacto@lospinos.cl',
+            _buildInfoTile('CORREO ELECTRÓNICO', email,
                 Icons.email_outlined, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO LOCAL', '+56 9 1234 5678',
+            _buildInfoTile('TELÉFONO LOCAL', phone,
                 Icons.phone_outlined, cardColor, isDark),
             const SizedBox(height: 24),
 
@@ -153,13 +169,13 @@ class RetailerProfileScreen extends ConsumerWidget {
             const SizedBox(height: 12),
             _buildInfoTile(
                 'DIRECCIÓN COMERCIAL',
-                'Av. Las Industrias 1420, San Miguel',
+                address,
                 Icons.location_on_outlined,
                 cardColor,
                 isDark,
                 iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 8),
-            _buildInfoTile('RUT EMPRESA', '76.123.456-K', Icons.badge_outlined,
+            _buildInfoTile('RUT EMPRESA', rut, Icons.badge_outlined,
                 cardColor, isDark,
                 iconColor: const Color(0xFF00E5FF)),
             const SizedBox(height: 24),

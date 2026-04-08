@@ -2,9 +2,49 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../../shared/presentation/app_drawer.dart';
 import '../../../shared/presentation/seller_bottom_nav.dart';
+import '../../../../services/api_service.dart';
 
-class DailyRouteScreen extends StatelessWidget {
+class DailyRouteScreen extends StatefulWidget {
   const DailyRouteScreen({super.key});
+
+  @override
+  State<DailyRouteScreen> createState() => _DailyRouteScreenState();
+}
+
+class _DailyRouteScreenState extends State<DailyRouteScreen> {
+  bool _isLoading = true;
+  List<Map<String, dynamic>> _pendingVisits = [];
+  final List<Map<String, dynamic>> _completedVisits = [];
+  final List<Map<String, dynamic>> _outOfRouteVisits = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _cargarRuta();
+  }
+
+  Future<void> _cargarRuta() async {
+    final locales = await ApiService().obtenerMinoristasMapa();
+    
+    // Convertimos lo recuperado por el API a pending visits
+    final mappedLocales = locales.map((l) {
+      return {
+        'name': l['name'],
+        'address': l['address'],
+        'time': 'Sin horario asignado', // No hay info en BD aun
+        'status': 'PENDIENTE',
+        'lat': l['lat'],
+        'lng': l['lng'],
+      };
+    }).toList();
+
+    if (mounted) {
+      setState(() {
+        _pendingVisits = mappedLocales;
+        _isLoading = false;
+      });
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -21,47 +61,9 @@ class DailyRouteScreen extends StatelessWidget {
     final greenColor = const Color(0xFF10B981);
     final inputBgColor = isDark ? const Color(0xFF1E2A38) : Colors.white;
 
-    // Datos simulados estructurados con coordenadas (lat y lng)
-    final List<Map<String, dynamic>> pendingVisits = [
-      {
-        'name': 'Mini Market Los Pinos',
-        'address': 'Av. Las Industrias 1420, San Miguel',
-        'time': '10:30 AM',
-        'status': 'PENDIENTE',
-        'lat': -33.4984, // Coordenada simulada
-        'lng': -70.6505,
-      },
-      {
-        'name': 'Bodega El Sol',
-        'address': 'Calle Luna 455, San Miguel',
-        'time': '11:15 AM',
-        'status': 'PENDIENTE',
-        'lat': -33.4920,
-        'lng': -70.6480,
-      },
-    ];
-
-    final List<Map<String, dynamic>> completedVisits = [
-      {
-        'name': 'Tienda La Esperanza',
-        'address': 'Pasaje Central 12, San Miguel',
-        'time': '09:45 AM',
-        'status': 'COMPLETADO',
-        'lat': -33.4950,
-        'lng': -70.6520,
-      },
-    ];
-
-    final List<Map<String, dynamic>> outOfRouteVisits = [
-      {
-        'name': 'Supermercado Express',
-        'address': 'Av. Departamental 2200, San Joaquín',
-        'time': '',
-        'status': 'FUERA DE RUTA',
-        'lat': -33.5010,
-        'lng': -70.6350,
-      },
-    ];
+    int totales = _pendingVisits.length + _completedVisits.length;
+    int completados = _completedVisits.length;
+    double progress = totales > 0 ? (completados / totales) : 0.0;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -122,19 +124,19 @@ class DailyRouteScreen extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.baseline,
                         textBaseline: TextBaseline.alphabetic,
                         children: [
-                          Text('6',
+                          Text('$completados',
                               style: TextStyle(
                                   color: primaryText,
                                   fontSize: 32,
                                   fontWeight: FontWeight.bold)),
-                          Text(' / 15',
+                          Text(' / $totales',
                               style: TextStyle(
                                   color: secondaryText,
                                   fontSize: 18,
                                   fontWeight: FontWeight.bold)),
                         ],
                       ),
-                      Text('40% Completado',
+                      Text('${(progress * 100).toInt()}% Completado',
                           style: TextStyle(
                               color: isDark ? primaryCyan : primaryCyan,
                               fontSize: 12,
@@ -145,7 +147,7 @@ class DailyRouteScreen extends StatelessWidget {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(4),
                     child: LinearProgressIndicator(
-                      value: 0.4,
+                      value: progress,
                       backgroundColor: isDark
                           ? const Color(0xFF2A3441)
                           : Colors.grey.shade200,
@@ -154,7 +156,7 @@ class DailyRouteScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text('Te quedan 9 clientes por visitar hoy.',
+                  Text('Te quedan ${_pendingVisits.length} clientes por visitar hoy.',
                       style: TextStyle(color: secondaryText, fontSize: 12)),
                 ],
               ),
@@ -187,24 +189,40 @@ class DailyRouteScreen extends StatelessWidget {
             ),
             const SizedBox(height: 32),
 
-            // 3. PRÓXIMAS VISITAS
-            _buildSectionTitle('PRÓXIMAS VISITAS', secondaryText),
-            ...pendingVisits.map((visit) => _buildVisitCard(context, visit,
-                isDark, primaryCyan, primaryText, secondaryText, cardColor)),
+            if (_isLoading)
+               Center(
+                 child: CircularProgressIndicator(color: primaryCyan),
+               )
+            else ...[
+              // 3. PRÓXIMAS VISITAS
+              if (_pendingVisits.isNotEmpty) ...[
+                _buildSectionTitle('PRÓXIMAS VISITAS', secondaryText),
+                ..._pendingVisits.map((visit) => _buildVisitCard(context, visit,
+                    isDark, primaryCyan, primaryText, secondaryText, cardColor)),
+                const SizedBox(height: 24),
+              ],
 
-            const SizedBox(height: 24),
+              // 4. COMPLETADOS
+              if (_completedVisits.isNotEmpty) ...[
+                _buildSectionTitle('COMPLETADOS', secondaryText),
+                ..._completedVisits.map((visit) => _buildVisitCard(context, visit,
+                    isDark, greenColor, primaryText, secondaryText, cardColor)),
+                const SizedBox(height: 24),
+              ],
 
-            // 4. COMPLETADOS
-            _buildSectionTitle('COMPLETADOS', secondaryText),
-            ...completedVisits.map((visit) => _buildVisitCard(context, visit,
-                isDark, greenColor, primaryText, secondaryText, cardColor)),
-
-            const SizedBox(height: 24),
-
-            // 5. FUERA DE RUTA
-            _buildSectionTitle('FUERA DE RUTA', secondaryText),
-            ...outOfRouteVisits.map((visit) => _buildVisitCard(context, visit,
-                isDark, secondaryText, primaryText, secondaryText, cardColor)),
+              // 5. FUERA DE RUTA
+              if (_outOfRouteVisits.isNotEmpty) ...[
+                _buildSectionTitle('FUERA DE RUTA', secondaryText),
+                ..._outOfRouteVisits.map((visit) => _buildVisitCard(context, visit,
+                    isDark, secondaryText, primaryText, secondaryText, cardColor)),
+              ],
+               
+              if (_pendingVisits.isEmpty && _completedVisits.isEmpty)
+                Center(
+                  child: Text('No hay clientes asignados en tu ruta de hoy',
+                    style: TextStyle(color: secondaryText)),
+                ),
+            ],
 
             const SizedBox(height: 40),
           ],

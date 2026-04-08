@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../services/api_service.dart';
 
 class ReportScanIssueScreen extends StatefulWidget {
   const ReportScanIssueScreen({super.key});
@@ -11,6 +12,15 @@ class ReportScanIssueScreen extends StatefulWidget {
 class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
   // Inicializamos con la primera opción seleccionada, igual que en tu diseño
   String _selectedReason = 'Tag dañado o ilegible';
+  bool _isLoading = false;
+  final ApiService _apiService = ApiService();
+  final TextEditingController _identifierController = TextEditingController();
+
+  @override
+  void dispose() {
+    _identifierController.dispose();
+    super.dispose();
+  }
 
   final List<String> _reasons = [
     'Tag dañado o ilegible',
@@ -19,19 +29,45 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
     'Error de sistema desconocido',
   ];
 
-  void _submitReport() {
-    // Aquí irá la lógica para enviar el reporte al backend
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: const Text(
-            'Reporte enviado exitosamente. Puede continuar su visita.'),
-        backgroundColor: const Color(0xFF10B981), // Verde éxito
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
-      ),
+  Future<void> _submitReport() async {
+    setState(() => _isLoading = true);
+
+    final detalleExtra = _identifierController.text.trim();
+    final descripcionFinal = detalleExtra.isNotEmpty 
+        ? "$_selectedReason\nIdentificador manual reportado: $detalleExtra" 
+        : _selectedReason;
+
+    // Al comunicarse con el API, pasaremos un problema genérico de escaneo 
+    // y el motivo seleccionado en la descripción.
+    final exito = await _apiService.crearTicket(
+      title: "Problema de Escaneo NFC Reportado",
+      description: descripcionFinal,
+      priority: "high", // Le damos prioridad alta por ser bloqueo operativo
     );
-    // Volver a la pantalla anterior después de reportar
-    context.pop();
+
+    if (!mounted) return;
+    setState(() => _isLoading = false);
+
+    if (exito) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Reporte enviado exitosamente. Puede continuar su visita.'),
+          backgroundColor: const Color(0xFF10B981), // Verde éxito
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+      context.pop();
+    } else {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Error de conexión. No se pudo registrar el incidente.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      );
+    }
   }
 
   @override
@@ -175,6 +211,52 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                         ),
                       );
                     }),
+
+                    const SizedBox(height: 24),
+                    Text(
+                      'Identificador del Cliente / Máquina',
+                      style: TextStyle(
+                          color: primaryText,
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Si lo conoces, ingresa a quién trataste de visitar para que soporte acuda.',
+                      style: TextStyle(
+                          color: secondaryText, fontSize: 13, height: 1.3),
+                    ),
+                    const SizedBox(height: 12),
+                    TextField(
+                      controller: _identifierController,
+                      style: TextStyle(color: primaryText, fontSize: 14),
+                      decoration: InputDecoration(
+                        hintText: 'Ej. Almacén Don Tito / Máquina ABC-123',
+                        hintStyle: TextStyle(color: secondaryText, fontSize: 14),
+                        filled: true,
+                        fillColor: cardColor,
+                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: isDark ? Colors.white.withOpacity(0.05) : primaryCyan.withOpacity(0.2),
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: isDark ? Colors.white.withOpacity(0.05) : primaryCyan.withOpacity(0.2),
+                          ),
+                        ),
+                        focusedBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(12),
+                          borderSide: BorderSide(
+                            color: primaryCyan,
+                            width: 1.5,
+                          ),
+                        ),
+                      ),
+                    ),
                   ],
                 ),
               ),
@@ -190,7 +272,7 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                     width: double.infinity,
                     height: 54,
                     child: ElevatedButton(
-                      onPressed: _submitReport,
+                      onPressed: _isLoading ? null : _submitReport,
                       style: ElevatedButton.styleFrom(
                         backgroundColor: primaryCyan,
                         foregroundColor: Colors.white,
@@ -198,11 +280,17 @@ class _ReportScanIssueScreenState extends State<ReportScanIssueScreen> {
                             borderRadius: BorderRadius.circular(12)),
                         elevation: 0,
                       ),
-                      child: const Text('CONFIRMAR REPORTE',
-                          style: TextStyle(
-                              fontSize: 14,
-                              fontWeight: FontWeight.bold,
-                              letterSpacing: 1.0)),
+                      child: _isLoading 
+                          ? const SizedBox(
+                              width: 24, 
+                              height: 24, 
+                              child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2)
+                            )
+                          : const Text('CONFIRMAR REPORTE',
+                              style: TextStyle(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  letterSpacing: 1.0)),
                     ),
                   ),
                   const SizedBox(height: 16),

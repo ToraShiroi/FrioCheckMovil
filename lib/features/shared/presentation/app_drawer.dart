@@ -5,8 +5,18 @@ import '../../auth/providers/auth_provider.dart';
 
 class AppDrawer extends ConsumerWidget {
   final String currentRoute;
+  final VoidCallback? onHomeTapped;
+  final VoidCallback? onInventoryTapped;
+  final VoidCallback? onOrdersTapped;
+  final VoidCallback? onProfileTapped;
 
-  const AppDrawer({super.key, required this.currentRoute});
+  const AppDrawer(
+      {super.key, 
+      required this.currentRoute, 
+      this.onHomeTapped, 
+      this.onInventoryTapped,
+      this.onOrdersTapped,
+      this.onProfileTapped});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -236,8 +246,8 @@ class AppDrawer extends ConsumerWidget {
               context,
               Icons.map_rounded,
               'Mapa de Clientes',
-              '/customer-map',
-              currentRoute == '/customer-map',
+              '/technician-map',
+              currentRoute == '/technician-map',
               primaryCyan,
               cardColor,
               textColor),
@@ -245,8 +255,8 @@ class AppDrawer extends ConsumerWidget {
               context,
               Icons.history_rounded,
               'Historial de Visitas',
-              '/customer-history',
-              currentRoute == '/customer-history',
+              '/technician-history',
+              currentRoute == '/technician-history',
               primaryCyan,
               cardColor,
               textColor),
@@ -254,10 +264,10 @@ class AppDrawer extends ConsumerWidget {
           _buildSectionTitle('GESTION', textColor),
           _buildMenuItem(
               context,
-              Icons.inventory_2_rounded,
-              'Inventario',
-              '/technician-dashboard',
-              false,
+              Icons.handyman_rounded,
+              'Gestión de Repuestos',
+              '/technician-inventory',
+              currentRoute == '/technician-inventory',
               primaryCyan,
               cardColor,
               textColor),
@@ -337,8 +347,8 @@ class AppDrawer extends ConsumerWidget {
               context,
               Icons.receipt_long_rounded,
               'Mis Pedidos',
-              '/retailer-dashboard',
-              currentRoute == '/retailer-dashboard',
+              '/retailer-orders',
+              currentRoute == '/retailer-orders',
               primaryCyan,
               cardColor,
               textColor),
@@ -576,11 +586,33 @@ class AppDrawer extends ConsumerWidget {
         onTap: () {
           Navigator.pop(context);
           if (!isSelected) {
-            if (route.startsWith('/home') ||
-                route.startsWith('/technician') ||
-                route.startsWith('/retailer') ||
-                route.startsWith('/carrier')) {
-              context.go(route);
+            if (route == '/technician-inventory') {
+              if (onInventoryTapped != null) {
+                onInventoryTapped!();
+              } else {
+                context.push(route);
+              }
+            } else if (route == '/retailer-orders') {
+              if (onOrdersTapped != null) {
+                onOrdersTapped!();
+              } else {
+                context.push(route);
+              }
+            } else if (route == '/profile' || route == '/technician-profile') {
+              if (onProfileTapped != null) {
+                onProfileTapped!();
+              } else {
+                context.push(route);
+              }
+            } else if (route == '/home' ||
+                route == '/technician-dashboard' ||
+                route == '/retailer-dashboard' ||
+                route == '/carrier-dashboard') {
+              if (onHomeTapped != null) {
+                onHomeTapped!();
+              } else {
+                context.go(route);
+              }
             } else if (extraData != null) {
               context.push(route, extra: extraData);
             } else {

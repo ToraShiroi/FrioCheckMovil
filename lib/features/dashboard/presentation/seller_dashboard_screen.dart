@@ -6,6 +6,7 @@ import 'credential_widget.dart';
 import '../../shared/presentation/app_drawer.dart';
 import '../../shared/presentation/seller_bottom_nav.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../../services/api_service.dart';
 
 // Función para obtener iniciales del nombre
 String _getInitials(String? name) {
@@ -278,106 +279,137 @@ class _SellerDashboardBody extends ConsumerWidget {
 
             const SizedBox(height: 24),
 
-            // --- SECCIÓN: RUTA DEL DÍA (ACTUALIZADO CON DATOS SIMULADOS) ---
-            InkWell(
-              onTap: () => context.push('/daily-route'),
-              borderRadius: BorderRadius.circular(16),
-              child: Container(
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: isDark
-                      ? const Color(0xFF131B2A)
-                      : const Color(0xFF1A2232),
+            // --- SECCIÓN: RUTA DEL DÍA (ACTUALIZADO CON DATOS VIVOS) ---
+            FutureBuilder<List<Map<String, dynamic>>>(
+              future: ApiService().obtenerMinoristasMapa(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return Container(
+                    height: 120,
+                    width: double.infinity,
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF131B2A) : const Color(0xFF1A2232),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Center(
+                      child: CircularProgressIndicator(
+                        color: isDark ? const Color(0xFF00E5FF) : Colors.white,
+                      ),
+                    ),
+                  );
+                }
+
+                final locales = snapshot.data ?? [];
+                
+                // Mientras falte la tabla de ruta, todos son pendientes
+                final int pendientes = locales.length;
+
+                return InkWell(
+                  onTap: () => context.push('/daily-route'),
                   borderRadius: BorderRadius.circular(16),
-                ),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  child: Container(
+                    padding: const EdgeInsets.all(20),
+                    decoration: BoxDecoration(
+                      color: isDark ? const Color(0xFF131B2A) : const Color(0xFF1A2232),
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Icon(Icons.circle,
-                                color: isDark
-                                    ? const Color(0xFF00E5FF)
-                                    : Colors.white,
-                                size: 8),
-                            const SizedBox(width: 8),
-                            const Text('Ruta del Día',
-                                style: TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 16)),
-                          ],
-                        ),
-                        Text('8 pendientes',
-                            style: TextStyle(
-                                color: Colors.grey.shade400, fontSize: 12)),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-
-                    // PRÓXIMA VISITA (DATOS SIMULADOS PARA BASE DE DATOS)
-                    Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        color: isDark
-                            ? const Color(0xFF1E2A38)
-                            : Colors.white.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border:
-                            Border.all(color: Colors.white.withOpacity(0.05)),
-                      ),
-                      child: Row(
-                        children: [
-                          Container(
-                            padding: const EdgeInsets.all(10),
-                            decoration: BoxDecoration(
-                              color: const Color(0xFF00E5FF).withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: const Icon(Icons.storefront,
-                                color: Color(0xFF00E5FF), size: 20),
-                          ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
+                            Row(
                               children: [
-                                const Text('Mini Market Los Pinos',
+                                Icon(Icons.circle,
+                                    color: isDark ? const Color(0xFF00E5FF) : Colors.white,
+                                    size: 8),
+                                const SizedBox(width: 8),
+                                const Text('Ruta del Día',
                                     style: TextStyle(
                                         color: Colors.white,
                                         fontWeight: FontWeight.bold,
-                                        fontSize: 14)),
-                                const SizedBox(height: 4),
-                                Row(
-                                  children: [
-                                    const Icon(Icons.access_time,
-                                        color: Color(0xFF00E5FF), size: 12),
-                                    const SizedBox(width: 4),
-                                    Text('10:30 AM',
-                                        style: TextStyle(
-                                            color: Colors.grey.shade300,
-                                            fontSize: 11)),
-                                    const SizedBox(width: 8),
-                                    Text('• A 2.5 km',
-                                        style: TextStyle(
-                                            color: Colors.grey.shade500,
-                                            fontSize: 11)),
-                                  ],
+                                        fontSize: 16)),
+                              ],
+                            ),
+                            Text('$pendientes pendientes',
+                                style: TextStyle(color: Colors.grey.shade400, fontSize: 12)),
+                          ],
+                        ),
+                        const SizedBox(height: 16),
+
+                        if (locales.isEmpty)
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E2A38) : Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withOpacity(0.05)),
+                            ),
+                            child: Center(
+                              child: Text('No hay rutas asignadas para hoy',
+                                  style: TextStyle(color: Colors.grey.shade400, fontSize: 13)),
+                            ),
+                          )
+                        else
+                          Container(
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              color: isDark ? const Color(0xFF1E2A38) : Colors.white.withOpacity(0.1),
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white.withOpacity(0.05)),
+                            ),
+                            child: Row(
+                              children: [
+                                Container(
+                                  padding: const EdgeInsets.all(10),
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF00E5FF).withOpacity(0.2),
+                                    borderRadius: BorderRadius.circular(8),
+                                  ),
+                                  child: const Icon(Icons.storefront,
+                                      color: Color(0xFF00E5FF), size: 20),
                                 ),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(locales.first['name'] ?? 'Local Desconocido',
+                                          style: const TextStyle(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.bold,
+                                              fontSize: 14)),
+                                      const SizedBox(height: 4),
+                                      Row(
+                                        children: [
+                                          const Icon(Icons.access_time,
+                                              color: Color(0xFF00E5FF), size: 12),
+                                          const SizedBox(width: 4),
+                                          Text('Sin horario',
+                                              style: TextStyle(
+                                                  color: Colors.grey.shade300,
+                                                  fontSize: 11)),
+                                          const SizedBox(width: 8),
+                                          Text('• Próxima Visita',
+                                              style: TextStyle(
+                                                  color: Colors.grey.shade500,
+                                                  fontSize: 11)),
+                                        ],
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                const Icon(Icons.arrow_forward_ios,
+                                    color: Colors.white54, size: 14),
                               ],
                             ),
                           ),
-                          const Icon(Icons.arrow_forward_ios,
-                              color: Colors.white54, size: 14),
-                        ],
-                      ),
+                      ],
                     ),
-                  ],
-                ),
-              ),
+                  ),
+                );
+              },
             ),
             // --- FIN SECCIÓN RUTA DEL DÍA ---
 

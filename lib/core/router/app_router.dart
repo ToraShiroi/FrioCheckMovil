@@ -38,7 +38,11 @@ import '../../features/shared/presentation/report_incident_screen.dart';
 import '../../features/shared/presentation/digital_signature_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_map_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_daily_route_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_history_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_visit_summary_screen.dart';
 import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
 import '../../features/carrier/presentation/driver_profile_screen.dart';
 import '../../features/carrier/presentation/carrier_identity_screen.dart';
@@ -263,10 +267,32 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const TechnicianProfileScreen(),
       ),
       GoRoute(
+        path: '/technician-map',
+        builder: (context, state) {
+          final filterName = state.uri.queryParameters['name'];
+          return TechnicianMapScreen(filterName: filterName);
+        },
+      ),
+      GoRoute(
         path: '/technician-visit/:clientId',
         builder: (context, state) {
           final clientId = state.pathParameters['clientId'] ?? '';
           return TechnicianVisitScreen(clientId: clientId);
+        },
+      ),
+      GoRoute(
+        path: '/technician-route',
+        builder: (context, state) => const TechnicianDailyRouteScreen(),
+      ),
+      GoRoute(
+        path: '/technician-history',
+        builder: (context, state) => const TechnicianHistoryScreen(),
+      ),
+      GoRoute(
+        path: '/technician-visit-summary/:visitId',
+        builder: (context, state) {
+          final visitId = state.pathParameters['visitId'] ?? '';
+          return TechnicianVisitSummaryScreen(visitId: visitId);
         },
       ),
       GoRoute(

@@ -10,6 +10,8 @@ class CarrierIdentityScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Transportista';
+    final userProfile = ref.watch(userProfileProvider) ?? {};
+    final userRut = userProfile['rut'] ?? '12.345.678-9';
 
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
@@ -158,7 +160,7 @@ class CarrierIdentityScreen extends ConsumerWidget {
                               Icon(Icons.badge_outlined,
                                   color: secondaryText, size: 16),
                               const SizedBox(width: 8),
-                              Text('RUT: 12.345.678-K',
+                              Text('RUT: $userRut'.toUpperCase(),
                                   style: TextStyle(
                                       color: primaryText,
                                       fontSize: 14,
@@ -175,7 +177,7 @@ class CarrierIdentityScreen extends ConsumerWidget {
                             border: Border.all(color: Colors.grey.shade300),
                           ),
                           child: QrImageView(
-                            data: 'FRIOCHECK|CREDENCIAL|$userName|CONDUCTOR',
+                            data: 'FRIOCHECK|CREDENCIAL|$userName|$userRut|CONDUCTOR',
                             version: QrVersions.auto,
                             size: 120,
                             backgroundColor: Colors.white,

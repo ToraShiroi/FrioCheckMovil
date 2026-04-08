@@ -31,7 +31,14 @@ class _RetailerDashboardScreenState extends State<RetailerDashboardScreen> {
     return Scaffold(
       backgroundColor:
           isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
-      drawer: const AppDrawer(currentRoute: '/retailer-dashboard'),
+      drawer: AppDrawer(
+        currentRoute: _selectedIndex == 0 
+            ? '/retailer-dashboard' 
+            : (_selectedIndex == 1 ? '/retailer-orders' : (_selectedIndex == 2 ? '/profile' : '')),
+        onHomeTapped: () => setState(() => _selectedIndex = 0),
+        onOrdersTapped: () => setState(() => _selectedIndex = 1),
+        onProfileTapped: () => setState(() => _selectedIndex = 2),
+      ),
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -51,19 +58,6 @@ class _RetailerDashboardScreenState extends State<RetailerDashboardScreen> {
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.0)),
-        actions: [
-          GestureDetector(
-            onTap: () => context.push('/retailer-profile'),
-            child: Container(
-              margin: const EdgeInsets.only(right: 16, left: 8),
-              child: const CircleAvatar(
-                radius: 16,
-                backgroundColor: Color(0xFF00E5FF),
-                child: Icon(Icons.storefront, color: Colors.white, size: 16),
-              ),
-            ),
-          )
-        ],
       ),
       body: IndexedStack(
         index: _selectedIndex,

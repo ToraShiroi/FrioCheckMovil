@@ -27,56 +27,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     super.dispose();
   }
 
-  void _abrirConfiguracion() {
-    showModalBottomSheet(
-      context: context,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
-      builder: (context) {
-        return Consumer(
-          builder: (context, ref, child) {
-            final themeMode = ref.watch(themeProvider);
-            final isDark = themeMode == ThemeMode.dark;
-
-            return Padding(
-              padding: const EdgeInsets.all(24.0),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Configuración del Sistema',
-                    style: TextStyle(
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-                  const SizedBox(height: 20),
-                  ListTile(
-                    leading: const Icon(Icons.dark_mode),
-                    title: const Text('Modo Oscuro'),
-                    trailing: Switch(
-                      value: isDark,
-                      onChanged: (val) {
-                        ref.read(themeProvider.notifier).toggleTheme(val);
-                      },
-                    ),
-                  ),
-                ],
-              ),
-            );
-          },
-        );
-      },
-    );
-  }
 
   Future<void> _intentarLogin() async {
     FocusScope.of(context).unfocus();
 
-    // --- LÓGICA DE ENVÍO ---
-    // Limpiamos los puntos para la lectura humana, pero DEJAMOS el guion para tu servidor
     final rut = _rutController.text.trim().replaceAll('.', '');
     final password = _passwordController.text.trim();
 
@@ -97,12 +51,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         ref.read(userRolesProvider.notifier).state = result.roles;
         ref.read(activeRoleProvider.notifier).state = result.roles.first;
 
-        // Guardar el nombre del usuario si está disponible
         if (result.userName != null && result.userName!.isNotEmpty) {
           ref.read(userNameProvider.notifier).state = result.userName;
         }
 
-        // Guardar datos completos del usuario (perfil)
         if (result.userData != null) {
           ref.read(userProfileProvider.notifier).state = result.userData;
         }
@@ -128,8 +80,31 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text('Error: $e')));
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(_limpiarMensajeDeError(e)),
+          backgroundColor: Colors.red.shade800,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    }
+  }
+
+  String _limpiarMensajeDeError(Object e) {
+    final errorString = e.toString();
+    if (errorString.contains('SocketException') ||
+        errorString.contains('Failed host lookup') ||
+        errorString.contains('Connection refused')) {
+      return 'Problema de conexión. Verifica tu internet o intenta más tarde.';
+    } else if (errorString.contains('404')) {
+      return 'Servidor no disponible por el momento (Error 404).';
+    } else if (errorString.contains('500') || errorString.contains('502') || errorString.contains('503')) {
+      return 'El servidor de FrioCheck está en mantenimiento. Intenta en unos minutos.';
+    } else if (errorString.contains('TimeoutException') || errorString.contains('timeout')) {
+      return 'La conexión tardó demasiado. Revisa tu señal e intenta de nuevo.';
+    } else {
+      // Limpia la palabra "Exception:" si el backend envió un mensaje mapeado
+      return errorString.replaceAll('Exception: ', '').replaceAll('FormatException: ', '');
     }
   }
 
@@ -138,6 +113,11 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final isLoading = ref.watch(authControllerProvider);
+
+    // Definimos un color de fondo sutil para los inputs en modo oscuro
+    final inputFillColor = isDark ? Colors.white.withOpacity(0.08) : Colors.transparent;
+    // Definimos un color de texto de ejemplo (hint) que no se confunda con el real
+    final hintColor = isDark ? Colors.white30 : Colors.black26;
 
     return Scaffold(
       body: SafeArea(
@@ -151,8 +131,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   IconButton(
-                    icon: const Icon(Icons.settings, color: Colors.grey),
-                    onPressed: _abrirConfiguracion,
+                    icon: Icon(
+                      isDark ? Icons.light_mode : Icons.dark_mode,
+                      color: isDark ? Colors.amber : Colors.blueGrey,
+                    ),
+                    onPressed: () {
+                      ref.read(themeProvider.notifier).toggleTheme(!isDark);
+                    },
                   ),
                   TextButton.icon(
                     onPressed: () => context.push('/support'),
@@ -199,10 +184,15 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 keyboardType: TextInputType.visiblePassword,
                 inputFormatters: [
                   FilteringTextInputFormatter.allow(RegExp(r'[0-9kK]')),
-                  RutFormatter(), // Restaurado con puntos y guion
+                  RutFormatter(),
                 ],
                 style: TextStyle(color: isDark ? Colors.white : Colors.black87),
-                decoration: const InputDecoration(hintText: '12.345.678-K'),
+                decoration: InputDecoration(
+                  hintText: '12.345.678-K',
+                  hintStyle: TextStyle(color: hintColor), // Color más claro solicitado
+                  filled: true,
+                  fillColor: inputFillColor, // Fondo para visibilidad en modo oscuro
+                ),
               ),
               const SizedBox(height: 24),
               Text('CONTRASEÑA',
@@ -219,10 +209,14 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   hintText: '••••••••',
+                  hintStyle: TextStyle(color: hintColor), // Color más claro solicitado
+                  filled: true,
+                  fillColor: inputFillColor, // Fondo para visibilidad en modo oscuro
                   suffixIcon: IconButton(
-                    icon: Icon(_isPasswordHidden
-                        ? Icons.visibility_off
-                        : Icons.visibility),
+                    icon: Icon(
+                      _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
+                      color: isDark ? Colors.white70 : Colors.grey,
+                    ),
                     onPressed: () =>
                         setState(() => _isPasswordHidden = !_isPasswordHidden),
                   ),
@@ -275,33 +269,26 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 }
 
-// --- FORMATEADOR RESTAURADO: CON PUNTOS Y GUION ---
 class RutFormatter extends TextInputFormatter {
   @override
   TextEditingValue formatEditUpdate(
       TextEditingValue oldValue, TextEditingValue newValue) {
     if (newValue.text.isEmpty) return newValue.copyWith(text: '');
 
-    // 1. Limpiamos el texto de entrada de cualquier cosa que no sea número o K
     String input =
         newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
 
-    // 2. LÓGICA DE BLINDAJE: Solo permitimos la 'K' si es el ÚLTIMO carácter posible
-    // Si hay una 'K' que NO está al final, la eliminamos.
     String cleanText = "";
     for (int i = 0; i < input.length; i++) {
       if (RegExp(r'[0-9]').hasMatch(input[i])) {
         cleanText += input[i];
       } else if (input[i] == 'K' && i == input.length - 1) {
-        // Solo aceptamos la K si el usuario la acaba de escribir al final
         cleanText += input[i];
       }
     }
 
-    // 3. Limitar a 9 caracteres (máximo RUT chileno: 8 números + 1 DV)
     if (cleanText.length > 9) cleanText = cleanText.substring(0, 9);
 
-    // 4. Formatear con puntos y guion (Visual para el usuario)
     String formatted = '';
     if (cleanText.length > 1) {
       String dv = cleanText.substring(cleanText.length - 1);
