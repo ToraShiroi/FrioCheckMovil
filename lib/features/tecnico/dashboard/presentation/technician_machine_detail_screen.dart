@@ -1,0 +1,171 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+
+class TechnicianMachineDetailScreen extends StatelessWidget {
+  final String machineId;
+
+  const TechnicianMachineDetailScreen({super.key, required this.machineId});
+
+  @override
+  Widget build(BuildContext context) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+    
+    // El cyan que caracteriza al técnico
+    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+
+    return Scaffold(
+      backgroundColor: backgroundColor,
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: Icon(Icons.arrow_back_ios_new, color: primaryCyan),
+            onPressed: () => context.pop(),
+          ),
+        ),
+        title: Text(
+          'Detalle Pre-Inspección',
+          style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold),
+        ),
+        centerTitle: true,
+      ),
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // CABECERA VISUAL
+                    Center(
+                      child: Column(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(24),
+                            decoration: BoxDecoration(
+                              color: primaryCyan.withOpacity(0.1),
+                              shape: BoxShape.circle,
+                            ),
+                            child: Icon(Icons.kitchen_rounded, color: primaryCyan, size: 64),
+                          ),
+                          const SizedBox(height: 20),
+                          Text('Máquina no verificada', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1.5)),
+                          const SizedBox(height: 8),
+                          Text(machineId == 'MQ-001' ? 'Congeladora Master' : 'Vitrina Bebidas',
+                            style: TextStyle(color: primaryText, fontSize: 24, fontWeight: FontWeight.bold),
+                            textAlign: TextAlign.center,
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(height: 40),
+
+                    // ÁREA DE DETALLES TÉCNICOS DECLARADOS EN EL LOCAL
+                    Text('DATOS GENERALES DE INVENTARIO', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(20),
+                      decoration: BoxDecoration(
+                        color: cardColor,
+                        borderRadius: BorderRadius.circular(20),
+                        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+                        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.03), offset: const Offset(0, 4), blurRadius: 10)],
+                      ),
+                      child: Column(
+                        children: [
+                          _buildDataRow('S/N Identificador', machineId == 'MQ-001' ? '88219' : '99102', primaryText, secondaryText),
+                          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
+                          _buildDataRow('Ubicación Declarada', 'Mini Market Los Pinos', primaryText, secondaryText),
+                          const Padding(padding: EdgeInsets.symmetric(vertical: 12), child: Divider(height: 1)),
+                          _buildDataRow('Condición Previa', machineId == 'MQ-001' ? 'Falla en compresor reportada' : 'Operativa - Mantención Preventiva', primaryText, secondaryText),
+                        ],
+                      ),
+                    ),
+                    
+                    const SizedBox(height: 32),
+                    
+                    Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.withOpacity(0.1),
+                        borderRadius: BorderRadius.circular(12),
+                        border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.info_outline, color: Colors.orange),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Text(
+                              'El acceso a la hoja de vida técnica y herramientas de reparación están bloqueadas hasta validar que se encuentra en la ubicación.',
+                              style: TextStyle(color: isDark ? Colors.orange.shade300 : Colors.orange.shade800, fontSize: 12, height: 1.4),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            
+            // BOTÓN DE ACCESO NFC INFERIOR
+            Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: backgroundColor,
+                boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.05), offset: const Offset(0, -4), blurRadius: 10)],
+              ),
+              child: SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton.icon(
+                  onPressed: () {
+                    // LLamamos al NFC Scanner informándole que tras el éxito, vaya al AssetScreen (ruta de diagnóstico)
+                    context.push('/nfc-scan', extra: {
+                      'role': 'technician',
+                      'expectedNfcId': machineId == 'MQ-001' ? 'ACT-55102' : 'ACT-30411', // MOCK BYPASS: Simulando que esos son los chips pegados
+                      'nextRoute': '/asset/$machineId', // ID inyectado dinámicamente para que GoRouter navegue
+                    });
+                  },
+                  icon: const Icon(Icons.contactless_rounded, size: 24, color: Colors.white),
+                  label: const Text('ESCANEAR ACCESO', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: primaryCyan,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    elevation: 0,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildDataRow(String label, String value, Color primaryText, Color secondaryText) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(label, style: TextStyle(color: secondaryText, fontSize: 13)),
+        const SizedBox(width: 16),
+        Expanded(
+          child: Text(value, 
+            style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600),
+            textAlign: TextAlign.end,
+          ),
+        ),
+      ],
+    );
+  }
+}

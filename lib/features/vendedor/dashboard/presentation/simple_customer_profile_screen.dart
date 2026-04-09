@@ -1,8 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SimpleCustomerProfileScreen extends StatelessWidget {
   const SimpleCustomerProfileScreen({super.key});
+
+  Future<void> _makeCall(String phone) async {
+    // Limpieza de caracteres para el dialer
+    final cleanPhone = phone.replaceAll(RegExp(r'\s+'), '').replaceAll('(', '').replaceAll(')', '');
+    final Uri telUri = Uri.parse("tel:$cleanPhone");
+    if (await canLaunchUrl(telUri)) {
+      await launchUrl(telUri);
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -16,6 +26,8 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
     final primaryCyan =
         isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
+    const String customerPhone = '+56 9 1234 5678';
+
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
@@ -23,10 +35,10 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon:
-              Icon(Icons.arrow_back, color: isDark ? primaryCyan : primaryCyan),
+              Icon(Icons.arrow_back_ios_new, color: primaryCyan),
           onPressed: () => context.pop(),
         ),
-        title: Text('Detalle de Visita',
+        title: Text('Perfil del Cliente',
             style: TextStyle(
                 color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
       ),
@@ -42,12 +54,12 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
                   width: 60,
                   height: 60,
                   decoration: BoxDecoration(
-                    color:
-                        const Color(0xFF6B705C), // Color oliva característico
+                    color: primaryCyan.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
+                    border: Border.all(color: primaryCyan, width: 1),
                   ),
-                  child: const Icon(Icons.storefront,
-                      color: Colors.white, size: 30),
+                  child: Icon(Icons.storefront,
+                      color: primaryCyan, size: 30),
                 ),
                 const SizedBox(width: 16),
                 Expanded(
@@ -62,7 +74,7 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
                       const SizedBox(height: 4),
                       Text('ID: #88291 • Activo',
                           style: TextStyle(
-                              color: isDark ? primaryCyan : primaryCyan,
+                              color: primaryCyan,
                               fontSize: 12,
                               fontWeight: FontWeight.bold)),
                     ],
@@ -93,32 +105,36 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
               child: Column(
                 children: [
                   _buildInfoRow(
-                      Icons.location_on_outlined,
-                      'Dirección',
-                      'Av. Las Industrias 1420, San Miguel',
-                      primaryText,
-                      secondaryText,
-                      primaryCyan),
+                      icon: Icons.location_on_outlined,
+                      label: 'Dirección',
+                      value: 'Av. Las Industrias 1420, San Miguel',
+                      primaryText: primaryText,
+                      secondaryText: secondaryText,
+                      iconColor: primaryCyan),
                   const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Divider(height: 1)),
                   _buildInfoRow(
-                      Icons.person_outline,
-                      'Encargado',
-                      'Roberto Sánchez',
-                      primaryText,
-                      secondaryText,
-                      primaryCyan),
+                      icon: Icons.person_outline,
+                      label: 'Encargado',
+                      value: 'Roberto Sánchez',
+                      primaryText: primaryText,
+                      secondaryText: secondaryText,
+                      iconColor: primaryCyan),
                   const Padding(
                       padding: EdgeInsets.symmetric(vertical: 12),
                       child: Divider(height: 1)),
                   _buildInfoRow(
-                      Icons.phone_outlined,
-                      'Teléfono',
-                      '+56 9 1234 5678',
-                      primaryText,
-                      secondaryText,
-                      primaryCyan),
+                      icon: Icons.phone_outlined,
+                      label: 'Teléfono',
+                      value: customerPhone,
+                      primaryText: primaryText,
+                      secondaryText: secondaryText,
+                      iconColor: primaryCyan,
+                      trailing: IconButton(
+                        icon: Icon(Icons.call, color: primaryCyan, size: 20),
+                        onPressed: () => _makeCall(customerPhone),
+                      )),
                 ],
               ),
             ),
@@ -147,13 +163,11 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
-                      color: isDark
-                          ? primaryCyan.withOpacity(0.1)
-                          : primaryCyan.withOpacity(0.05),
+                      color: primaryCyan.withOpacity(0.1),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Icon(Icons.kitchen,
-                        color: isDark ? primaryCyan : const Color(0xFF00B4D8),
+                        color: primaryCyan,
                         size: 28),
                   ),
                   const SizedBox(width: 16),
@@ -173,12 +187,12 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
                         const SizedBox(height: 8),
                         Row(
                           children: [
-                            Icon(Icons.check_circle,
-                                color: const Color(0xFF10B981), size: 14),
+                            const Icon(Icons.check_circle,
+                                color: Color(0xFF10B981), size: 14),
                             const SizedBox(width: 4),
                             Text('Operativa',
                                 style: TextStyle(
-                                    color: const Color(0xFF10B981),
+                                    color: const Color(0xFF10B981).withOpacity(0.9),
                                     fontSize: 11,
                                     fontWeight: FontWeight.bold)),
                           ],
@@ -195,10 +209,17 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
     );
   }
 
-  Widget _buildInfoRow(IconData icon, String label, String value,
-      Color primaryText, Color secondaryText, Color iconColor) {
+  Widget _buildInfoRow({
+    required IconData icon, 
+    required String label, 
+    required String value,
+    required Color primaryText, 
+    required Color secondaryText, 
+    required Color iconColor,
+    Widget? trailing
+  }) {
     return Row(
-      crossAxisAlignment: CrossAxisAlignment.start,
+      crossAxisAlignment: CrossAxisAlignment.center,
       children: [
         Icon(icon, color: iconColor, size: 20),
         const SizedBox(width: 12),
@@ -216,6 +237,7 @@ class SimpleCustomerProfileScreen extends StatelessWidget {
             ],
           ),
         ),
+        if (trailing != null) trailing,
       ],
     );
   }

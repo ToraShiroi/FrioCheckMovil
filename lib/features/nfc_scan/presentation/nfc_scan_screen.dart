@@ -7,6 +7,7 @@ import '../../auth/providers/auth_provider.dart';
 import '../../../services/api_service.dart';
 import 'dart:convert';
 import '../../../core/platform/location_service.dart';
+import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
 
 // Nota: Asegúrate de que estos providers existan en tu lógica de estado
 // final scannedMachineProvider = StateProvider<Map<String, dynamic>?>((ref) => null);
@@ -168,14 +169,34 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       };
       
       ref.read(scannedMachineProvider.notifier).state = machineData;
-      _showSnackBar('Cliente detectado (Bypass Offline)', Colors.green);
+      _showSnackBar('NFC Validado (Bypass Offline)', Colors.green);
+
+      final bool isMachineExit = widget.extra?['isMachineExit'] ?? false;
+      final String? machineId = widget.extra?['machineId'];
+
+      if (isMachineExit && machineId != null) {
+        // Lógica de salida de UNA MÁQUINA específica
+        ref.read(technicianVisitProvider.notifier).markAsReady(machineId);
+        _showSnackBar('Máquina finalizada correctamente.', Colors.green);
+        context.pop(); // Vuelve al AssetScreen
+        context.pop(); // Vuelve al TechnicianMachineDetailScreen (Pre-inspeción)
+        context.pop(); // Vuelve al perfil del cliente (Donde está la lista)
+        return;
+      }
 
       if (widget.isEndingVisit) {
-        // En MODO BYPASS OFFLINE, permitimos salir siempre porque es desarrollo/pruebas.
+        // Lógica de salida de la VISITA completa
         _showSnackBar('Visita finalizada exitosamente.', Colors.green);
         context.go(getDashboardRoute(role));
       } else {
         ref.read(hasScannedProvider.notifier).state = true;
+        
+        // Si es técnico entrando a una máquina, marcarla como en progreso
+        if (role == 'technician' && nextRoute != null && nextRoute.contains('/asset/')) {
+          final mId = nextRoute.split('/').last;
+          ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
+        }
+
         if (nextRoute != null) {
           context.pushReplacement(nextRoute, extra: scannedId);
         } else {
@@ -210,24 +231,39 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       
       // Guardar en estado global
       ref.read(scannedMachineProvider.notifier).state = machineData;
-      _showSnackBar('Cliente detectado: $machineName', Colors.green);
+      _showSnackBar('Validado: $machineName', Colors.green);
+
+      final bool isMachineExit = widget.extra?['isMachineExit'] ?? false;
+      final String? machineId = widget.extra?['machineId'];
+
+      if (isMachineExit && machineId != null) {
+        ref.read(technicianVisitProvider.notifier).markAsReady(machineId);
+        _showSnackBar('Máquina finalizada correctamente.', Colors.green);
+        context.pop(); 
+        context.pop(); 
+        return;
+      }
 
       if (widget.isEndingVisit) {
-        // Lógica de Salida
+        // Lógica de Salida de VISITA
         String expected = widget.expectedNfcId?.trim().toLowerCase() ?? '';
         String scanned = scannedId.trim().toLowerCase();
         if (scanned == expected && expected.isNotEmpty) {
           _showSnackBar('Visita finalizada exitosamente.', Colors.green);
           context.go(getDashboardRoute(role));
         } else {
-          print('DEBUG NFC SALIDA FALLIDA: Esperaba [$expected], pero recibió [$scanned]');
           _showSnackBar('Tarjeta incorrecta para salida.', Colors.redAccent);
           _retryScan();
         }
       } else {
-        // Lógica de Entrada: Navegación a la ruta correspondiente al rol
+        // Lógica de Entrada
         ref.read(hasScannedProvider.notifier).state = true;
         
+        if (role == 'technician' && nextRoute != null && nextRoute.contains('/asset/')) {
+          final mId = nextRoute.split('/').last;
+          ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
+        }
+
         if (nextRoute != null) {
           context.pushReplacement(nextRoute, extra: scannedId);
         } else {
@@ -453,9 +489,12 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
                   width: double.infinity,
                   height: 56,
                   child: ElevatedButton.icon(
-                    onPressed: () => context.push('/manual-entry', extra: {
+                    onPressed: () => context.pushReplacement('/manual-entry', extra: {
                       'isEndingVisit': widget.isEndingVisit,
-                      'role': role
+                      'role': role,
+                      'nextRoute': widget.extra?['nextRoute'],
+                      'isMachineExit': widget.extra?['isMachineExit'],
+                      'machineId': widget.extra?['machineId'],
                     }),
                     icon: Icon(Icons.edit_outlined,
                         color: isDark ? Colors.black : highlightColor),

@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import '../../auth/providers/auth_provider.dart';
 
+import '../../shared/presentation/app_drawer.dart';
+
 class CarrierIdentityScreen extends ConsumerWidget {
   const CarrierIdentityScreen({super.key});
 
@@ -24,19 +26,29 @@ class CarrierIdentityScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor,
+      drawer: AppDrawer(currentRoute: '/carrier-identity'),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text('Mi Credencial',
+            style: TextStyle(
+                color: primaryText,
+                fontSize: 18,
+                fontWeight: FontWeight.bold)),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: Icon(Icons.menu_rounded, color: cyanColor),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+      ),
       body: SafeArea(
         child: Column(
           children: [
             Padding(
-              padding: const EdgeInsets.all(24.0),
+              padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
               child: Column(
                 children: [
-                  Text('Credencial de Identificación',
-                      style: TextStyle(
-                          color: primaryText,
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold)),
-                  const SizedBox(height: 8),
                   Text(
                       'Presente esta credencial digital al cliente para validar su identidad.',
                       textAlign: TextAlign.center,

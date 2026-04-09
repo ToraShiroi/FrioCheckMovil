@@ -1,78 +1,348 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import '../domain/asset_model.dart';
 import '../data/asset_repository.dart';
+import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
 
-class AssetScreen extends ConsumerWidget {
+class AssetScreen extends ConsumerStatefulWidget {
   final String assetId;
   const AssetScreen({super.key, required this.assetId});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final assetAsync = ref.watch(assetDataProvider(assetId));
-    final userRole = ref.watch(currentUserRoleProvider);
+  ConsumerState<AssetScreen> createState() => _AssetScreenState();
+}
 
-    return Scaffold(
-      appBar: AppBar(title: Text('Detalle de Activo #$assetId')),
-      body: assetAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (err, _) => Center(child: Text('Error al cargar activo: $err')),
+class _AssetScreenState extends ConsumerState<AssetScreen> {
+  // Estado local bypass
+  String? _localStatus;
+  IconData? _localStatusIcon;
+  Color? _localStatusColor;
+
+  // Lógica del modal
+  void _showStatusSelector(BuildContext context, bool isDark) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: isDark ? const Color(0xFF1A2232) : Colors.white,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) {
+        return SafeArea(
+          child: Wrap(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: Text('Actualizar Estado', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
+              ),
+              _buildStatusOption(ctx, 'Operativo', Icons.check_circle_outline, Colors.green),
+              _buildStatusOption(ctx, 'En Mantención', Icons.handyman, Colors.blue),
+              _buildStatusOption(ctx, 'Requiere Reparación', Icons.build, Colors.orange),
+              _buildStatusOption(ctx, 'Falla Crítica', Icons.error_outline, Colors.redAccent),
+              const SizedBox(height: 16),
+            ],
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _buildStatusOption(BuildContext ctx, String label, IconData icon, Color color) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    return ListTile(
+      leading: Icon(icon, color: color),
+      title: Text(label, style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
+      onTap: () {
+        setState(() {
+          _localStatus = label;
+          _localStatusIcon = icon;
+          _localStatusColor = color;
+        });
+        Navigator.of(ctx).pop();
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Estado actualizado a $label'),
+            backgroundColor: color,
+            behavior: SnackBarBehavior.floating,
+          )
+        );
+      },
+    );
+  }
+
+  void _showExitWarning(BuildContext context, Color primaryColor) {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF131B2A) : Colors.white,
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Colors.orange),
+            SizedBox(width: 8),
+            Text('Acción Requerida'),
+          ],
+        ),
+        content: const Text('No puede salir hasta finalizar el escaneo de salida de la máquina.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text('Entendido', style: TextStyle(color: primaryColor)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final assetAsync = ref.watch(assetDataProvider(widget.assetId));
+    final userRole = ref.watch(currentUserRoleProvider);
+    
+    // VERIFICAR SI LA MÁQUINA ESTÁ LISTA PARA LIBERAR EL BLOQUEO
+    final machines = ref.watch(technicianVisitProvider);
+    final isMachineDone = machines.any((m) => m.id == widget.assetId && m.status == MachineStatus.listo);
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
+    final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
+    final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
+    
+    final primaryColor = userRole == UserRole.tecnico 
+        ? (isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8))
+        : (isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB));
+
+    return PopScope(
+      canPop: userRole != UserRole.tecnico || isMachineDone, // Técnico desbloqueado si ya terminó
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) return;
+        _showExitWarning(context, primaryColor);
+      },
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: AppBar(
+          title: Text('Panel de Operaciones', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+          backgroundColor: Colors.transparent,
+          elevation: 0,
+          leading: Builder(
+            builder: (context) => IconButton(
+              icon: Icon(Icons.arrow_back_ios_new, color: primaryColor),
+              onPressed: () {
+                if (userRole == UserRole.tecnico) {
+                  _showExitWarning(context, primaryColor);
+                } else {
+                  context.pop();
+                }
+              },
+            ),
+          ),
+          centerTitle: true,
+        ),
+        body: assetAsync.when(
+        loading: () => Center(child: CircularProgressIndicator(color: primaryColor)),
+        error: (err, _) => Center(child: Text('Error al cargar activo: $err', style: const TextStyle(color: Colors.red))),
         data: (asset) => Padding(
-          padding: const EdgeInsets.all(16.0),
+          padding: const EdgeInsets.all(24.0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _buildInfoCard(asset),
-              const SizedBox(height: 24),
-              Text("Acciones Disponibles (${userRole.name.toUpperCase()})", 
-                   style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 18)),
+              _buildInfoCard(
+                asset: asset, 
+                cardColor: cardColor, 
+                isDark: isDark, 
+                primaryColor: primaryColor, 
+                primaryText: primaryText, 
+                secondaryText: secondaryText,
+                userRole: userRole,
+                context: context
+              ),
+              const SizedBox(height: 32),
+              Text("ACCIONES DE TERRENO", 
+                   style: TextStyle(color: secondaryText, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.5)),
               const SizedBox(height: 16),
-              Expanded(child: _buildRoleActions(userRole)),
+              Expanded(child: _buildRoleActions(userRole, primaryColor, cardColor, isDark, primaryText, context, widget.assetId)),
             ],
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
-  Widget _buildInfoCard(Asset asset) {
-    return Card(
-      elevation: 4,
-      child: ListTile(
-        leading: const Icon(Icons.ac_unit, color: Colors.blue, size: 40),
-        title: Text(asset.model, style: const TextStyle(fontWeight: FontWeight.bold)),
-        subtitle: Text("📍 ${asset.location}\n🟢 Estado: ${asset.status}"),
+  Widget _buildInfoCard({
+    required Asset asset, 
+    required Color cardColor, 
+    required bool isDark, 
+    required Color primaryColor, 
+    required Color primaryText, 
+    required Color secondaryText,
+    required UserRole userRole,
+    required BuildContext context
+  }) {
+    // Si _localStatus no es nulo, sobrepone el estado al original
+    final currentStatus = _localStatus ?? asset.status;
+    final currentIcon = _localStatusIcon ?? Icons.check_circle_outline;
+    final currentStatusColor = _localStatusColor ?? Colors.green;
+
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(20),
+        border: isDark ? Border.all(color: Colors.white.withOpacity(0.05)) : Border.all(color: Colors.grey.shade200),
+        boxShadow: [
+          BoxShadow(color: Colors.black.withOpacity(0.05), blurRadius: 15, offset: const Offset(0, 5))
+        ],
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: primaryColor.withOpacity(0.1),
+                  shape: BoxShape.circle,
+                ),
+                child: Icon(Icons.ac_unit, color: primaryColor, size: 36),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(asset.model, style: TextStyle(color: primaryText, fontWeight: FontWeight.bold, fontSize: 18)),
+                    const SizedBox(height: 4),
+                    Text("ID: ${asset.id}", style: TextStyle(color: primaryColor, fontSize: 12, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 20),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              // Estado Dinámico (Clickeable si es técnico)
+              InkWell(
+                onTap: userRole == UserRole.tecnico ? () => _showStatusSelector(context, isDark) : null,
+                borderRadius: BorderRadius.circular(8),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: userRole == UserRole.tecnico ? Colors.grey.withOpacity(0.1) : Colors.transparent,
+                    borderRadius: BorderRadius.circular(8)
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(currentIcon, color: currentStatusColor, size: 16),
+                      const SizedBox(width: 6),
+                      Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Row(
+                            children: [
+                              Text('Estado', style: const TextStyle(fontSize: 10, color: Colors.grey)),
+                              if (userRole == UserRole.tecnico)
+                                const Icon(Icons.arrow_drop_down, color: Colors.grey, size: 14)
+                            ],
+                          ),
+                          Text(currentStatus, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryText)),
+                        ],
+                      )
+                    ],
+                  ),
+                ),
+              ),
+              // Ubicación Original (Intocable)
+              Row(
+                children: [
+                  const Icon(Icons.location_on_outlined, color: Colors.orange, size: 16),
+                  const SizedBox(width: 6),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text('Ubicación', style: TextStyle(fontSize: 10, color: Colors.grey)),
+                      Text(asset.location.split(' ').first, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryText)),
+                    ],
+                  )
+                ],
+              )
+            ],
+          )
+        ],
       ),
     );
   }
 
-  Widget _buildRoleActions(UserRole role) {
+  Widget _buildRoleActions(UserRole role, Color primaryColor, Color cardColor, bool isDark, Color primaryText, BuildContext context, String assetId) {
     switch (role) {
       case UserRole.vendedor:
         return ListView(children: [
-          _actionBtn("Check-in Visita", Icons.login),
-          _actionBtn("Crear Pedido", Icons.shopping_cart),
-          _actionBtn("Ver Historial Consumo", Icons.history),
+          _actionBtn("Check-in Visita", Icons.login, primaryColor, cardColor, isDark, primaryText, () {}),
+          _actionBtn("Crear Pedido", Icons.shopping_cart, primaryColor, cardColor, isDark, primaryText, () {}),
+          _actionBtn("Ver Historial Consumo", Icons.history, primaryColor, cardColor, isDark, primaryText, () {}),
         ]);
       case UserRole.tecnico:
         return ListView(children: [
-          _actionBtn("Iniciar Reparación", Icons.build),
-          _actionBtn("Hoja de Vida Digital", Icons.timeline),
-          _actionBtn("Certificar Calidad", Icons.verified_user),
+          _actionBtn("Mantenimiento de máquina", Icons.handyman, primaryColor, cardColor, isDark, primaryText, () {
+            context.push('/maintenance-report/$assetId');
+          }),
+          _actionBtn("Reparar máquina", Icons.build, primaryColor, cardColor, isDark, primaryText, () {
+            context.push('/repair-report/$assetId');
+          }),
+          _actionBtn("Historial", Icons.timeline, primaryColor, cardColor, isDark, primaryText, () => context.push('/asset-history/$assetId')),
+          
+          const SizedBox(height: 24),
+          
+          // Botón especial para SALIR de la máquina con NFC
+          SizedBox(
+            width: double.infinity,
+            height: 56,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                // Lanzar NFC Scan para cerrar el trabajo
+                context.push('/nfc-scan', extra: {
+                  'role': 'technician',
+                  'isMachineExit': true, // Nuevo flag para identificar que cerramos una máquina
+                  'machineId': assetId,
+                  'nextRoute': '/technician-visit/CLIENT_BACK', // Usaremos un flag para volver
+                });
+              },
+              icon: const Icon(Icons.contactless_rounded, color: Colors.white),
+              label: const Text('FINALIZAR Y ESCANEAR', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.green,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+              ),
+            ),
+          ),
         ]);
       default:
         return const Center(child: Text("Funcionalidades en desarrollo para este rol"));
     }
   }
 
-  Widget _actionBtn(String label, IconData icon) {
-    return Card(
+  Widget _actionBtn(String label, IconData icon, Color primaryColor, Color cardColor, bool isDark, Color primaryText, VoidCallback onTap) {
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
+      decoration: BoxDecoration(
+        color: cardColor,
+        borderRadius: BorderRadius.circular(16),
+        border: isDark ? Border.all(color: Colors.white.withOpacity(0.02)) : Border.all(color: Colors.grey.shade200),
+      ),
       child: ListTile(
-        leading: Icon(icon, color: const Color(0xFF0D47A1)),
-        title: Text(label),
-        trailing: const Icon(Icons.arrow_forward_ios, size: 16),
-        onTap: () {}, // CORREGIDO: Usamos onTap en lugar de onPressed
+        contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+        leading: Container(
+          padding: const EdgeInsets.all(10),
+          decoration: BoxDecoration(
+            color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: Icon(icon, color: primaryColor, size: 22),
+        ),
+        title: Text(label, style: TextStyle(color: primaryText, fontWeight: FontWeight.bold, fontSize: 14)),
+        trailing: Icon(Icons.arrow_forward_ios, size: 14, color: isDark ? Colors.grey.shade600 : Colors.grey.shade400),
+        onTap: onTap,
       ),
     );
   }

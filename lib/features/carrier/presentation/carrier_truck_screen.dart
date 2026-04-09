@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../shared/presentation/app_drawer.dart';
+
 class CarrierTruckScreen extends ConsumerWidget {
   const CarrierTruckScreen({super.key});
 
@@ -19,16 +21,27 @@ class CarrierTruckScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor,
+      drawer: AppDrawer(currentRoute: '/carrier-truck'),
+      appBar: AppBar(
+        backgroundColor: Colors.transparent,
+        elevation: 0,
+        title: Text('Mi Vehículo',
+            style: TextStyle(
+                color: primaryText,
+                fontSize: 18,
+                fontWeight: FontWeight.bold)),
+        leading: Builder(
+          builder: (context) => IconButton(
+            icon: Icon(Icons.menu_rounded, color: cyanColor),
+            onPressed: () => Scaffold.of(context).openDrawer(),
+          ),
+        ),
+      ),
       body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Mi Vehículo',
-                style: TextStyle(
-                    color: primaryText,
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold)),
             const SizedBox(height: 8),
             Text(
                 'Características del camión asignado a su ruta actual.',

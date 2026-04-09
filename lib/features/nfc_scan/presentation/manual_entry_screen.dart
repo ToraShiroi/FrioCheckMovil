@@ -1,16 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
 
-class ManualEntryScreen extends StatefulWidget {
+class ManualEntryScreen extends ConsumerStatefulWidget {
   final bool isEndingVisit;
+  final String role;
+  final String? nextRoute;
+  final bool isMachineExit;
+  final String? machineId;
 
-  const ManualEntryScreen({super.key, this.isEndingVisit = false});
+  const ManualEntryScreen({
+    super.key,
+    this.isEndingVisit = false,
+    this.role = 'vendedor',
+    this.nextRoute,
+    this.isMachineExit = false,
+    this.machineId,
+  });
 
   @override
-  State<ManualEntryScreen> createState() => _ManualEntryScreenState();
+  ConsumerState<ManualEntryScreen> createState() => _ManualEntryScreenState();
 }
 
-class _ManualEntryScreenState extends State<ManualEntryScreen> {
+class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   final TextEditingController _serialController = TextEditingController();
   final TextEditingController _nameController = TextEditingController();
   bool _isLoading = false;
@@ -39,15 +52,52 @@ class _ManualEntryScreenState extends State<ManualEntryScreen> {
     setState(() => _isLoading = false);
 
     if (mounted) {
+      // LÓGICA DE SALIDA DE MÁQUINA ESPECÍFICA
+      if (widget.isMachineExit && widget.machineId != null) {
+        ref.read(technicianVisitProvider.notifier).markAsReady(widget.machineId!);
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Máquina finalizada correctamente'),
+            backgroundColor: Colors.green,
+            behavior: SnackBarBehavior.floating));
+        context.pop(); // Vuelve a la pantalla de la máquina (AssetScreen)
+        context.pop(); // Vuelve a la Pre-inspección (TechnicianMachineDetailScreen)
+        context.pop(); // Vuelve a la lista/perfil del cliente
+        return;
+      }
+
       if (widget.isEndingVisit) {
         ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Visita finalizada correctamente'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating));
-        context.go('/home');
+
+        // Redirección dinámica al Dashboard según rol
+        if (widget.role == 'technician') {
+          context.go('/technician-dashboard');
+        } else if (widget.role == 'carrier') {
+          context.go('/carrier-dashboard');
+        } else {
+          context.go('/home');
+        }
       } else {
-        // ENVIAMOS "INGRESO_MANUAL" COMO ID DE NFC AL PERFIL
-        context.pushReplacement('/customer-visit', extra: 'INGRESO_MANUAL');
+        // LÓGICA DE ENTRADA A MÁQUINA O CLIENTE
+        
+        // Si es técnico entrando a una máquina, marcarla como en progreso
+        if (widget.role == 'technician' && widget.nextRoute != null && widget.nextRoute!.contains('/asset/')) {
+          final mId = widget.nextRoute!.split('/').last;
+          ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
+        }
+
+        if (widget.nextRoute != null) {
+          context.pushReplacement(widget.nextRoute!, extra: 'INGRESO_MANUAL');
+        } else {
+          if (widget.role == 'technician') {
+            context.pushReplacement('/technician-visit/INGRESO_MANUAL');
+          } else {
+            // ENVIAMOS "INGRESO_MANUAL" COMO ID DE NFC AL PERFIL DEL VENDEDOR
+            context.pushReplacement('/customer-visit', extra: 'INGRESO_MANUAL');
+          }
+        }
       }
     }
   }

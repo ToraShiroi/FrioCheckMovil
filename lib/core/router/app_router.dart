@@ -43,9 +43,17 @@ import '../../features/tecnico/dashboard/presentation/technician_visit_screen.da
 import '../../features/tecnico/dashboard/presentation/technician_daily_route_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_history_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_summary_screen.dart';
+import '../../features/tecnico/dashboard/presentation/technician_machine_detail_screen.dart';
+import '../../features/asset/presentation/asset_history_screen.dart';
+import '../../features/tecnico/dashboard/presentation/maintenance_report_screen.dart';
+import '../../features/tecnico/dashboard/presentation/repair_report_screen.dart';
 import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
 import '../../features/carrier/presentation/driver_profile_screen.dart';
 import '../../features/carrier/presentation/carrier_identity_screen.dart';
+import '../../features/carrier/presentation/carrier_route_list_screen.dart';
+import '../../features/carrier/presentation/carrier_client_profile_screen.dart';
+import '../../features/carrier/presentation/carrier_truck_screen.dart';
+import '../../features/carrier/presentation/carrier_route_screen.dart';
 
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
@@ -156,11 +164,18 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/manual-entry',
         builder: (context, state) {
-          // Recibe la instrucción de si estamos finalizando o no
+          // Recibe la instrucción de si estamos finalizando o no y el rol
           final extra = state.extra as Map<String, dynamic>? ?? {};
           final isEndingVisit = extra['isEndingVisit'] as bool? ?? false;
+          final role = extra['role'] as String? ?? 'vendedor';
 
-          return ManualEntryScreen(isEndingVisit: isEndingVisit);
+          return ManualEntryScreen(
+            isEndingVisit: isEndingVisit,
+            role: role,
+            nextRoute: extra['nextRoute'] as String?,
+            isMachineExit: extra['isMachineExit'] as bool? ?? false,
+            machineId: extra['machineId'] as String?,
+          );
         },
       ),
       GoRoute(
@@ -296,6 +311,41 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/technician-machine/:machineId',
+        builder: (context, state) {
+          final machineId = state.pathParameters['machineId'] ?? '';
+          return TechnicianMachineDetailScreen(machineId: machineId);
+        },
+      ),
+      GoRoute(
+        path: '/asset/:id',
+        builder: (context, state) {
+          final assetId = state.pathParameters['id'] ?? '';
+          return AssetScreen(assetId: assetId);
+        },
+      ),
+      GoRoute(
+        path: '/asset-history/:id',
+        builder: (context, state) {
+          final assetId = state.pathParameters['id'] ?? '';
+          return AssetHistoryScreen(assetId: assetId);
+        },
+      ),
+      GoRoute(
+        path: '/maintenance-report/:id',
+        builder: (context, state) {
+          final assetId = state.pathParameters['id'] ?? '';
+          return MaintenanceReportScreen(assetId: assetId);
+        },
+      ),
+      GoRoute(
+        path: '/repair-report/:id',
+        builder: (context, state) {
+          final assetId = state.pathParameters['id'] ?? '';
+          return RepairReportScreen(assetId: assetId);
+        },
+      ),
+      GoRoute(
         path: '/carrier-dashboard',
         builder: (context, state) => const DriverDashboardScreen(),
       ),
@@ -306,6 +356,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/carrier-identity',
         builder: (context, state) => const CarrierIdentityScreen(),
+      ),
+      GoRoute(
+        path: '/carrier-route-list',
+        builder: (context, state) => const CarrierRouteListScreen(),
+      ),
+      GoRoute(
+        path: '/carrier-truck',
+        builder: (context, state) => const CarrierTruckScreen(),
+      ),
+      GoRoute(
+        path: '/carrier-route-map',
+        builder: (context, state) => const CarrierRouteScreen(),
+      ),
+      GoRoute(
+        path: '/carrier-client-profile/:id',
+        builder: (context, state) {
+          final clientId = state.pathParameters['id'] ?? '';
+          return CarrierClientProfileScreen(clientId: clientId);
+        },
       ),
     ],
   );

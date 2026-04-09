@@ -1,22 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'technician_visit_provider.dart';
 
-class TechnicianVisitScreen extends StatefulWidget {
+class TechnicianVisitScreen extends ConsumerStatefulWidget {
   final String clientId;
   const TechnicianVisitScreen({super.key, required this.clientId});
 
   @override
-  State<TechnicianVisitScreen> createState() => _TechnicianVisitScreenState();
+  ConsumerState<TechnicianVisitScreen> createState() => _TechnicianVisitScreenState();
 }
 
-class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
+class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
   bool _isVisitActive = true;
-
-  // Lista de máquinas en este local
-  final List<Map<String, dynamic>> _machines = [
-    {'id': 'MQ-001', 'name': 'Congeladora Master', 'status': 'Pendiente', 'sn': '88219'},
-    {'id': 'MQ-002', 'name': 'Vitrina Bebidas', 'status': 'Revisada', 'sn': '99102'},
-  ];
 
   // Bloqueo de salida (Igual que el vendedor)
   void _showExitWarning() {
@@ -38,6 +34,10 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+
+    // Consumiendo el estado de las máquinas desde el provider
+    final machines = ref.watch(technicianVisitProvider);
+    final allDone = ref.watch(technicianVisitProvider.notifier).areAllMachinesReady;
 
     return PopScope(
       canPop: !_isVisitActive,
@@ -74,13 +74,12 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: ElevatedButton.icon(
-                      onPressed: () {
-                        // Aquí el técnico firma y luego hace el Check-out
-                        _handleFinalize();
-                      },
+                      onPressed: allDone ? () => _handleFinalize() : null,
                       icon: const Icon(Icons.check_circle_outline, size: 18),
                       label: const Text('Finalizar'),
-                      style: ElevatedButton.styleFrom(backgroundColor: cyanColor),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: allDone ? cyanColor : Colors.grey.shade400,
+                      ),
                     ),
                   ),
                 ],
@@ -93,7 +92,7 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
                 child: Text('MÁQUINAS EN LOCAL', style: TextStyle(color: cyanColor, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
               ),
               const SizedBox(height: 16),
-              ..._machines.map((m) => _buildMachineCard(m, cardColor, isDark, cyanColor)),
+              ...machines.map((m) => _buildMachineCard(m, cardColor, isDark, cyanColor)),
             ],
           ),
         ),
@@ -108,13 +107,15 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
         CircleAvatar(radius: 40, backgroundColor: cyanColor.withOpacity(0.1), child: Icon(Icons.storefront, color: cyanColor, size: 40)),
         const SizedBox(height: 12),
         const Text('Mini Market Los Pinos', style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-        Text('ID Cliente: #88291', style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold, fontSize: 12)),
+        Text('RUT Cliente: 76.543.210-K', style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold, fontSize: 12)),
       ],
     );
   }
 
-  Widget _buildMachineCard(Map<String, dynamic> m, Color cardColor, bool isDark, Color cyanColor) {
-    bool isDone = m['status'] == 'Revisada';
+  Widget _buildMachineCard(MachineState m, Color cardColor, bool isDark, Color cyanColor) {
+    bool isDone = m.status == MachineStatus.listo;
+    bool isPending = m.status == MachineStatus.pendiente;
+    
     return Container(
       margin: const EdgeInsets.only(bottom: 12),
       padding: const EdgeInsets.all(16),
@@ -125,22 +126,27 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.kitchen, color: isDone ? Colors.green : Colors.grey),
+          Icon(Icons.kitchen, color: isDone ? Colors.green : (isPending ? Colors.grey : Colors.orange)),
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(m['name'], style: const TextStyle(fontWeight: FontWeight.bold)),
-                Text('S/N: ${m['sn']}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
+                Text(m.name, style: const TextStyle(fontWeight: FontWeight.bold)),
+                Text('S/N: ${m.sn}', style: const TextStyle(fontSize: 12, color: Colors.grey)),
               ],
             ),
           ),
           ElevatedButton(
             onPressed: () {
-              // TODO: Escanear la máquina individual y abrir ventana de reparación
+              // Navegar al detalle pre-inspección de la máquina 
+              // (En este flujo, al ingresar ya pedirá el NFC)
+              context.push('/technician-machine/${m.id}');
             },
-            style: ElevatedButton.styleFrom(backgroundColor: isDone ? Colors.green : cyanColor, padding: const EdgeInsets.symmetric(horizontal: 8)),
-            child: Text(isDone ? 'REVISADA' : 'ESCANEAR'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: isDone ? Colors.green : cyanColor, 
+              padding: const EdgeInsets.symmetric(horizontal: 8)
+            ),
+            child: Text(isDone ? 'LISTO' : (isPending ? 'PENDIENTE' : 'EN PROGRESO')),
           )
         ],
       ),
@@ -159,12 +165,11 @@ class _TechnicianVisitScreenState extends State<TechnicianVisitScreen> {
       setState(() => _isVisitActive = false);
 
       // 3. Hacer Check-out obligatorio
-      // IMPORTANTE: Aquí le recordamos a la pantalla NFC que somos TÉCNICOS
       context.push('/nfc-scan', extra: {
-        'isEndingVisit': true,           // Indica que es salida (Check-out)
-        'expectedNfcId': widget.clientId, // El ID del local que debe coincidir
-        'role': 'technician',            // <--- VITAL para que te mande a tu dashboard
+        'isEndingVisit': true,
+        'expectedNfcId': widget.clientId,
+        'role': 'technician',
       });
     }
   }
-}
+}

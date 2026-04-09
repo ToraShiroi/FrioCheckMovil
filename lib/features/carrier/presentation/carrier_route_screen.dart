@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../shared/presentation/app_drawer.dart';
 
 class CarrierRouteScreen extends StatefulWidget {
   final String? filterName;
@@ -18,7 +19,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
   Map<String, dynamic>? _selectedDelivery;
 
   static const CameraPosition _initialPosition = CameraPosition(
-    target: LatLng(-33.4372, -70.6506), // Santiago Centro (default)
+    target: LatLng(-33.4372, -70.6506), // Santiago
     zoom: 12.0,
   );
 
@@ -46,7 +47,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
       'id': 'ENV-2234',
       'client': 'Supermercado Rey',
       'address': 'Providencia 1200, Providencia',
-      'task': 'Entrega: Vitrina Refrigerada V-10',
+      'task': 'Entrega: Vitrina V-10',
       'type': 'ENTREGA',
       'status': 'entregado',
       'location': const LatLng(-33.4250, -70.6150),
@@ -97,7 +98,6 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
     }
   }
 
-  // NAVEGADOR GPS EXTERNO
   Future<void> _openNavigationApp(double lat, double lng) async {
     final Uri googleMapsUrl = Uri.parse("google.navigation:q=$lat,$lng&mode=d");
     final Uri appleMapsUrl = Uri.parse("https://maps.apple.com/?q=$lat,$lng");
@@ -139,9 +139,9 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
       if (isDelivered) {
         colorHue = BitmapDescriptor.hueGreen;
       } else if (isRemoval) {
-        colorHue = BitmapDescriptor.hueYellow; // Retiros pendientes en amarillo
+        colorHue = BitmapDescriptor.hueYellow;
       } else {
-        colorHue = BitmapDescriptor.hueAzure; // Entregas pendientes en azul
+        colorHue = BitmapDescriptor.hueAzure;
       }
       
       return Marker(
@@ -164,76 +164,94 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Stack(
-      children: [
-        // 1. EL MAPA
-        GoogleMap(
-          onMapCreated: _onMapCreated,
-          initialCameraPosition: _initialPosition,
-          markers: _createMarkers(),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          zoomControlsEnabled: false,
-          mapToolbarEnabled: false,
-        ),
-
-        // 2. BUSCADOR Y ENCABEZADO
-        Positioned(
-          top: 20,
-          left: 16,
-          right: 16,
-          child: Column(
-            children: [
-              _buildHeader(isDark),
-              const SizedBox(height: 12),
-              _buildSearchBar(isDark),
-            ],
+    return Scaffold(
+      backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
+      drawer: AppDrawer(currentRoute: '/carrier-route-map'),
+      body: Stack(
+        children: [
+          // 1. EL MAPA
+          GoogleMap(
+            onMapCreated: _onMapCreated,
+            initialCameraPosition: _initialPosition,
+            markers: _createMarkers(),
+            myLocationEnabled: true,
+            myLocationButtonEnabled: false,
+            zoomControlsEnabled: false,
+            mapToolbarEnabled: false,
+            compassEnabled: false,
+            onTap: (_) => setState(() => _selectedDelivery = null),
           ),
-        ),
 
-        // 3. INDICADOR RESUMEN DE RUTA
-        Positioned(
-          bottom: _selectedDelivery != null ? 300 : 30,
-          left: 0,
-          right: 0,
-          child: Center(
-            child: AnimatedSlide(
-              offset: _selectedDelivery != null ? const Offset(0, 0.5) : Offset.zero,
-              duration: const Duration(milliseconds: 300),
-              child: _buildRouteIndicator(isDark),
+          // 2. ENCABEZADO SUPERIOR
+          Positioned(
+            top: 50, left: 20, right: 20,
+            child: _buildHeader(isDark),
+          ),
+
+          // 3. BUSCADOR
+          Positioned(
+            top: 115, left: 20, right: 20,
+            child: _buildSearchBar(isDark),
+          ),
+
+          // 4. INDICADOR DE PROGRESO
+          Positioned(
+            top: 180, left: 20,
+            child: _buildRouteIndicator(isDark),
+          ),
+
+          // 5. BOTÓN FLOTANTE MI UBICACIÓN
+          Positioned(
+            bottom: _selectedDelivery != null ? 350 : 30,
+            right: 16,
+            child: FloatingActionButton(
+              mini: true,
+              backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+              child: Icon(Icons.my_location, color: const Color(0xFF00B4D8)),
+              onPressed: () {
+                mapController.animateCamera(CameraUpdate.newLatLngZoom(_initialPosition.target, 12.0));
+              },
             ),
           ),
-        ),
 
-        // 4. TARJETA FLOTANTE DETALLE DE ENTREGA
-        if (_selectedDelivery != null)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 24,
-            child: _buildDeliveryCard(isDark),
-          ),
-      ],
+          // 6. TARJETA DETALLE DE ENTREGA
+          if (_selectedDelivery != null)
+            Positioned(
+              left: 16,
+              right: 16,
+              bottom: 24,
+              child: _buildDeliveryCard(isDark),
+            ),
+        ],
+      ),
     );
   }
 
   Widget _buildHeader(bool isDark) {
     return Container(
       height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+      padding: const EdgeInsets.symmetric(horizontal: 4),
       decoration: BoxDecoration(
         color: isDark ? const Color(0xFF131B2A) : Colors.white,
         borderRadius: BorderRadius.circular(16),
         boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
       ),
       child: Row(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-           Text('Mapa de Ruta',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, 
-              color: isDark ? Colors.white : Colors.black)),
+          Builder(
+            builder: (context) => IconButton(
+              icon: const Icon(Icons.menu_rounded, color: Color(0xFF00B4D8)),
+              onPressed: () => Scaffold.of(context).openDrawer(),
+            ),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: Text('Logística de Hoy',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, 
+                color: isDark ? Colors.white : Colors.black)),
+          ),
           IconButton(
-            icon: Icon(Icons.refresh, color: isDark ? Colors.white : Colors.black),
+            icon: Icon(Icons.refresh, color: isDark ? Colors.white70 : Colors.black54),
             onPressed: () {
               _searchController.clear();
               _filtrarEntregas('');
@@ -260,17 +278,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
         decoration: InputDecoration(
           hintText: 'Buscar entrega o dirección...',
           hintStyle: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[400], fontSize: 14),
-          prefixIcon: Icon(Icons.search, color: isDark ? Colors.grey[400] : Colors.grey[600]),
-          suffixIcon: _searchController.text.isNotEmpty 
-            ? IconButton(
-                icon: Icon(Icons.clear, color: isDark ? Colors.grey[400] : Colors.grey[600], size: 20),
-                onPressed: () {
-                  _searchController.clear();
-                  _filtrarEntregas('');
-                  FocusScope.of(context).unfocus();
-                },
-              )
-            : null,
+          prefixIcon: Icon(Icons.search, color: const Color(0xFF00B4D8)),
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
         ),
@@ -292,9 +300,9 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.route, color: Color(0xFF00B4D8), size: 16),
+          const Icon(Icons.local_shipping_outlined, color: Color(0xFF00B4D8), size: 16),
           const SizedBox(width: 8),
-          Text('Entregas y Retiros: $visitados/$total paradas',
+          Text('Progreso: $visitados/$total paradas',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, 
             color: isDark ? Colors.white : Colors.black87),
           ),
@@ -304,7 +312,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
   }
 
   Widget _buildDeliveryCard(bool isDark) {
-    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final cyanColor = const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
@@ -313,7 +321,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
     final deliveryColor = isRemoval ? Colors.orange : cyanColor;
 
     return Container(
-      padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(28),
@@ -323,11 +331,6 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Center(
-            child: Container(width: 40, height: 4, decoration: BoxDecoration(
-              color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
-          ),
-          const SizedBox(height: 12),
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
@@ -337,26 +340,14 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
                   color: deliveryColor.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(isRemoval ? Icons.call_received : Icons.call_made, color: deliveryColor, size: 12),
-                    const SizedBox(width: 4),
-                    Text(
-                      _selectedDelivery!['type'], 
-                      style: TextStyle(
-                        color: deliveryColor, 
-                        fontSize: 10, 
-                        fontWeight: FontWeight.bold, 
-                        letterSpacing: 0.5
-                      )
-                    ),
-                  ],
+                child: Text(
+                  _selectedDelivery!['type'], 
+                  style: TextStyle(color: deliveryColor, fontSize: 10, fontWeight: FontWeight.bold)
                 ),
               ),
-              InkWell(
-                onTap: () => setState(() => _selectedDelivery = null),
-                child: Icon(Icons.close, color: secondaryText, size: 20),
+              IconButton(
+                icon: const Icon(Icons.close, size: 20),
+                onPressed: () => setState(() => _selectedDelivery = null),
               ),
             ],
           ),
@@ -365,78 +356,46 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
             style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
           const SizedBox(height: 4),
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.location_on_outlined, color: secondaryText, size: 16),
+              Icon(Icons.location_on_outlined, color: secondaryText, size: 14),
               const SizedBox(width: 4),
-              Expanded(
-                child: Text(_selectedDelivery!['address'],
-                  style: TextStyle(color: secondaryText, fontSize: 13, height: 1.3)),
-              ),
+              Expanded(child: Text(_selectedDelivery!['address'], style: TextStyle(color: secondaryText, fontSize: 13))),
             ],
           ),
-          const SizedBox(height: 12),
+          const SizedBox(height: 20),
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.03) : Colors.grey.shade50,
+              color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
               borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
             ),
             child: Row(
               children: [
                 Icon(Icons.inventory_2_outlined, color: deliveryColor, size: 20),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('Detalle', style: TextStyle(color: secondaryText, fontSize: 10)),
-                      Text(_selectedDelivery!['task'], style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600)),
-                    ],
-                  ),
+                  child: Text(_selectedDelivery!['task'], 
+                    style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600))
                 ),
               ],
             ),
           ),
-          const SizedBox(height: 20),
-          Row(
-            children: [
-              Container(
-                decoration: BoxDecoration(
-                  color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: IconButton(
-                  icon: Icon(Icons.navigation_rounded, color: cyanColor),
-                  onPressed: () {
-                    final latLng = _selectedDelivery!['location'] as LatLng;
-                    _openNavigationApp(latLng.latitude, latLng.longitude);
-                  },
-                ),
+          const SizedBox(height: 24),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                final latLng = _selectedDelivery!['location'] as LatLng;
+                _openNavigationApp(latLng.latitude, latLng.longitude);
+              },
+              icon: const Icon(Icons.navigation_rounded, color: Colors.white),
+              label: const Text('Comenzar Ruta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: cyanColor,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: FilledButton(
-                  onPressed: () {
-                    context.push('/nfc-scan', extra: {'role': 'DRIVER', 'isEndingVisit': false});
-                  },
-                  style: FilledButton.styleFrom(
-                    backgroundColor: cyanColor,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                  ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: const [
-                      Icon(Icons.nfc, size: 18),
-                      SizedBox(width: 8),
-                      Text('Escaneo NFC', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 14)),
-                    ],
-                  ),
-                ),
-              ),
-            ],
+            ),
           ),
         ],
       ),

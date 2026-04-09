@@ -5,11 +5,28 @@ class AssetRepository {
   /// Simula la consulta al backend tras validar NFC+GPS [cite: 393, 447]
   Future<Asset> getAssetDetails(String id) async {
     await Future.delayed(const Duration(milliseconds: 800)); // Simular red
-    return Asset(
+
+    // Datos mock que coinciden con las máquinas del TechnicianVisitScreen
+    final mockData = {
+      'MQ-001': Asset(
+        id: 'MQ-001',
+        location: 'Mini Market Los Pinos',
+        status: 'Operativo',
+        model: 'Congeladora Master',
+      ),
+      'MQ-002': Asset(
+        id: 'MQ-002',
+        location: 'Mini Market Los Pinos',
+        status: 'Operativo',
+        model: 'Vitrina Bebidas',
+      ),
+    };
+
+    return mockData[id] ?? Asset(
       id: id,
-      location: "Cliente: Almacén Central",
-      status: "Operativo",
-      model: "NTAG-215 Certified Device",
+      location: 'Cliente sin asignar',
+      status: 'Operativo',
+      model: 'Equipo $id',
     );
   }
 }
@@ -23,4 +40,5 @@ final assetDataProvider = FutureProvider.family<Asset, String>((ref, id) {
 
 /// Proveedor temporal de ROL para probar la interfaz dinámica 
 /// (En el futuro, este valor vendrá del Login con NestJS/JWT)
-final currentUserRoleProvider = Provider<UserRole>((ref) => UserRole.vendedor);
+/// CAMBIADO A TÉCNICO para el MVP de presentación
+final currentUserRoleProvider = Provider<UserRole>((ref) => UserRole.tecnico);
