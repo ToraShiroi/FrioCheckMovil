@@ -3,6 +3,7 @@ import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../shared/presentation/app_drawer.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class CarrierRouteScreen extends StatefulWidget {
   final String? filterName;
@@ -246,18 +247,17 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
           ),
           const SizedBox(width: 4),
           Expanded(
-            child: Text('Logística de Hoy',
-                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16, 
-                color: isDark ? Colors.white : Colors.black)),
+            child: Text(
+              'Ruta Técnica',
+              style: TextStyle(
+                fontWeight: FontWeight.bold,
+                fontSize: 18,
+                color: isDark ? Colors.white : Colors.black,
+              ),
+            ),
           ),
-          IconButton(
-            icon: Icon(Icons.refresh, color: isDark ? Colors.white70 : Colors.black54),
-            onPressed: () {
-              _searchController.clear();
-              _filtrarEntregas('');
-              setState(() => _selectedDelivery = null);
-            },
-          ),
+          AppUserAvatar(),
+          const SizedBox(width: 8),
         ],
       ),
     );
@@ -318,7 +318,7 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
     
     final isRemoval = _selectedDelivery!['type'] == 'RETIRO';
-    final deliveryColor = isRemoval ? Colors.orange : cyanColor;
+    final deliveryColor = isRemoval ? const Color(0xFF00E5FF) : cyanColor;
 
     return Container(
       padding: const EdgeInsets.all(24),

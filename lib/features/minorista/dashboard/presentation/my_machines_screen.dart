@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 
 class MyMachinesScreen extends StatelessWidget {
   const MyMachinesScreen({super.key});
@@ -16,7 +17,7 @@ class MyMachinesScreen extends StatelessWidget {
 
     // Colores de estado
     final greenColor = const Color(0xFF10B981); // Operativa
-    final orangeColor = const Color(0xFF10B981); // Mantenimiento (verde)
+    final warningColor = const Color(0xFFFACC15); // Mantenimiento (Amarillo)
     final primaryCyan = isDark
         ? const Color(0xFF00E5FF)
         : const Color(0xFF00B4D8); // Acción tecnológica
@@ -48,12 +49,16 @@ class MyMachinesScreen extends StatelessWidget {
         elevation: 0,
         leading: IconButton(
           icon: Icon(Icons.arrow_back,
-              color: isDark ? primaryCyan : const Color(0xFF00B4D8)),
+              color: primaryCyan),
           onPressed: () => context.pop(),
         ),
         title: Text('Mis Máquinas FrioCheck',
             style: TextStyle(
                 color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+        actions: [
+          const AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -128,7 +133,7 @@ class MyMachinesScreen extends StatelessWidget {
 
             ...myMachines.map((machine) {
               final isOperative = machine['status'] == 'OPERATIVA';
-              final statusColor = isOperative ? greenColor : orangeColor;
+              final statusColor = isOperative ? greenColor : warningColor;
 
               return Container(
                 margin: const EdgeInsets.only(bottom: 16),

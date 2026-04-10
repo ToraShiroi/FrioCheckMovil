@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class RequestSupportScreen extends StatefulWidget {
   const RequestSupportScreen({super.key});
@@ -77,7 +78,7 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
       ),
-      builder: (SafeAreaContext) => SafeArea(
+      builder: (ctx) => SafeArea(
         child: Wrap(
           children: [
             Padding(
@@ -91,7 +92,7 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
               leading: const Icon(Icons.photo_camera_outlined, color: Color(0xFF00E5FF)),
               title: Text('Tomar foto con la cámara', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
               onTap: () {
-                Navigator.of(SafeAreaContext).pop();
+                Navigator.of(ctx).pop();
                 _pickImage(ImageSource.camera);
               },
             ),
@@ -99,7 +100,7 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
               leading: const Icon(Icons.photo_library_outlined, color: Color(0xFF00E5FF)),
               title: Text('Elegir de la galería', style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
               onTap: () {
-                Navigator.of(SafeAreaContext).pop();
+                Navigator.of(ctx).pop();
                 _pickImage(ImageSource.gallery);
               },
             ),
@@ -121,6 +122,10 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
     }
 
     // SIMULACIÓN DE ENVÍO A LA API
+    final cyanColor = Theme.of(context).brightness == Brightness.dark 
+        ? const Color(0xFF00E5FF) 
+        : const Color(0xFF00B4D8);
+
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: const Row(
@@ -158,7 +163,8 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
     
-    // Para soporte técnico usaremos el Cyan de la marca como color principal de acción
+    final greenColor = const Color(0xFF10B981); // Operativa
+    final warningColor = const Color(0xFFFACC15); // Mantenimiento (Amarillo)
     final cyanActionColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
@@ -171,6 +177,10 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
           onPressed: () => context.pop(),
         ),
         title: Text('Soporte Técnico', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+        actions: [
+          AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -239,7 +249,7 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
                       shrinkWrap: true,
                       physics: const NeverScrollableScrollPhysics(),
                       gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3, // 3 columnas para problemas técnicos
+                        crossAxisCount: 3, 
                         crossAxisSpacing: 10,
                         mainAxisSpacing: 10,
                         childAspectRatio: 0.9,
@@ -289,7 +299,7 @@ class _RequestSupportScreenState extends State<RequestSupportScreen> {
                     ),
                     const SizedBox(height: 32),
 
-                    // --- 3. EVIDENCIA FOTOGRÁFICA (Siempre útil para técnicos) ---
+                    // --- 3. EVIDENCIA FOTOGRÁFICA ---
                     Text('ADJUNTAR FOTO (RECOMENDADO)', style: TextStyle(color: secondaryText, fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.5)),
                     const SizedBox(height: 12),
                     

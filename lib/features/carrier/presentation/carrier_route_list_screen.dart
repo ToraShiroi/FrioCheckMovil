@@ -211,7 +211,7 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
   }
 
   Widget _buildHorizontalCard(BuildContext context, Map<String, dynamic> stop, Color primaryColor, Color cardColor, Color primaryText, Color secondaryText, bool isDark) {
-    final statusColor = stop['status'] == 'in_progress' ? Colors.orange : primaryColor;
+    final statusColor = stop['status'] == 'in_progress' ? (isDark ? Colors.amber.shade400 : Colors.amber.shade700) : primaryColor;
     return Container(
       width: 280,
       margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -261,7 +261,8 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
   Widget _buildTimelineItem(BuildContext context, Map<String, dynamic> stop, bool isFirst, bool isLast, Color primaryColor, Color primaryText, Color secondaryText, bool isDark) {
     final bool isCompleted = stop['status'] == 'completed';
     final bool isInProgress = stop['status'] == 'in_progress';
-    final Color dotColor = isCompleted ? Colors.green : (isInProgress ? Colors.orange : primaryColor.withOpacity(0.3));
+    final Color amberColor = isDark ? Colors.amber.shade400 : Colors.amber.shade700;
+    final Color dotColor = isCompleted ? Colors.green : (isInProgress ? amberColor : primaryColor.withOpacity(0.3));
     return IntrinsicHeight(
       child: Row(
         children: [

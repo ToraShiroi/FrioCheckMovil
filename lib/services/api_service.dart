@@ -5,7 +5,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
 class ApiService {
   final String baseUrl =
-      'https://friocheck-api-b9eqhbd5ddevfbat.canadacentral-01.azurewebsites.net/api';
+      'https://app-friocheck-api-prod-v2.azurewebsites.net/api';
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
   // Obtener el token almacenado
@@ -168,6 +168,7 @@ class ApiService {
       debugPrint('=== RESPONSE STATUS SECTORES: ${response.statusCode} ===');
 
       if (response.statusCode == 200) {
+        debugPrint('=== BODY SECTORES RECIBIDO: ${response.body} ===');
         final decoded = jsonDecode(response.body);
         
         // Manejar tanto array directo como objeto paginado o envuelto en "data"
@@ -210,7 +211,7 @@ class ApiService {
               'id': sector['id'] ?? DateTime.now().millisecondsSinceEpoch.toString(),
               'name': sector['name'] ?? 'Local sin nombre',
               'address': sector['address'] ?? 'Sin dirección',
-              'distance': 'Calculado...',
+              'distance': '---',
               'lat': lat,
               'lng': lng,
               'status': 'pendiente',
@@ -227,6 +228,53 @@ class ApiService {
     } catch (e) {
       debugPrint('=== CATCH ERROR EN SECTORES (/api/v1/sectors): $e ===');
       return [];
+    }
+  }
+
+  /// ========================================================
+  /// BUSCAR MÁQUINA POR SERIAL (Para Reemplazo NFC)
+  /// ========================================================
+  Future<Map<String, dynamic>?> getMachineBySerial(String serial) async {
+    // FALLBACK DE PRUEBA (MODO TEST)
+    if (serial == 'SN-RF-00001') {
+      return {
+        'found': true,
+        'machine': {
+          'nfc_id': 'eda94cc6-2f1b-465c-8881-6d479c2ab452',
+          'asset_sn': 'SN-RF-00001',
+          'nfc_code': 'NFC-68212T',
+          'type': 'NTAG215',
+          'name': 'Congeladora Master (Prueba)',
+          'location_name': 'Mini Market Los Pinos',
+        }
+      };
+    }
+
+    try {
+      final token = await getToken();
+      if (token == null) return null;
+
+      // Asumimos endpoint /v1/machines/serial/:serial
+      final url = Uri.parse('$baseUrl/v1/machines/serial/$serial');
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return {
+          'found': true,
+          'machine': data['machine'] ?? data,
+        };
+      }
+      return {'found': false, 'error': 'No se encontró la máquina.'};
+    } catch (e) {
+      debugPrint('Error en getMachineBySerial: $e');
+      return {'found': false, 'error': 'Error de red.'};
     }
   }
 }

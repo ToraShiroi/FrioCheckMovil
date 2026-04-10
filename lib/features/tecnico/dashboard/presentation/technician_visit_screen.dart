@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 import 'technician_visit_provider.dart';
 
 class TechnicianVisitScreen extends ConsumerStatefulWidget {
@@ -48,9 +49,17 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
       child: Scaffold(
         backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
         appBar: AppBar(
-          title: const Text('Perfil del Cliente (Técnico)', style: TextStyle(fontSize: 16)),
           automaticallyImplyLeading: false,
+          leading: IconButton(
+            icon: const Icon(Icons.arrow_back),
+            onPressed: () => context.pop(),
+          ),
+          title: const Text('Perfil del Cliente (Técnico)'),
           centerTitle: true,
+          actions: [
+            const AppUserAvatar(),
+            const SizedBox(width: 16),
+          ],
         ),
         body: SingleChildScrollView(
           padding: const EdgeInsets.all(24),
@@ -126,7 +135,7 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
       ),
       child: Row(
         children: [
-          Icon(Icons.kitchen, color: isDone ? Colors.green : (isPending ? Colors.grey : Colors.orange)),
+          Icon(Icons.kitchen, color: isDone ? Colors.green : (isPending ? Colors.grey : cyanColor)),
           const SizedBox(width: 16),
           Expanded(
             child: Column(crossAxisAlignment: CrossAxisAlignment.start,

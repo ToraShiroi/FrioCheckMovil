@@ -11,11 +11,12 @@ import '../../features/auth/presentation/recovery_request_screen.dart';
 import '../../features/auth/presentation/recovery_success_screen.dart';
 import '../../features/auth/presentation/support_center_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
-import '../../features/dashboard/presentation/seller_dashboard_screen.dart';
-import '../../features/dashboard/presentation/credential_screen.dart';
-import '../../features/dashboard/presentation/profile_screen.dart';
-import '../../features/dashboard/presentation/change_password_screen.dart';
-import '../../features/dashboard/presentation/customer_visit_screen.dart';
+import '../../features/vendedor/dashboard/presentation/seller_dashboard_screen.dart';
+import '../../features/shared/presentation/shared_credential_screen.dart';
+import '../../features/shared/presentation/profile_screen.dart';
+import '../../features/nfc_scan/presentation/nfc_writer_screen.dart'; // Añadido
+import '../../features/shared/presentation/change_password_screen.dart';
+import '../../features/vendedor/visit/presentation/customer_visit_screen.dart';
 import '../../features/nfc_scan/presentation/manual_entry_screen.dart';
 import '../../features/maps/presentation/customer_map_screen.dart';
 import '../../features/mermas/presentation/mermas_management_screen.dart';
@@ -37,7 +38,6 @@ import '../../features/shared/presentation/report_scan_issue_screen.dart';
 import '../../features/shared/presentation/report_incident_screen.dart';
 import '../../features/shared/presentation/digital_signature_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_dashboard_screen.dart';
-import '../../features/tecnico/dashboard/presentation/technician_profile_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_map_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_visit_screen.dart';
 import '../../features/tecnico/dashboard/presentation/technician_daily_route_screen.dart';
@@ -48,8 +48,8 @@ import '../../features/asset/presentation/asset_history_screen.dart';
 import '../../features/tecnico/dashboard/presentation/maintenance_report_screen.dart';
 import '../../features/tecnico/dashboard/presentation/repair_report_screen.dart';
 import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
-import '../../features/carrier/presentation/driver_profile_screen.dart';
-import '../../features/carrier/presentation/carrier_identity_screen.dart';
+// import '../../features/carrier/presentation/driver_profile_screen.dart'; // Removido por ProfileScreen compartido
+// import '../../features/carrier/presentation/carrier_identity_screen.dart'; // Removido por SharedCredentialScreen
 import '../../features/carrier/presentation/carrier_route_list_screen.dart';
 import '../../features/carrier/presentation/carrier_client_profile_screen.dart';
 import '../../features/carrier/presentation/carrier_truck_screen.dart';
@@ -101,7 +101,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/seller-credential',
-        builder: (context, state) => const CredentialScreen(),
+        builder: (context, state) => const SharedCredentialScreen(),
+      ),
+      GoRoute(
+        path: '/technician-credential',
+        builder: (context, state) => const SharedCredentialScreen(),
       ),
       GoRoute(
         path: '/recovery-request',
@@ -129,12 +133,20 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
       GoRoute(
+        path: '/nfc-writer',
+        builder: (context, state) => const NfcWriterScreen(),
+      ),
+      GoRoute(
         path: '/profile',
         builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: '/change-password',
         builder: (context, state) => const ChangePasswordScreen(),
+      ),
+      GoRoute(
+        path: '/credential',
+        builder: (context, state) => const SharedCredentialScreen(),
       ),
 
       // --- RUTAS MODIFICADAS PARA PASAR VARIABLES ENTRE ELLAS ---
@@ -279,7 +291,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-profile',
-        builder: (context, state) => const TechnicianProfileScreen(),
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: '/technician-map',
@@ -351,11 +363,11 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/driver-profile',
-        builder: (context, state) => const DriverProfileScreen(),
+        builder: (context, state) => const ProfileScreen(),
       ),
       GoRoute(
         path: '/carrier-identity',
-        builder: (context, state) => const CarrierIdentityScreen(),
+        builder: (context, state) => const SharedCredentialScreen(),
       ),
       GoRoute(
         path: '/carrier-route-list',

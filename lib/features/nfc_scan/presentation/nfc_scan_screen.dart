@@ -302,7 +302,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         setState(() => _isScanning = false);
 
         if (nfcUuid == null || nfcUuid.isEmpty) {
-          _showSnackBar('No se encontró UUID en la tarjeta.', Colors.orange);
+          _showSnackBar('No se encontró UUID en la tarjeta.', Theme.of(context).colorScheme.error);
           _retryScan();
           return;
         }
@@ -321,6 +321,44 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         _startRealNfcScan();
       }
     });
+  }
+
+  void _showTestModeDialog() {
+    final TextEditingController testController = TextEditingController();
+    showDialog(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('MODO PRUEBA (Backend Real)'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Ingresa un ID que exista en tu nueva Base de Datos para simular el escaneo:'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: testController,
+              decoration: const InputDecoration(
+                hintText: 'Ej: eda94cc6-2f1b-465c-8881-6d479c2ab452',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(context), child: const Text('CANCELAR')),
+          ElevatedButton(
+            onPressed: () {
+              final id = testController.text.trim();
+              if (id.isNotEmpty) {
+                Navigator.pop(context);
+                setState(() => _isScanning = false);
+                _validateNfcWithBackend(id);
+              }
+            },
+            child: const Text('VALIDAR'),
+          ),
+        ],
+      ),
+    );
   }
 
   void _showSnackBar(String message, Color color) {
@@ -352,13 +390,16 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         leading: IconButton(
             icon: Icon(Icons.arrow_back, color: textColor),
             onPressed: () => context.pop()),
-        title: Text(
+        title: GestureDetector(
+          onLongPress: _showTestModeDialog,
+          child: Text(
             widget.isEndingVisit ? 'FINALIZAR VISITA' : 'CONFIRMAR CLIENTE',
             style: TextStyle(
                 color: textColor,
                 fontSize: 14,
                 fontWeight: FontWeight.bold,
                 letterSpacing: 1.0)),
+        ),
         centerTitle: true,
       ),
       body: Column(

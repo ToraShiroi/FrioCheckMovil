@@ -57,7 +57,7 @@ class TechnicianMachineDetailScreen extends StatelessWidget {
                             child: Icon(Icons.kitchen_rounded, color: primaryCyan, size: 64),
                           ),
                           const SizedBox(height: 20),
-                          Text('Máquina no verificada', style: TextStyle(color: Colors.orange, fontWeight: FontWeight.bold, fontSize: 12, letterSpacing: 1.5)),
+                          Text('MÁQUINA NO VERIFICADA', style: TextStyle(color: isDark ? Colors.amber.shade300 : Colors.amber.shade700, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.5)),
                           const SizedBox(height: 8),
                           Text(machineId == 'MQ-001' ? 'Congeladora Master' : 'Vitrina Bebidas',
                             style: TextStyle(color: primaryText, fontSize: 24, fontWeight: FontWeight.bold),
@@ -95,18 +95,18 @@ class TechnicianMachineDetailScreen extends StatelessWidget {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: Colors.orange.withOpacity(0.1),
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: Colors.orange.withOpacity(0.3)),
+                        color: isDark ? Colors.amber.withOpacity(0.1) : Colors.amber.withOpacity(0.05),
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(color: isDark ? Colors.amber.withOpacity(0.2) : Colors.amber.withOpacity(0.3)),
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.info_outline, color: Colors.orange),
+                          Icon(Icons.info_outline, color: isDark ? Colors.amber.shade300 : Colors.amber.shade700),
                           const SizedBox(width: 12),
                           Expanded(
                             child: Text(
                               'El acceso a la hoja de vida técnica y herramientas de reparación están bloqueadas hasta validar que se encuentra en la ubicación.',
-                              style: TextStyle(color: isDark ? Colors.orange.shade300 : Colors.orange.shade800, fontSize: 12, height: 1.4),
+                              style: TextStyle(color: isDark ? Colors.amber.shade200 : Colors.amber.shade900, fontSize: 12, height: 1.4, fontWeight: FontWeight.w500),
                             ),
                           ),
                         ],
@@ -140,8 +140,9 @@ class TechnicianMachineDetailScreen extends StatelessWidget {
                   label: const Text('ESCANEAR ACCESO', style: TextStyle(color: Colors.white, fontSize: 15, fontWeight: FontWeight.bold, letterSpacing: 1.0)),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: primaryCyan,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                    elevation: 4,
+                    shadowColor: primaryCyan.withOpacity(0.4),
                   ),
                 ),
               ),

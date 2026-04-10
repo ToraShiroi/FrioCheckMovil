@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 
 class RepairReportScreen extends StatefulWidget {
   final String assetId;
@@ -35,13 +37,24 @@ class _RepairReportScreenState extends State<RepairReportScreen> {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        title: const Text('Reporte de Reparación', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+        title: Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: isDark ? Colors.amber.shade400 : Colors.amber.shade700),
+            const SizedBox(width: 8),
+            const Text('Acción Requerida', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          ],
+        ),
         backgroundColor: Colors.transparent,
         elevation: 0,
+        centerTitle: true,
         leading: IconButton(
           icon: Icon(Icons.arrow_back_ios_new, color: primaryCyan),
           onPressed: () => context.pop(),
         ),
+        actions: [
+          AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -102,7 +115,7 @@ class _RepairReportScreenState extends State<RepairReportScreen> {
               child: ElevatedButton(
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Reporte de reparación guardado'), backgroundColor: Colors.orange)
+                    SnackBar(content: const Text('Reporte de reparación guardado'), backgroundColor: primaryCyan)
                   );
                   context.pop();
                 },

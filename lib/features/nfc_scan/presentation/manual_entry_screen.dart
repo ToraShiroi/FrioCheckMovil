@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
+import '../../nfc_scan/presentation/nfc_scan_screen.dart'; 
+import '../../../services/api_service.dart';
+import '../../auth/providers/auth_provider.dart'; // Añadido para resolver error de compilación
 
 class ManualEntryScreen extends ConsumerStatefulWidget {
   final bool isEndingVisit;

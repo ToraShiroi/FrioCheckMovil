@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class AssetHistoryScreen extends StatelessWidget {
   final String assetId;
@@ -28,6 +29,10 @@ class AssetHistoryScreen extends StatelessWidget {
           ),
         ),
         centerTitle: true,
+        actions: [
+          const AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SafeArea(
         child: Column(
@@ -103,7 +108,7 @@ class AssetHistoryScreen extends StatelessWidget {
     required String notes,
     required bool isRepair,
   }) {
-    final statusColor = isRepair ? Colors.orange : const Color(0xFF10B981); // Naranja (Reparación) o Verde (Prevención)
+    final statusColor = isRepair ? (isDark ? Colors.amber.shade400 : Colors.amber.shade700) : const Color(0xFF10B981); // Ámbar (Reparación) o Verde (Prevención)
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;

@@ -2,6 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class MermasReportScreen extends StatefulWidget {
   const MermasReportScreen({super.key});
@@ -49,25 +50,24 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
 
     final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+    final inputBgColor = isDark ? const Color(0xFF1E2A38) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
     final subtitleColor = isDark ? Colors.grey.shade400 : const Color(0xFF5A5A5A);
-    final orangeColor = const Color(0xFFE85D04);
-    final inputBgColor = isDark ? const Color(0xFF1E2A38) : const Color(0xFFEAEAEA);
-    final badgeBgColor = isDark ? const Color(0xFF3A2015) : const Color(0xFFFDECE3);
+    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        automaticallyImplyLeading: false,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: orangeColor),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        title: Text(
-          'Reportar Merma',
-          style: TextStyle(color: textColor, fontSize: 20, fontWeight: FontWeight.bold),
-        ),
+        title: const Text('Reportar Merma'),
+        actions: [
+          AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),
@@ -130,8 +130,11 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
                       Text('Evidencia Visual', style: TextStyle(color: textColor, fontWeight: FontWeight.bold, fontSize: 15)),
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                        decoration: BoxDecoration(color: badgeBgColor, borderRadius: BorderRadius.circular(12)),
-                        child: Text('REQUERIDO', style: TextStyle(color: orangeColor, fontSize: 10, fontWeight: FontWeight.bold)),
+                        decoration: BoxDecoration(
+                          color: cyanColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text('REQUERIDO', style: TextStyle(color: cyanColor, fontSize: 10, fontWeight: FontWeight.bold)),
                       )
                     ],
                   ),
@@ -170,15 +173,15 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
                       children: [
                         Expanded(
                           child: _buildPhotoAction(
-                            Icons.camera_alt, 'Tomar Foto', isDark, orangeColor,
-                            () => _pickImage(ImageSource.camera), // Llama a la cámara
+                            Icons.camera_alt, 'Tomar Foto', isDark, cyanColor,
+                            () => _pickImage(ImageSource.camera), 
                           ),
                         ),
                         const SizedBox(width: 16),
                         Expanded(
                           child: _buildPhotoAction(
-                            Icons.image, 'Subir Foto', isDark, orangeColor,
-                            () => _pickImage(ImageSource.gallery), // Llama a la galería
+                            Icons.image, 'Subir Foto', isDark, cyanColor,
+                            () => _pickImage(ImageSource.gallery), 
                           ),
                         ),
                       ],
@@ -226,10 +229,10 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
               icon: const Icon(Icons.send, color: Colors.white, size: 18),
               label: const Text('Enviar Reporte', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
               style: ElevatedButton.styleFrom(
-                backgroundColor: orangeColor,
+                backgroundColor: cyanColor,
                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                 elevation: 4,
-                shadowColor: orangeColor.withOpacity(0.4),
+                shadowColor: cyanColor.withOpacity(0.4),
               ),
             ),
           ),
@@ -246,7 +249,7 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
   }
 
   // Se añadió el parámetro VoidCallback onTap para pasar la función correspondiente
-  Widget _buildPhotoAction(IconData icon, String label, bool isDark, Color orangeColor, VoidCallback onTap) {
+  Widget _buildPhotoAction(IconData icon, String label, bool isDark, Color cyanColor, VoidCallback onTap) {
     return InkWell(
       onTap: onTap, 
       borderRadius: BorderRadius.circular(12),
@@ -255,11 +258,11 @@ class _MermasReportScreenState extends State<MermasReportScreen> {
         decoration: BoxDecoration(
           color: isDark ? const Color(0xFF1E2A38) : Colors.white,
           borderRadius: BorderRadius.circular(12),
-          border: Border.all(color: orangeColor.withOpacity(0.4), width: 1.5), 
+          border: Border.all(color: cyanColor.withOpacity(0.4), width: 1.5), 
         ),
         child: Column(
           children: [
-            Icon(icon, color: orangeColor, size: 28),
+            Icon(icon, color: cyanColor, size: 28),
             const SizedBox(height: 8),
             Text(label, style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 12, fontWeight: FontWeight.bold)),
           ],

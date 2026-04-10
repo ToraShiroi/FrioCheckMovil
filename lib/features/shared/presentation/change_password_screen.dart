@@ -81,7 +81,7 @@ class _ChangePasswordScreenState extends ConsumerState<ChangePasswordScreen> {
       final response = await http
           .patch(
             Uri.parse(
-                'https://friocheck-api-b9eqhbd5ddevfbat.canadacentral-01.azurewebsites.net/api/v1/users/$userId/change-password'),
+                'https://app-friocheck-api-prod-v2.azurewebsites.net/api/v1/users/$userId/change-password'),
             headers: {
               'Content-Type': 'application/json',
               'Authorization': 'Bearer $token',

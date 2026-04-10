@@ -1,26 +1,76 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import '../../../auth/providers/auth_provider.dart';
-// Asegúrate de que la ruta a tu app_theme sea la correcta
+import '../../auth/providers/auth_provider.dart';
 import '../../../../core/theme/app_theme.dart';
 
-class TechnicianProfileScreen extends ConsumerWidget {
-  const TechnicianProfileScreen({super.key});
+class ProfileScreen extends ConsumerWidget {
+  const ProfileScreen({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
-    final userName = ref.watch(userNameProvider) ?? 'Técnico FrioCheck';
-    final userProfile = ref.watch(userProfileProvider) ?? {};
-    
-    final email = userProfile['email'] ?? 'tecnico@friocheck.cl';
-    final phone = userProfile['phone'] ?? '+56 9 0000 0000';
-    final userRut = userProfile['rut'] ?? '12.345.678-9';
 
-    // Colores base adaptados al Técnico
+    // Obtener datos del usuario desde el provider
+    final userProfile = ref.watch(userProfileProvider);
+    final userName = ref.watch(userNameProvider);
+
+    // Datos del usuario (con valores por defecto si no hay datos)
+    final firstName = userProfile?['firstName'] ?? '';
+    final lastName = userProfile?['lastName'] ?? '';
+    final email = userProfile?['email'] ?? '';
+    final phone = userProfile?['phone'] ??
+        userProfile?['telefono'] ??
+        userProfile?['mobile'] ??
+        '';
+    final rut = userProfile?['rut'] ??
+        userProfile?['identifier'] ??
+        userProfile?['dni'] ??
+        '';
+
+    // Manejar role que viene como array [[VENDOR]] o [VENDOR]
+    dynamic roleData = userProfile?['role'];
+    String roleString = 'VENDEDOR';
+    if (roleData is List && roleData.isNotEmpty) {
+      if (roleData.first is List) {
+        roleString = roleData.first.first?.toString() ?? 'VENDEDOR';
+      } else {
+        roleString = roleData.first?.toString() ?? 'VENDEDOR';
+      }
+    } else if (roleData is String) {
+      roleString = roleData;
+    }
+
+    // Nombre completo
+    final fullName = userName ??
+        (firstName.isNotEmpty ? '$firstName $lastName'.trim() : 'Usuario');
+
+    // Role label
+    String roleLabel = 'VENDEDOR AUTORIZADO';
+    switch (roleString.toUpperCase()) {
+      case 'VENDOR':
+        roleLabel = 'VENDEDOR AUTORIZADO';
+        break;
+      case 'TECHNICIAN':
+      case 'TECNICO':
+        roleLabel = 'TÉCNICO AUTORIZADO';
+        break;
+      case 'ADMIN':
+      case 'ADMINISTRATOR':
+        roleLabel = 'ADMINISTRADOR';
+        break;
+      case 'DRIVER':
+      case 'TRANSPORTISTA':
+      case 'CARRIER':
+        roleLabel = 'TRANSPORTISTA';
+        break;
+      default:
+        roleLabel = roleString;
+    }
+
+    // Colores base
     final backgroundColor =
         isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
@@ -30,8 +80,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
 
     return Scaffold(
       backgroundColor: backgroundColor,
-
-      // 1. APP BAR ACTUALIZADO CON MODO OSCURO
       appBar: AppBar(
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -39,7 +87,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
           icon: Icon(Icons.arrow_back, color: primaryCyan),
           onPressed: () => context.pop(),
         ),
-        title: Text('PERFIL TÉCNICO',
+        title: Text('PERFIL DE USUARIO',
             style: TextStyle(
                 color: textColor,
                 fontSize: 14,
@@ -47,7 +95,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 letterSpacing: 1.0)),
         centerTitle: true,
         actions: [
-          // REEMPLAZO DEL LÁPIZ POR EL TOGGLE DE TEMA
           IconButton(
             icon: Icon(
               isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
@@ -55,20 +102,16 @@ class TechnicianProfileScreen extends ConsumerWidget {
               size: 22,
             ),
             onPressed: () {
-              // Misma lógica que en el perfil del transportista
               ref.read(themeProvider.notifier).toggleTheme(!isDark);
             },
           ),
           const SizedBox(width: 8),
         ],
       ),
-
-      // 2. CUERPO SCROLLEABLE
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
         child: Column(
           children: [
-            // --- SECCIÓN DE CABECERA ---
             Stack(
               alignment: Alignment.bottomRight,
               children: [
@@ -78,7 +121,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
                     shape: BoxShape.circle,
                     gradient: LinearGradient(
                       colors: isDark
-                          ? [primaryCyan, const Color(0xFF10B981)]
+                          ? [const Color(0xFF00E5FF), const Color(0xFF10B981)]
                           : [Colors.grey.shade300, Colors.grey.shade300],
                       begin: Alignment.topLeft,
                       end: Alignment.bottomRight,
@@ -86,10 +129,8 @@ class TechnicianProfileScreen extends ConsumerWidget {
                   ),
                   child: CircleAvatar(
                     radius: 50,
-                    backgroundColor:
-                        isDark ? const Color(0xFF1E232C) : Colors.grey.shade200,
-                    child: const Icon(Icons.engineering,
-                        size: 50, color: Colors.grey),
+                    backgroundColor: Colors.grey.shade200,
+                    child: const Icon(Icons.person, size: 50, color: Colors.grey),
                   ),
                 ),
                 Container(
@@ -98,23 +139,22 @@ class TechnicianProfileScreen extends ConsumerWidget {
                     color: backgroundColor,
                     shape: BoxShape.circle,
                   ),
-                  child: CircleAvatar(
+                  child: const CircleAvatar(
                     radius: 12,
-                    backgroundColor: primaryCyan,
-                    child:
-                        const Icon(Icons.check, color: Colors.white, size: 14),
+                    backgroundColor: Color(0xFF00E5FF),
+                    child: Icon(Icons.check, color: Colors.white, size: 14),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 16),
-            Text(userName,
+            Text(fullName,
                 style: TextStyle(
                     color: textColor,
                     fontSize: 24,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 4),
-            Text('TÉCNICO ESPECIALISTA',
+            Text(roleLabel,
                 style: TextStyle(
                     color: primaryCyan,
                     fontSize: 11,
@@ -127,7 +167,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 color: isDark ? const Color(0xFF1A2232) : Colors.grey.shade200,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: Text('RUT: $userRut'.toUpperCase(),
+              child: Text('RUT: ${rut.isNotEmpty ? rut : 'No disponible'}',
                   style: TextStyle(
                       color: isDark ? Colors.grey : Colors.grey.shade700,
                       fontSize: 10,
@@ -136,7 +176,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 32),
 
-            // --- INFORMACIÓN PERSONAL ---
             Align(
                 alignment: Alignment.centerLeft,
                 child: Text('INFORMACIÓN PERSONAL',
@@ -146,36 +185,35 @@ class TechnicianProfileScreen extends ConsumerWidget {
                         fontWeight: FontWeight.bold,
                         letterSpacing: 1.0))),
             const SizedBox(height: 12),
-            _buildInfoTile('NOMBRE COMPLETO', userName,
-                Icons.person_outline, cardColor, isDark, primaryCyan),
+            _buildInfoTile(
+                'NOMBRE COMPLETO',
+                fullName.isNotEmpty ? fullName : 'No disponible',
+                Icons.person_outline,
+                cardColor,
+                isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('CORREO ELECTRÓNICO', email,
-                Icons.email_outlined, cardColor, isDark, primaryCyan),
+            _buildInfoTile(
+                'CORREO ELECTRÓNICO',
+                email.isNotEmpty ? email : 'No disponible',
+                Icons.email_outlined,
+                cardColor,
+                isDark),
             const SizedBox(height: 8),
-            _buildInfoTile('TELÉFONO MÓVIL', phone,
-                Icons.phone_outlined, cardColor, isDark, primaryCyan),
+            _buildInfoTile(
+                'TELÉFONO',
+                phone.isNotEmpty ? phone : 'No disponible',
+                Icons.phone_outlined,
+                cardColor,
+                isDark),
+            const SizedBox(height: 8),
+            _buildInfoTile(
+                'RUT / IDENTIFICADOR',
+                rut.isNotEmpty ? rut : 'No disponible',
+                Icons.badge_outlined,
+                cardColor,
+                isDark),
             const SizedBox(height: 24),
 
-            // --- INFORMACIÓN PROFESIONAL ---
-            Align(
-                alignment: Alignment.centerLeft,
-                child: Text('INFORMACIÓN PROFESIONAL',
-                    style: TextStyle(
-                        color: primaryCyan,
-                        fontSize: 10,
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: 1.0))),
-            const SizedBox(height: 12),
-            _buildInfoTile('ESPECIALIDAD', 'Refrigeración Comercial (Nivel 3)',
-                Icons.build_circle_outlined, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFF00E5FF)),
-            const SizedBox(height: 8),
-            _buildInfoTile('LICENCIA DE CONDUCIR', 'Clase B - Vigente',
-                Icons.drive_eta_outlined, cardColor, isDark, primaryCyan,
-                iconColor: const Color(0xFF00E5FF)),
-            const SizedBox(height: 24),
-
-            // --- CONFIGURACIÓN Y CUENTA ---
             Align(
                 alignment: Alignment.centerLeft,
                 child: Text('CONFIGURACIÓN Y CUENTA',
@@ -190,15 +228,12 @@ class TechnicianProfileScreen extends ConsumerWidget {
                 onTap: () {
               context.push('/change-password');
             }),
-            const SizedBox(height: 8),
             _buildSettingsTile(
                 'Notificaciones', Icons.notifications_none, cardColor, isDark),
             const SizedBox(height: 8),
-            _buildSettingsTile(
-                'Soporte App Técnicos', Icons.help_outline, cardColor, isDark),
+            _buildSettingsTile('Política de Privacidad',
+                Icons.privacy_tip_outlined, cardColor, isDark),
             const SizedBox(height: 32),
-
-            // --- BOTONES DE ACCIÓN ---
 
             if (hasMultipleRoles) ...[
               SizedBox(
@@ -210,15 +245,15 @@ class TechnicianProfileScreen extends ConsumerWidget {
                     context.push('/role-selection', extra: roles);
                   },
                   icon: const Icon(Icons.swap_horiz, color: Colors.white),
-                  label: const Text('Cambiar Perfil',
+                  label: const Text('Cambiar de Cuenta',
                       style: TextStyle(
                           color: Colors.white, fontWeight: FontWeight.bold)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: primaryCyan,
+                    backgroundColor: const Color(0xFF00E5FF),
                     shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(25)),
                     elevation: isDark ? 0 : 5,
-                    shadowColor: primaryCyan.withOpacity(0.5),
+                    shadowColor: const Color(0xFF00E5FF).withOpacity(0.5),
                   ),
                 ),
               ),
@@ -233,10 +268,10 @@ class TechnicianProfileScreen extends ConsumerWidget {
                   clearAuthSession(ref);
                   context.go('/login');
                 },
-                icon: Icon(Icons.logout, color: primaryCyan),
-                label: Text('Cerrar Sesión',
+                icon: const Icon(Icons.logout, color: Color(0xFF00E5FF)),
+                label: const Text('Cerrar Sesión',
                     style: TextStyle(
-                        color: primaryCyan, fontWeight: FontWeight.bold)),
+                        color: Color(0xFF00E5FF), fontWeight: FontWeight.bold)),
                 style: OutlinedButton.styleFrom(
                   backgroundColor:
                       isDark ? const Color(0xFF131B2A) : Colors.white,
@@ -256,11 +291,12 @@ class TechnicianProfileScreen extends ConsumerWidget {
     );
   }
 
-  // WIDGETS AUXILIARES
   Widget _buildInfoTile(String title, String subtitle, IconData icon,
-      Color cardColor, bool isDark, Color defaultColor,
+      Color cardColor, bool isDark,
       {Color? iconColor}) {
-    final finalIconColor = iconColor ?? defaultColor;
+    final defaultIconColor =
+        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00E5FF);
+    final finalIconColor = iconColor ?? defaultIconColor;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
@@ -278,7 +314,7 @@ class TechnicianProfileScreen extends ConsumerWidget {
             decoration: BoxDecoration(
               color: isDark
                   ? finalIconColor.withOpacity(0.1)
-                  : finalIconColor.withOpacity(0.05),
+                  : const Color(0xFFFEF0E6),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: finalIconColor, size: 20),
@@ -312,7 +348,6 @@ class TechnicianProfileScreen extends ConsumerWidget {
       String title, IconData icon, Color cardColor, bool isDark,
       {VoidCallback? onTap}) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 8), // Añadido margen inferior
       decoration: BoxDecoration(
         color: cardColor,
         borderRadius: BorderRadius.circular(16),

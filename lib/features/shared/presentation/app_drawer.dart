@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import './widgets/app_theme_toggle.dart';
 
 class AppDrawer extends ConsumerWidget {
   final String currentRoute;
@@ -24,11 +25,8 @@ class AppDrawer extends ConsumerWidget {
     final roles = ref.watch(userRolesProvider);
     final activeRole = ref.watch(activeRoleProvider);
     final hasMultipleRoles = ref.watch(hasMultipleRolesProvider);
-    final primaryCyan =
-        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-    final backgroundColor = isDark ? const Color(0xFF09101C) : Colors.white;
-    final cardColor =
-        isDark ? const Color(0xFF131B2A) : const Color(0xFFF8F9FA);
+    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final backgroundColor = Theme.of(context).scaffoldBackgroundColor;
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
     final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
 
@@ -135,286 +133,102 @@ class AppDrawer extends ConsumerWidget {
       bool isDark,
       bool hasMultipleRoles,
       List<String> roles) {
-    final primaryCyan =
-        isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
-    final cardColor =
-        isDark ? const Color(0xFF131B2A) : const Color(0xFFF8F9FA);
+    final cardColor = isDark ? const Color(0xFF131B2A) : const Color(0xFFF8F9FA);
 
     List<Widget> items = [];
 
-    switch (role) {
+    // Definición de acciones comunes
+    final miPerfilItem = _buildMenuItem(context, Icons.person_rounded, 'Mi Perfil', '/profile',
+              currentRoute == '/profile', primaryCyan, cardColor, textColor);
+    
+    final miCredencialItem = _buildMenuItem(context, Icons.badge_rounded, 'Credencial Digital', '/credential',
+              currentRoute == '/credential', primaryCyan, cardColor, textColor);
+
+    switch (role.toUpperCase()) {
       case 'VENDOR':
       case 'VENDEDOR':
         items = [
           _buildSectionTitle('ACCIONES', textColor),
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/home',
               currentRoute == '/home', primaryCyan, cardColor, textColor),
-          _buildMenuItem(
-              context,
-              Icons.nfc_rounded,
-              'Iniciar Visita',
-              '/nfc-scan',
-              currentRoute == '/nfc-scan',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.route_rounded,
-              'Ruta del Día',
-              '/daily-route',
-              currentRoute == '/daily-route',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.bar_chart_rounded,
-              'Métricas',
-              '/metrics',
-              currentRoute == '/metrics',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.map_rounded,
-              'Mapa de Clientes',
-              '/customer-map',
-              currentRoute == '/customer-map',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.nfc_rounded, 'Iniciar Visita', '/nfc-scan',
+              currentRoute == '/nfc-scan', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.route_rounded, 'Ruta del Día', '/daily-route',
+              currentRoute == '/daily-route', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.bar_chart_rounded, 'Métricas', '/metrics',
+              currentRoute == '/metrics', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.map_rounded, 'Mapa de Clientes', '/customer-map',
+              currentRoute == '/customer-map', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('AYUDA', textColor),
-          _buildMenuItem(context, Icons.school_rounded, 'Tutorial',
-              '/onboarding', false, primaryCyan, cardColor, textColor),
-          _buildMenuItem(
-              context,
-              Icons.help_center_rounded,
-              'Centro de Ayuda',
-              '/support',
-              currentRoute == '/support',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.school_rounded, 'Tutorial', '/onboarding', false, primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.help_center_rounded, 'Centro de Ayuda', '/support',
+              currentRoute == '/support', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('CUENTA', textColor),
-          _buildMenuItem(context, Icons.person_rounded, 'Mi Perfil', '/profile',
-              currentRoute == '/profile', primaryCyan, cardColor, textColor),
+          miPerfilItem,
+          miCredencialItem,
         ];
-
-        if (hasMultipleRoles) {
-          items.add(_buildMenuItem(
-              context,
-              Icons.swap_horiz_rounded,
-              'Cambiar de Cuenta',
-              '/role-selection',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor,
-              extraData: roles,
-              isPrimaryAction: true));
-        }
         break;
 
       case 'TECHNICIAN':
       case 'TECNICO':
         items = [
           _buildSectionTitle('ACCIONES', textColor),
-          _buildMenuItem(
-              context,
-              Icons.home_rounded,
-              'Inicio',
-              '/technician-dashboard',
-              currentRoute == '/technician-dashboard',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.nfc_rounded,
-              'Escanear Activo',
-              '/nfc-scan',
-              currentRoute == '/nfc-scan',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.map_rounded,
-              'Mapa de Clientes',
-              '/technician-map',
-              currentRoute == '/technician-map',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.history_rounded,
-              'Historial de Visitas',
-              '/technician-history',
-              currentRoute == '/technician-history',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/technician-dashboard',
+              currentRoute == '/technician-dashboard', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.nfc_rounded, 'Escanear Activo', '/nfc-scan',
+              currentRoute == '/nfc-scan', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.map_rounded, 'Mapa de Clientes', '/technician-map',
+              currentRoute == '/technician-map', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.history_rounded, 'Historial de Visitas', '/technician-history',
+              currentRoute == '/technician-history', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('GESTION', textColor),
-          _buildMenuItem(
-              context,
-              Icons.handyman_rounded,
-              'Gestión de Repuestos',
-              '/technician-inventory',
-              currentRoute == '/technician-inventory',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.build_rounded,
-              'Tickets',
-              '/technician-dashboard',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.handyman_rounded, 'Gestión de Repuestos', '/technician-inventory',
+              currentRoute == '/technician-inventory', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('AYUDA', textColor),
-          _buildMenuItem(context, Icons.school_rounded, 'Tutorial',
-              '/onboarding', false, primaryCyan, cardColor, textColor),
-          _buildMenuItem(
-              context,
-              Icons.help_center_rounded,
-              'Centro de Ayuda',
-              '/support',
-              currentRoute == '/support',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.school_rounded, 'Tutorial', '/onboarding', false, primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.help_center_rounded, 'Centro de Ayuda', '/support',
+              currentRoute == '/support', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('CUENTA', textColor),
-          _buildMenuItem(
-              context,
-              Icons.person_rounded,
-              'Mi Perfil',
-              '/technician-profile',
-              currentRoute == '/technician-profile',
-              primaryCyan,
-              cardColor,
-              textColor),
+          miPerfilItem,
+          miCredencialItem,
         ];
-
-        if (hasMultipleRoles) {
-          items.add(_buildMenuItem(
-              context,
-              Icons.swap_horiz_rounded,
-              'Cambiar de Cuenta',
-              '/role-selection',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor,
-              extraData: roles,
-              isPrimaryAction: true));
-        }
         break;
 
       case 'MINORISTA':
       case 'RETAILER':
         items = [
           _buildSectionTitle('ACCIONES', textColor),
-          _buildMenuItem(
-              context,
-              Icons.home_rounded,
-              'Inicio',
-              '/retailer-dashboard',
-              currentRoute == '/retailer-dashboard',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.build_rounded,
-              'Mis Maquinas',
-              '/my-machines',
-              currentRoute == '/my-machines',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.receipt_long_rounded,
-              'Mis Pedidos',
-              '/retailer-orders',
-              currentRoute == '/retailer-orders',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/retailer-dashboard',
+              currentRoute == '/retailer-dashboard', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.build_rounded, 'Mis Maquinas', '/my-machines',
+              currentRoute == '/my-machines', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('SOLICITUDES', textColor),
-          _buildMenuItem(
-              context,
-              Icons.storefront_rounded,
-              'Solicitar Vendedor',
-              '/request-seller',
-              currentRoute == '/request-seller',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.support_agent_rounded,
-              'Solicitar Tecnico',
-              '/request-support',
-              currentRoute == '/request-support',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.storefront_rounded, 'Solicitar Vendedor', '/request-seller',
+              currentRoute == '/request-seller', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.support_agent_rounded, 'Solicitar Tecnico', '/request-support',
+              currentRoute == '/request-support', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('FINANZAS', textColor),
-          _buildMenuItem(
-              context,
-              Icons.account_balance_wallet_rounded,
-              'Estado de Cuenta',
-              '/account-statement',
-              currentRoute == '/account-statement',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.account_balance_wallet_rounded, 'Estado de Cuenta', '/account-statement',
+              currentRoute == '/account-statement', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('AYUDA', textColor),
-          _buildMenuItem(context, Icons.school_rounded, 'Tutorial',
-              '/onboarding', false, primaryCyan, cardColor, textColor),
-          _buildMenuItem(
-              context,
-              Icons.help_center_rounded,
-              'Centro de Ayuda',
-              '/support',
-              currentRoute == '/support',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.school_rounded, 'Tutorial', '/onboarding', false, primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.help_center_rounded, 'Centro de Ayuda', '/support',
+              currentRoute == '/support', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('CUENTA', textColor),
-          _buildMenuItem(context, Icons.person_rounded, 'Mi Perfil', '/profile',
-              currentRoute == '/profile', primaryCyan, cardColor, textColor),
+          miPerfilItem,
+          miCredencialItem,
         ];
-
-        if (hasMultipleRoles) {
-          items.add(_buildMenuItem(
-              context,
-              Icons.swap_horiz_rounded,
-              'Cambiar de Cuenta',
-              '/role-selection',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor,
-              extraData: roles,
-              isPrimaryAction: true));
-        }
         break;
 
       case 'DRIVER':
@@ -422,117 +236,56 @@ class AppDrawer extends ConsumerWidget {
       case 'CARRIER':
         items = [
           _buildSectionTitle('ACCIONES', textColor),
-          _buildMenuItem(
-              context,
-              Icons.home_rounded,
-              'Inicio',
-              '/carrier-dashboard',
-              currentRoute == '/carrier-dashboard',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.nfc_rounded,
-              'Escanear Activo',
-              '/nfc-scan',
-              currentRoute == '/nfc-scan',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.route_rounded,
-              'Mi Ruta',
-              '/carrier-route-list',
-              currentRoute == '/carrier-route-list',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.map_rounded,
-              'Mapa de Ruta',
-              '/carrier-route-map',
-              currentRoute == '/carrier-route-map',
-              primaryCyan,
-              cardColor,
-              textColor),
-          _buildMenuItem(
-              context,
-              Icons.local_shipping_rounded,
-              'Mi Camion',
-              '/carrier-truck',
-              currentRoute == '/carrier-truck',
-              primaryCyan,
-              cardColor,
-              textColor),
-          const SizedBox(height: 16),
-          _buildSectionTitle('ENTREGAS', textColor),
-          _buildMenuItem(
-              context,
-              Icons.history_rounded,
-              'Historial',
-              '/carrier-dashboard',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/carrier-dashboard',
+              currentRoute == '/carrier-dashboard', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.nfc_rounded, 'Escanear Activo', '/nfc-scan',
+              currentRoute == '/nfc-scan', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.route_rounded, 'Mi Ruta', '/carrier-route-list',
+              currentRoute == '/carrier-route-list', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.map_rounded, 'Mapa de Ruta', '/carrier-route-map',
+              currentRoute == '/carrier-route-map', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.local_shipping_rounded, 'Mi Camion', '/carrier-truck',
+              currentRoute == '/carrier-truck', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('AYUDA', textColor),
-          _buildMenuItem(context, Icons.school_rounded, 'Tutorial',
-              '/onboarding', false, primaryCyan, cardColor, textColor),
-          _buildMenuItem(
-              context,
-              Icons.help_center_rounded,
-              'Centro de Ayuda',
-              '/support',
-              currentRoute == '/support',
-              primaryCyan,
-              cardColor,
-              textColor),
+          _buildMenuItem(context, Icons.school_rounded, 'Tutorial', '/onboarding', false, primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.help_center_rounded, 'Centro de Ayuda', '/support',
+              currentRoute == '/support', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
           _buildSectionTitle('CUENTA', textColor),
-          _buildMenuItem(
-              context,
-              Icons.person_rounded,
-              'Mi Perfil',
-              '/driver-profile',
-              currentRoute == '/driver-profile',
-              primaryCyan,
-              cardColor,
-              textColor),
+          miPerfilItem,
+          miCredencialItem,
         ];
-
-        if (hasMultipleRoles) {
-          items.add(_buildMenuItem(
-              context,
-              Icons.swap_horiz_rounded,
-              'Cambiar de Cuenta',
-              '/role-selection',
-              false,
-              primaryCyan,
-              cardColor,
-              textColor,
-              extraData: roles,
-              isPrimaryAction: true));
-        }
         break;
 
       default:
         items = [
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/home',
               currentRoute == '/home', primaryCyan, cardColor, textColor),
-          _buildMenuItem(context, Icons.person_rounded, 'Mi Perfil', '/profile',
-              currentRoute == '/profile', primaryCyan, cardColor, textColor),
+          miPerfilItem,
         ];
+    }
+
+    if (hasMultipleRoles) {
+      items.add(const SizedBox(height: 16));
+      items.add(_buildMenuItem(
+          context,
+          Icons.swap_horiz_rounded,
+          'Cambiar de Cuenta',
+          '/role-selection',
+          false,
+          primaryCyan,
+          cardColor,
+          textColor,
+          extraData: roles,
+          isPrimaryAction: true));
     }
 
     return Column(children: items);
   }
 
   Map<String, dynamic> _getRoleInfo(String role) {
-    switch (role) {
+    switch (role.toUpperCase()) {
       case 'VENDOR':
       case 'VENDEDOR':
         return {'icon': Icons.store, 'label': 'VENDEDOR'};
@@ -577,7 +330,6 @@ class AppDrawer extends ConsumerWidget {
       Color textColor,
       {dynamic extraData,
       bool isPrimaryAction = false}) {
-    final actionColor = isPrimaryAction ? primaryCyan : textColor;
     final actionBgColor = isPrimaryAction
         ? primaryCyan.withOpacity(0.1)
         : (isSelected ? primaryCyan.withOpacity(0.1) : Colors.transparent);
@@ -595,19 +347,7 @@ class AppDrawer extends ConsumerWidget {
         onTap: () {
           Navigator.pop(context);
           if (!isSelected) {
-            if (route == '/technician-inventory') {
-              if (onInventoryTapped != null) {
-                onInventoryTapped!();
-              } else {
-                context.push(route);
-              }
-            } else if (route == '/retailer-orders') {
-              if (onOrdersTapped != null) {
-                onOrdersTapped!();
-              } else {
-                context.push(route);
-              }
-            } else if (route == '/profile' || route == '/technician-profile') {
+            if (route == '/profile') {
               if (onProfileTapped != null) {
                 onProfileTapped!();
               } else {
@@ -667,8 +407,7 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  Widget _buildFooter(
-      BuildContext context, WidgetRef ref, bool isDark, Color subtitleColor) {
+  Widget _buildFooter(BuildContext context, WidgetRef ref, bool isDark, Color subtitleColor) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
@@ -681,6 +420,15 @@ class AppDrawer extends ConsumerWidget {
       ),
       child: Column(
         children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              const AppThemeToggle(),
+              Text('FrioCheck v2.0',
+                  style: TextStyle(color: subtitleColor, fontSize: 11)),
+            ],
+          ),
+          const SizedBox(height: 16),
           SizedBox(
             width: double.infinity,
             child: OutlinedButton.icon(
@@ -689,7 +437,7 @@ class AppDrawer extends ConsumerWidget {
                 context.go('/login');
               },
               icon: Icon(Icons.logout_rounded, color: Colors.red.shade400),
-              label: Text('Cerrar Sesion',
+              label: Text('Cerrar Sesión',
                   style: TextStyle(
                       color: Colors.red.shade400, fontWeight: FontWeight.bold)),
               style: OutlinedButton.styleFrom(
@@ -700,9 +448,6 @@ class AppDrawer extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(height: 8),
-          Text('FrioCheck v2.0',
-              style: TextStyle(color: subtitleColor, fontSize: 11)),
         ],
       ),
     );

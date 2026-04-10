@@ -11,12 +11,12 @@ class LoginResult {
 
 class AuthService {
   final String baseUrl =
-      'https://friocheck-api-b9eqhbd5ddevfbat.canadacentral-01.azurewebsites.net';
+      'https://app-friocheck-api-prod-v2.azurewebsites.net/api';
 
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
   Future<LoginResult?> login(String rut, String password) async {
     try {
-      final url = Uri.parse('$baseUrl/api/v1/auth/login');
+      final url = Uri.parse('$baseUrl/v1/auth/login');
       final response = await http
           .post(
             url,
@@ -26,6 +26,7 @@ class AuthService {
             },
             body: jsonEncode({
               'email': rut,
+              'rut': rut,
               'password': password,
             }),
           )
@@ -83,7 +84,7 @@ class AuthService {
   // Devuelve información del usuario incluyendo email
   Future<Map<String, dynamic>?> checkUser(String identifier) async {
     try {
-      final url = Uri.parse('$baseUrl/api/v1/auth/check-user/$identifier');
+      final url = Uri.parse('$baseUrl/v1/auth/check-user/$identifier');
       final response = await http.get(
         url,
         headers: {
@@ -109,7 +110,7 @@ class AuthService {
 
   Future<bool> resendRecoveryEmail(String identifier) async {
     try {
-      final url = Uri.parse('$baseUrl/api/v1/auth/recovery/resend');
+      final url = Uri.parse('$baseUrl/v1/auth/recovery/resend');
       final response = await http
           .post(
             url,
@@ -129,7 +130,7 @@ class AuthService {
 
   Future<Map<String, dynamic>?> getUserByIdentifier(String identifier) async {
     try {
-      final url = Uri.parse('$baseUrl/api/v1/users/by-identifier/$identifier');
+      final url = Uri.parse('$baseUrl/v1/users/by-identifier/$identifier');
       final response = await http.get(
         url,
         headers: {

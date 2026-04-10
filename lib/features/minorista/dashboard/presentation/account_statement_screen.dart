@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 
 class AccountStatementScreen extends StatelessWidget {
   const AccountStatementScreen({super.key});
@@ -71,6 +72,10 @@ class AccountStatementScreen extends StatelessWidget {
                   color: primaryText,
                   fontSize: 18,
                   fontWeight: FontWeight.bold)),
+          actions: [
+            const AppUserAvatar(),
+            const SizedBox(width: 16),
+          ],
           bottom: TabBar(
             indicatorColor: primaryCyan,
             labelColor: primaryCyan,

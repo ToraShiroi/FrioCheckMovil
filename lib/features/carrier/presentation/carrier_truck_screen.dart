@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../shared/presentation/app_drawer.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class CarrierTruckScreen extends ConsumerWidget {
   const CarrierTruckScreen({super.key});
@@ -23,19 +24,18 @@ class CarrierTruckScreen extends ConsumerWidget {
       backgroundColor: backgroundColor,
       drawer: AppDrawer(currentRoute: '/carrier-truck'),
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        title: Text('Mi Vehículo',
-            style: TextStyle(
-                color: primaryText,
-                fontSize: 18,
-                fontWeight: FontWeight.bold)),
+        automaticallyImplyLeading: false,
         leading: Builder(
           builder: (context) => IconButton(
-            icon: Icon(Icons.menu_rounded, color: cyanColor),
+            icon: const Icon(Icons.menu_rounded),
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
+        title: const Text('Mi Vehículo'),
+        actions: [
+          const AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
@@ -112,7 +112,7 @@ class CarrierTruckScreen extends ConsumerWidget {
                     children: [
                       _buildTruckAttribute(Icons.ac_unit, 'Temperatura', '-18°C', cyanColor, primaryText, secondaryText),
                       _buildTruckAttribute(Icons.fitness_center, 'Capacidad', '3.5 Ton', cyanColor, primaryText, secondaryText),
-                      _buildTruckAttribute(Icons.inventory_2_outlined, 'Ocupación', '85%', Colors.orange, primaryText, secondaryText),
+                      _buildTruckAttribute(Icons.inventory_2_outlined, 'Ocupación', '85%', cyanColor, primaryText, secondaryText),
                     ],
                   )
                 ],
@@ -148,8 +148,8 @@ class CarrierTruckScreen extends ConsumerWidget {
             const SizedBox(height: 16),
 
             // Lista de items
-            _buildCargoItem(context, 'Freezer Horizontal M-200', 'Cliente: Market La Esquina', 'ID: ACT-55102', 'EN RUTA', Colors.orange, cardColor, cyanColor, primaryText, secondaryText, isDark),
-            _buildCargoItem(context, 'Cooler Vertical Ventus', 'Cliente: Botillería Oasis', 'ID: ACT-30411', 'EN RUTA', Colors.orange, cardColor, cyanColor, primaryText, secondaryText, isDark),
+            _buildCargoItem(context, 'Freezer Horizontal M-200', 'Cliente: Market La Esquina', 'ID: ACT-55102', 'EN RUTA', cyanColor, cardColor, cyanColor, primaryText, secondaryText, isDark),
+            _buildCargoItem(context, 'Cooler Vertical Ventus', 'Cliente: Botillería Oasis', 'ID: ACT-30411', 'EN RUTA', cyanColor, cardColor, cyanColor, primaryText, secondaryText, isDark),
             _buildCargoItem(context, 'Vitrina Refrigerada V-10', 'Cliente: Supermercado Rey', 'ID: ACT-11990', 'ENTREGADO', Colors.green, cardColor, cyanColor, primaryText, secondaryText, isDark),
             _buildCargoItem(context, 'Freezer Horizontal M-150', 'Retiro por Falla', 'ID: ACT-88221', 'A BORDO (RET)', Colors.redAccent, cardColor, cyanColor, primaryText, secondaryText, isDark),
             

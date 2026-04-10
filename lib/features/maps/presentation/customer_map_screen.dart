@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:go_router/go_router.dart';
-import 'package:url_launcher/url_launcher.dart'; // Importación necesaria
+import 'package:url_launcher/url_launcher.dart'; 
 import '../../shared/presentation/seller_bottom_nav.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 import '../../../services/api_service.dart';
+import 'package:geolocator/geolocator.dart';
+import '../../../core/platform/location_service.dart';
 
 class CustomerMapScreen extends StatefulWidget {
   final double? targetLat;
@@ -40,22 +43,63 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   }
 
   Future<void> _cargarClientesBackend() async {
-    // LLAMAMOS AL ENDPOINT VIVO EN LA NUBE
+    setState(() => _isLoading = true);
+    
+    // 1. Obtener los clientes del backend
     final backendCustomers = await _apiService.obtenerMinoristasMapa();
     
-    // Si venimos de la ruta con coordenadas específicas (pisa el destino actual o lo incluye)
+    // 2. Obtener posición actual para calcular distancias reales
+    Position? userPos;
+    try {
+      userPos = await LocationService().getCurrentLocation();
+    } catch (e) {
+      debugPrint('No se pudo obtener la ubicación para el cálculo de distancia: $e');
+    }
+
+    // 3. Calcular distancias y formatear
+    for (var cliente in backendCustomers) {
+      if (userPos != null && cliente['lat'] != null && cliente['lng'] != null) {
+        double distanceInMeters = Geolocator.distanceBetween(
+          userPos.latitude,
+          userPos.longitude,
+          cliente['lat'],
+          cliente['lng']
+        );
+        cliente['raw_distance'] = distanceInMeters; // Guardamos para ordenar
+        cliente['distance'] = _formatDistancia(distanceInMeters);
+      } else {
+        cliente['raw_distance'] = 999999.0;
+        cliente['distance'] = '---';
+      }
+    }
+
+    // 4. Ordenar por cercanía (del más cercano al más lejano)
+    backendCustomers.sort((a, b) => (a['raw_distance'] as double).compareTo(b['raw_distance'] as double));
+
+    // 5. Manejar el target si viene de una ruta externa
     if (widget.targetLat != null && widget.targetLng != null) {
+      String distTarget = '---';
+      double rawDistTarget = 999999.0;
+      
+      if (userPos != null) {
+        rawDistTarget = Geolocator.distanceBetween(
+          userPos.latitude, userPos.longitude, widget.targetLat!, widget.targetLng!
+        );
+        distTarget = _formatDistancia(rawDistTarget);
+      }
+
       final targetCustomer = {
         'id': 'target_1',
         'name': widget.targetName ?? 'Cliente Programado',
         'address': 'Destino de ruta actual',
-        'distance': 'Calculando...',
+        'distance': distTarget,
+        'raw_distance': rawDistTarget,
         'lat': widget.targetLat,
         'lng': widget.targetLng,
         'status': 'pendiente',
       };
-      // Verificamos que no se duplique si el target viene del backend
-      backendCustomers.add(targetCustomer);
+      
+      backendCustomers.insert(0, targetCustomer); // El destino objetivo va primero
       _selectedCustomer = targetCustomer;
     }
 
@@ -66,11 +110,18 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
         _isLoading = false;
       });
       
-      // Si trajo mucha gente y no fue una redireccion especifica, centra el mapa en el cliente #1
       if (_filteredCustomers.isNotEmpty && widget.targetLat == null && _mapController != null) {
         _mapController?.animateCamera(CameraUpdate.newLatLngZoom(
           LatLng(_filteredCustomers.first['lat'], _filteredCustomers.first['lng']), 13));
       }
+    }
+  }
+
+  String _formatDistancia(double meters) {
+    if (meters >= 1000) {
+      return "${(meters / 1000).toStringAsFixed(1)} km";
+    } else {
+      return "${meters.round()} m";
     }
   }
 
@@ -150,8 +201,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
           if (_isLoading)
             Container(
               color: isDark ? const Color(0x9909101C) : const Color(0x99F8F9FA),
-              child: const Center(
-                child: CircularProgressIndicator(color: Color(0xFFE85D04)),
+              child: Center(
+                child: CircularProgressIndicator(color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8)),
               ),
             ),
 
@@ -205,10 +256,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, 
                 color: isDark ? Colors.white : Colors.black)),
           ),
-          IconButton(
-            icon: Icon(Icons.refresh, color: isDark ? Colors.white : Colors.black),
-            onPressed: () {},
-          ),
+          const AppUserAvatar(),
+          const SizedBox(width: 8),
         ],
       ),
     );
@@ -251,17 +300,19 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
     int total = _customers.length;
     int visitados = _customers.where((c) => c['status'] == 'visitado').length;
 
+    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       decoration: BoxDecoration(
         color: (isDark ? const Color(0xFF131B2A) : Colors.white).withOpacity(0.9),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFFE85D04).withOpacity(0.3)),
+        border: Border.all(color: cyanColor.withOpacity(0.3)),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Icon(Icons.alt_route, color: Color(0xFFE85D04), size: 16),
+          Icon(Icons.alt_route, color: cyanColor, size: 16),
           const SizedBox(width: 8),
           Text('Ruta de hoy: $visitados/$total clientes',
             style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, 
@@ -289,8 +340,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
               color: Colors.grey[300], borderRadius: BorderRadius.circular(10))),
           ),
           const SizedBox(height: 20),
-          const Text('PRÓXIMA VISITA',
-              style: TextStyle(color: Color(0xFFE85D04), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
+          Text('PRÓXIMA VISITA',
+              style: TextStyle(color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8), fontSize: 11, fontWeight: FontWeight.bold, letterSpacing: 1.2)),
           const SizedBox(height: 8),
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -332,8 +383,8 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                   child: OutlinedButton(
                     onPressed: () => context.push('/simple-profile'),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFFE85D04),
-                      side: const BorderSide(color: Color(0xFFE85D04), width: 1.5),
+                      foregroundColor: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8),
+                      side: BorderSide(color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8), width: 1.5),
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     child: const Text('Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
@@ -351,7 +402,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                     label: const Text('Iniciar Recorrido', 
                       style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFE85D04),
+                      backgroundColor: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8),
                       elevation: 2,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
@@ -366,16 +417,17 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
   }
 
   Widget _buildDistanceBadge(String distance) {
+    final cyanColor = Theme.of(context).brightness == Brightness.dark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
       decoration: BoxDecoration(
-        color: const Color(0xFFFDECE3),
+        color: cyanColor.withOpacity(0.1),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
         children: [
-          Text(distance, style: const TextStyle(color: Color(0xFFE85D04), fontWeight: FontWeight.bold, fontSize: 18)),
-          const Text('DISTANCIA', style: TextStyle(color: Color(0xFFE85D04), fontSize: 9, fontWeight: FontWeight.bold)),
+          Text(distance, style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold, fontSize: 18)),
+          Text('DISTANCIA', style: TextStyle(color: cyanColor, fontSize: 9, fontWeight: FontWeight.bold)),
         ],
       ),
     );

@@ -64,8 +64,8 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
     final headerColor =
         isDark ? const Color(0xFF1CB4D5) : const Color(0xFF1E232C);
-    final orangeColor = const Color(0xFF00E5FF);
-    final redAlertColor = const Color(0xFFEF4444); // Rojo para incidentes
+    const orangeColor = Color(0xFF00E5FF);
+    const redAlertColor = Color(0xFFEF4444);
 
     return PopScope(
       canPop: !_isVisitActive,
@@ -88,7 +88,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Column(
             children: [
-              // CABECERA
               Stack(
                 alignment: Alignment.bottomRight,
                 children: [
@@ -133,7 +132,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                       fontWeight: FontWeight.bold)),
               const SizedBox(height: 24),
 
-              // BOTONES PRINCIPALES (MODIFICADOS PARA AGREGAR "MERMAS")
               Row(
                 children: [
                   Expanded(
@@ -163,9 +161,9 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                       onPressed: () {
                         context.push('/catalog');
                       },
-                      icon: Icon(Icons.shopping_cart_outlined,
+                      icon: const Icon(Icons.shopping_cart_outlined,
                           color: orangeColor, size: 16),
-                      label: Text('Realizar\nPedido',
+                      label: const Text('Realizar\nPedido',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: orangeColor,
@@ -186,9 +184,9 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                   Expanded(
                     child: ElevatedButton.icon(
                       onPressed: () => context.push('/mermas'),
-                      icon: Icon(Icons.delete_outline,
+                      icon: const Icon(Icons.delete_outline,
                           color: orangeColor, size: 16),
-                      label: Text('Mermas',
+                      label: const Text('Mermas',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                               color: orangeColor,
@@ -209,14 +207,13 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 24),
 
-              // --- NUEVO: BOTÓN REPORTAR INCIDENTE ---
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: () => context.push('/report-incident'),
-                  icon: Icon(Icons.warning_amber_rounded,
+                  icon: const Icon(Icons.warning_amber_rounded,
                       color: redAlertColor, size: 18),
-                  label: Text('Reportar Incidente',
+                  label: const Text('Reportar Incidente',
                       style: TextStyle(
                           color: redAlertColor, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
@@ -229,13 +226,12 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 12),
 
-              // BOTÓN FINALIZAR VISITA
               SizedBox(
                 width: double.infinity,
                 child: OutlinedButton.icon(
                   onPressed: _endVisit,
-                  icon: Icon(Icons.check_circle, color: orangeColor, size: 18),
-                  label: Text('Finalizar Visita',
+                  icon: const Icon(Icons.check_circle, color: orangeColor, size: 18),
+                  label: const Text('Finalizar Visita',
                       style: TextStyle(
                           color: orangeColor, fontWeight: FontWeight.bold)),
                   style: OutlinedButton.styleFrom(
@@ -250,7 +246,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 32),
 
-              // INFORMACIÓN DE CONTACTO
               _buildSectionTitle('INFORMACIÓN DE CONTACTO', headerColor),
               Container(
                 decoration: BoxDecoration(
@@ -273,7 +268,7 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                               fontWeight: FontWeight.bold,
                               fontSize: 14)),
                       trailing:
-                          Icon(Icons.message, color: orangeColor, size: 20),
+                          const Icon(Icons.message, color: orangeColor, size: 20),
                     ),
                     Divider(
                         color: isDark
@@ -296,7 +291,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 24),
 
-              // UBICACIÓN
               _buildSectionTitle('UBICACIÓN', headerColor),
               Container(
                 decoration: BoxDecoration(
@@ -316,12 +310,12 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                               : const Color(0xFFE2E8F0),
                           borderRadius: const BorderRadius.vertical(
                               top: Radius.circular(16))),
-                      child: Center(
+                      child: const Center(
                           child: Icon(Icons.location_on,
                               color: orangeColor, size: 40)),
                     ),
                     ListTile(
-                      leading: Icon(Icons.map, color: orangeColor),
+                      leading: const Icon(Icons.map, color: orangeColor),
                       title: Text('Av. Las Torres 450, Peñalolén',
                           style: TextStyle(
                               color: textColor,
@@ -336,7 +330,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 24),
 
-              // DETALLES DEL NEGOCIO
               _buildSectionTitle('DETALLES DEL NEGOCIO', headerColor),
               Row(
                 children: [
@@ -363,7 +356,6 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
               ),
               const SizedBox(height: 24),
 
-              // ACTIVIDAD RECIENTE
               _buildSectionTitle('ACTIVIDAD RECIENTE', headerColor),
               Container(
                 decoration: BoxDecoration(

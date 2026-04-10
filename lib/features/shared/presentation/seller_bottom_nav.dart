@@ -32,7 +32,7 @@ class SellerBottomNav extends StatelessWidget {
         context.go('/home');
         break;
       case 'credential':
-        context.push('/seller-credential');
+        context.push('/credential');
         break;
     }
   }

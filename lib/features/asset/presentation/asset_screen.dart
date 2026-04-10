@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 import '../domain/asset_model.dart';
 import '../data/asset_repository.dart';
 import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
@@ -35,7 +36,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
               ),
               _buildStatusOption(ctx, 'Operativo', Icons.check_circle_outline, Colors.green),
               _buildStatusOption(ctx, 'En Mantención', Icons.handyman, Colors.blue),
-              _buildStatusOption(ctx, 'Requiere Reparación', Icons.build, Colors.orange),
+              _buildStatusOption(ctx, 'Requiere Reparación', Icons.build, isDark ? Colors.amber.shade400 : Colors.amber.shade700),
               _buildStatusOption(ctx, 'Falla Crítica', Icons.error_outline, Colors.redAccent),
               const SizedBox(height: 16),
             ],
@@ -69,15 +70,16 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
   }
 
   void _showExitWarning(BuildContext context, Color primaryColor) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF131B2A) : Colors.white,
-        title: const Row(
+        backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+        title: Row(
           children: [
-            Icon(Icons.warning_amber_rounded, color: Colors.orange),
-            SizedBox(width: 8),
-            Text('Acción Requerida'),
+            Icon(Icons.warning_amber_rounded, color: isDark ? Colors.amber.shade400 : Colors.amber.shade700),
+            const SizedBox(width: 8),
+            const Text('Acción Requerida'),
           ],
         ),
         content: const Text('No puede salir hasta finalizar el escaneo de salida de la máquina.'),
@@ -136,6 +138,10 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
             ),
           ),
           centerTitle: true,
+          actions: [
+            AppUserAvatar(),
+            const SizedBox(width: 16),
+          ],
         ),
         body: assetAsync.when(
         loading: () => Center(child: CircularProgressIndicator(color: primaryColor)),
@@ -256,7 +262,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
               // Ubicación Original (Intocable)
               Row(
                 children: [
-                  const Icon(Icons.location_on_outlined, color: Colors.orange, size: 16),
+                  Icon(Icons.location_on_outlined, color: isDark ? Colors.amber.shade400 : Colors.amber.shade700, size: 16),
                   const SizedBox(width: 6),
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.start,

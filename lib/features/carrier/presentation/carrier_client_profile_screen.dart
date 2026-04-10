@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class CarrierClientProfileScreen extends StatelessWidget {
   final String clientId;
@@ -78,6 +79,10 @@ class CarrierClientProfileScreen extends StatelessWidget {
         ),
         title: Text('Perfil del Cliente', 
                     style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+        actions: [
+          const AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(24.0),

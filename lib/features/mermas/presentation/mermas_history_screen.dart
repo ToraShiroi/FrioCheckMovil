@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class MermasHistoryScreen extends StatelessWidget {
   final String clientName;
@@ -18,9 +19,8 @@ class MermasHistoryScreen extends StatelessWidget {
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
     final subtitleColor = isDark ? Colors.grey.shade400 : const Color(0xFF5A5A5A);
-    final orangeColor = const Color(0xFFE85D04);
-    final darkOrangeBtn = const Color(0xFFB54500); // Naranja oscuro para botones
-    final totalContainerColor = isDark ? const Color(0xFF2A1C14) : const Color(0xFFFDECE3);
+    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final totalContainerColor = isDark ? const Color(0xFF1A2232) : const Color(0xFF00E5FF).withOpacity(0.05);
     final inputBgColor = isDark ? const Color(0xFF1E2A38) : const Color(0xFFEFEFEF);
 
     // Datos simulados
@@ -54,17 +54,16 @@ class MermasHistoryScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: backgroundColor,
       appBar: AppBar(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
+        automaticallyImplyLeading: false,
         leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: orangeColor),
+          icon: const Icon(Icons.arrow_back),
           onPressed: () => context.pop(),
         ),
-        title: Text(
-          'Historial de Mermas', // Título corregido
-          style: TextStyle(color: orangeColor, fontSize: 18, fontWeight: FontWeight.bold),
-        ),
-        centerTitle: false,
+        title: const Text('Historial de Mermas'),
+        actions: [
+          AppUserAvatar(),
+          const SizedBox(width: 16),
+        ],
       ),
       body: Stack(
         children: [
@@ -79,7 +78,7 @@ class MermasHistoryScreen extends StatelessWidget {
               style: TextStyle(
                 fontSize: 80,
                 fontWeight: FontWeight.w900,
-                color: isDark ? Colors.white.withOpacity(0.02) : orangeColor.withOpacity(0.05),
+                color: isDark ? Colors.white.withOpacity(0.02) : cyanColor.withOpacity(0.02),
               ),
             ),
           ),
@@ -131,8 +130,8 @@ class MermasHistoryScreen extends StatelessWidget {
                         child: TextField(
                           style: TextStyle(color: textColor, fontSize: 14),
                           decoration: InputDecoration(
-                            hintText: 'Buscar producto o f',
-                            hintStyle: TextStyle(color: subtitleColor, fontSize: 14),
+                            hintText: 'Consulta reportes anteriores de esta sucursal.',
+                            hintStyle: TextStyle(color: subtitleColor, fontSize: 13, height: 1.4),
                             border: InputBorder.none,
                             isDense: true,
                           ),
@@ -141,7 +140,7 @@ class MermasHistoryScreen extends StatelessWidget {
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 10),
                         decoration: BoxDecoration(
-                          color: darkOrangeBtn,
+                          color: cyanColor,
                           borderRadius: BorderRadius.circular(20),
                         ),
                         child: const Text('Filtrar', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)),
@@ -199,7 +198,7 @@ class MermasHistoryScreen extends StatelessWidget {
                       child: Row(
                         children: [
                           if (merma['highlight'])
-                            Container(width: 4, color: darkOrangeBtn)
+                            Container(width: 6, color: cyanColor)
                           else
                             const SizedBox(width: 4),
                           
@@ -217,7 +216,7 @@ class MermasHistoryScreen extends StatelessWidget {
                                           color: inputBgColor,
                                           borderRadius: BorderRadius.circular(12),
                                         ),
-                                        child: Icon(Icons.icecream, color: darkOrangeBtn, size: 24),
+                                        child: Icon(Icons.icecream, color: cyanColor, size: 24),
                                       ),
                                       const SizedBox(height: 12),
                                       Container(
@@ -291,7 +290,7 @@ class MermasHistoryScreen extends StatelessWidget {
                   icon: const Icon(Icons.add_circle, color: Colors.white),
                   label: const Text('Nuevo Reporte de Merma', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 16)),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: darkOrangeBtn,
+                    backgroundColor: cyanColor,
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
                   ),
                 ),

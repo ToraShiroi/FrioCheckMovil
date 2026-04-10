@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 import '../../../shared/presentation/app_drawer.dart';
 
 class TechnicianMapScreen extends StatefulWidget {
@@ -177,15 +178,13 @@ class _TechnicianMapScreenState extends State<TechnicianMapScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, 
                 color: isDark ? Colors.white : Colors.black)),
           ),
-          IconButton(
-            icon: Icon(Icons.refresh, color: isDark ? Colors.white : Colors.black),
-            onPressed: () {
-              // Simulamos refresco rápido
-              _searchController.clear();
-              _filtrarTickets('');
-              setState(() => _selectedTicket = null);
-            },
+          Expanded(
+            child: Text('Mapa del Técnico',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, 
+                color: isDark ? Colors.white : Colors.black)),
           ),
+          const AppUserAvatar(),
+          const SizedBox(width: 8),
         ],
       ),
     );

@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
 import '../../../core/theme/app_theme.dart';
+import '../../shared/presentation/widgets/app_theme_toggle.dart';
 import '../providers/auth_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -130,15 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  IconButton(
-                    icon: Icon(
-                      isDark ? Icons.light_mode : Icons.dark_mode,
-                      color: isDark ? Colors.amber : Colors.blueGrey,
-                    ),
-                    onPressed: () {
-                      ref.read(themeProvider.notifier).toggleTheme(!isDark);
-                    },
-                  ),
+                  const AppThemeToggle(),
                   TextButton.icon(
                     onPressed: () => context.push('/support'),
                     icon: const Icon(Icons.info_outline,
