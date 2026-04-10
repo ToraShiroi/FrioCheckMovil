@@ -22,7 +22,7 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
 
   @override
   Widget build(BuildContext context) {
-    final ticketsAsync = ref.watch(ticketsProvider);
+    final combinedAsync = ref.watch(combinedTechnicianDataProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final backgroundColor = isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA);
@@ -41,7 +41,7 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
         title: Text('Ruta Técnica del Día',
             style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
       ),
-      body: ticketsAsync.when(
+      body: combinedAsync.when(
         loading: () => Center(child: CircularProgressIndicator(color: primaryCyan)),
         error: (err, stack) => Center(
           child: Column(
@@ -52,25 +52,26 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
               Text('Error al cargar la ruta: $err', style: TextStyle(color: primaryText)),
               const SizedBox(height: 16),
               ElevatedButton(
-                onPressed: () => ref.refresh(ticketsProvider),
+                onPressed: () => ref.refresh(combinedTechnicianDataProvider),
                 child: const Text('Reintentar'),
               )
             ],
           ),
         ),
-        data: (tickets) {
+        data: (allData) {
           // Filtrar por búsqueda
-          final filtered = tickets.where((t) {
+          final filtered = allData.where((item) {
             final query = _searchQuery.toLowerCase();
-            return t['name'].toString().toLowerCase().contains(query) ||
-                   t['issue'].toString().toLowerCase().contains(query) ||
-                   t['id'].toString().toLowerCase().contains(query);
+            return item['name'].toString().toLowerCase().contains(query) ||
+                   item['issue'].toString().toLowerCase().contains(query) ||
+                   item['id'].toString().toLowerCase().contains(query);
           }).toList();
 
-          final pendingVisits = filtered.where((t) => t['status'] != 'COMPLETADO' && t['status'] != 'CLOSED').toList();
-          final completedVisits = filtered.where((t) => t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED').toList();
+          final pendingTickets = filtered.where((t) => t['type'] == 'ticket' && t['status'] != 'COMPLETADO' && t['status'] != 'CLOSED').toList();
+          final completedTickets = filtered.where((t) => t['type'] == 'ticket' && (t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED')).toList();
+          final sectors = filtered.where((t) => t['type'] == 'sector').toList();
 
-          return _buildBody(context, pendingVisits, completedVisits, isDark, primaryCyan, primaryText);
+          return _buildBody(context, pendingTickets, completedTickets, sectors, isDark, primaryCyan, primaryText);
         },
       ),
     );
@@ -80,6 +81,7 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
     BuildContext context, 
     List<Map<String, dynamic>> pending, 
     List<Map<String, dynamic>> completed, 
+    List<Map<String, dynamic>> sectors,
     bool isDark, 
     Color primaryCyan, 
     Color primaryText
@@ -88,7 +90,9 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
     final inputBgColor = isDark ? const Color(0xFF1E2A38) : Colors.white;
     final greenColor = const Color(0xFF10B981);
+    final blueColor = Colors.blue;
 
+    // Solo contamos tickets para el progreso de la ruta obligatoria
     int totales = pending.length + completed.length;
     int completadosCount = completed.length;
     double progress = totales > 0 ? (completadosCount / totales) : 0.0;
@@ -98,9 +102,11 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // 1. TARJETA DE PROGRESO
-          _buildProgressCard(isDark, cardColor, secondaryText, primaryText, primaryCyan, completadosCount, totales, progress, pending.length),
-          const SizedBox(height: 24),
+          // 1. TARJETA DE PROGRESO (Solo si hay tickets)
+          if (totales > 0) ...[
+            _buildProgressCard(isDark, cardColor, secondaryText, primaryText, primaryCyan, completadosCount, totales, progress, pending.length),
+            const SizedBox(height: 24),
+          ],
 
           // 2. BUSCADOR
           TextField(
@@ -126,25 +132,32 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
           ),
           const SizedBox(height: 32),
 
-          // 3. PRÓXIMAS VISITAS
+          // 3. PRÓXIMAS VISITAS (TICKETS PENDIENTES)
           if (pending.isNotEmpty) ...[
-            _buildSectionTitle('PRÓXIMAS MANTENCIONES', secondaryText),
+            _buildSectionTitle('TICKETS PENDIENTES', secondaryText),
             ...pending.map((visit) => _buildVisitCard(context, visit, isDark, primaryCyan, primaryText, secondaryText, cardColor)),
             const SizedBox(height: 24),
           ],
 
-          // 4. COMPLETADOS
+          // 4. LOCALES REGISTRADOS (SECTORES)
+          if (sectors.isNotEmpty) ...[
+            _buildSectionTitle('TODOS LOS LOCALES (REGISTROS)', secondaryText),
+            ...sectors.map((visit) => _buildVisitCard(context, visit, isDark, blueColor, primaryText, secondaryText, cardColor)),
+            const SizedBox(height: 24),
+          ],
+
+          // 5. COMPLETADOS
           if (completed.isNotEmpty) ...[
-            _buildSectionTitle('COMPLETADOS', secondaryText),
+            _buildSectionTitle('TRABAJOS COMPLETADOS', secondaryText),
             ...completed.map((visit) => _buildVisitCard(context, visit, isDark, greenColor, primaryText, secondaryText, cardColor)),
             const SizedBox(height: 24),
           ],
            
-          if (pending.isEmpty && completed.isEmpty)
+          if (pending.isEmpty && completed.isEmpty && sectors.isEmpty)
             Center(
               child: Padding(
                 padding: const EdgeInsets.only(top: 40),
-                child: Text('No hay inspecciones asignadas',
+                child: Text('No hay registros cargados',
                   style: TextStyle(color: secondaryText)),
               ),
             ),
@@ -220,8 +233,10 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
     final String address = visit['address']?.toString() ?? '';
     final String urgency = visit['urgency']?.toString() ?? '';
     final String issue = visit['issue']?.toString() ?? '';
+    final String type = visit['type']?.toString() ?? 'ticket';
 
     final bool isCompleted = status == 'COMPLETADO' || status == 'CLOSED';
+    final bool isSector = type == 'sector';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -253,7 +268,7 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
                           child: Text(status, style: TextStyle(color: accentColor, fontSize: 10, fontWeight: FontWeight.bold)),
                         ),
                         const SizedBox(width: 8),
-                        if (urgency == 'URGENTE' || urgency == 'HIGH')
+                        if (!isSector && (urgency == 'URGENTE' || urgency == 'HIGH'))
                           Container(
                             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
                             decoration: BoxDecoration(color: Colors.red.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),

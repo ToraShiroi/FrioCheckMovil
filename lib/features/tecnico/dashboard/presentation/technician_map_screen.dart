@@ -75,19 +75,30 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
     }
   }
 
-  Set<Marker> _createMarkers(List<Map<String, dynamic>> tickets) {
-    return tickets.where((t) => t['lat'] != 0 && t['lng'] != 0).map((ticket) {
-      final isVisited = ticket['status'] == 'COMPLETADO' || ticket['status'] == 'CLOSED';
-      final pos = LatLng(ticket['lat'], ticket['lng']);
+  Set<Marker> _createMarkers(List<Map<String, dynamic>> items) {
+    return items.where((t) => t['lat'] != 0 && t['lng'] != 0).map((item) {
+      final isTicket = item['type'] == 'ticket';
+      final isVisited = item['status'] == 'COMPLETADO' || item['status'] == 'CLOSED';
+      final isUrgente = item['urgency'] == 'URGENTE' || item['urgency'] == 'HIGH';
+      final pos = LatLng(item['lat'], item['lng']);
+      
+      double hue = BitmapDescriptor.hueAzure; // Azul para sectores (Locales)
+      if (isTicket) {
+        if (isVisited) {
+          hue = BitmapDescriptor.hueGreen;
+        } else if (isUrgente) {
+          hue = BitmapDescriptor.hueRed;
+        } else {
+          hue = BitmapDescriptor.hueCyan;
+        }
+      }
       
       return Marker(
-        markerId: MarkerId(ticket['id']),
+        markerId: MarkerId(item['id']),
         position: pos,
-        icon: BitmapDescriptor.defaultMarkerWithHue(
-          isVisited ? BitmapDescriptor.hueGreen : BitmapDescriptor.hueRed,
-        ),
+        icon: BitmapDescriptor.defaultMarkerWithHue(hue),
         onTap: () {
-          setState(() => _selectedTicket = ticket);
+          setState(() => _selectedTicket = item);
           mapController.animateCamera(CameraUpdate.newLatLngZoom(pos, 15.0));
         },
       );
@@ -96,14 +107,14 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final ticketsAsync = ref.watch(ticketsProvider);
+    final combinedAsync = ref.watch(combinedTechnicianDataProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     return Scaffold(
       backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
       drawer: const AppDrawer(currentRoute: '/technician-map'),
-      body: ticketsAsync.when(
+      body: combinedAsync.when(
         loading: () => Stack(
           children: [
             _buildMapSkeleton(),
@@ -111,20 +122,20 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
           ],
         ),
         error: (err, stack) => Center(child: Text('Error: $err')),
-        data: (allTickets) {
-          final filteredTickets = allTickets.where((t) {
+        data: (allData) {
+          final filteredItems = allData.where((item) {
             final q = _searchQuery.toLowerCase();
-            return t['name'].toString().toLowerCase().contains(q) || 
-                   t['address'].toString().toLowerCase().contains(q);
+            return item['name'].toString().toLowerCase().contains(q) || 
+                   item['address'].toString().toLowerCase().contains(q);
           }).toList();
 
           return Stack(
             children: [
               // MAPA
               GoogleMap(
-                onMapCreated: (ctrl) => _onMapCreated(ctrl, filteredTickets),
+                onMapCreated: (ctrl) => _onMapCreated(ctrl, filteredItems),
                 initialCameraPosition: CameraPosition(target: _center, zoom: 13.5),
-                markers: _createMarkers(filteredTickets),
+                markers: _createMarkers(filteredItems),
                 myLocationEnabled: true,
                 myLocationButtonEnabled: false,
                 zoomControlsEnabled: false,
@@ -138,10 +149,10 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
               Positioned(top: 50, left: 20, right: 20, child: _buildHeader(isDark)),
 
               // BUSCADOR
-              Positioned(top: 115, left: 20, right: 20, child: _buildSearchBar(isDark, filteredTickets)),
+              Positioned(top: 115, left: 20, right: 20, child: _buildSearchBar(isDark, filteredItems)),
 
               // INDICADOR DE RUTA
-              Positioned(top: 180, left: 20, child: _buildRouteIndicator(isDark, allTickets)),
+              Positioned(top: 180, left: 20, child: _buildRouteIndicator(isDark, allData)),
 
               // BOTÓN FLOTANTE
               Positioned(

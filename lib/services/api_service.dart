@@ -251,43 +251,59 @@ class ApiService {
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
+        debugPrint('=== RAW TICKETS RECEIVED: ${response.body} ===');
         final decoded = jsonDecode(response.body);
         List<dynamic> dataArray = [];
         if (decoded is List) {
           dataArray = decoded;
         } else if (decoded is Map && decoded.containsKey('data')) {
           dataArray = decoded['data'];
+        } else if (decoded is Map && decoded.containsKey('items')) {
+          dataArray = decoded['items'];
         }
 
         final List<Map<String, dynamic>> tickets = [];
         for (var item in dataArray) {
           final ticket = item as Map<String, dynamic>;
           
-          // Extraer coordenadas si existen (pueden venir en el objeto asset -> location o directas)
+          // Mapeo flexible para coordenadas (lat/latitude, lng/longitude)
           double lat = 0.0;
           double lng = 0.0;
           
-          // Asumimos que el backend puede enviar latitude/longitude en el ticket o en el asset relacionado
-          if (ticket['latitude'] != null) {
-            lat = double.tryParse(ticket['latitude'].toString()) ?? 0.0;
-            lng = double.tryParse(ticket['longitude'].toString()) ?? 0.0;
-          } else if (ticket['asset'] != null && ticket['asset']['lat'] != null) {
-             lat = double.tryParse(ticket['asset']['lat'].toString()) ?? 0.0;
-             lng = double.tryParse(ticket['asset']['lng'].toString()) ?? 0.0;
+          final rawLat = ticket['latitude'] ?? ticket['lat'];
+          final rawLng = ticket['longitude'] ?? ticket['lng'];
+
+          if (rawLat != null && rawLng != null) {
+            lat = double.tryParse(rawLat.toString()) ?? 0.0;
+            lng = double.tryParse(rawLng.toString()) ?? 0.0;
+          } else if (ticket['asset'] != null) {
+            final asset = ticket['asset'] as Map<String, dynamic>;
+            final assetLat = asset['latitude'] ?? asset['lat'];
+            final assetLng = asset['longitude'] ?? asset['lng'];
+            if (assetLat != null && assetLng != null) {
+              lat = double.tryParse(assetLat.toString()) ?? 0.0;
+              lng = double.tryParse(assetLng.toString()) ?? 0.0;
+            }
           }
 
+          // Mapeo flexible para nombres (client_name, clientName)
+          final clientName = ticket['client_name'] ?? ticket['clientName'];
+          final locationName = ticket['asset'] != null ? (ticket['asset']['location_name'] ?? ticket['asset']['locationName']) : null;
+          final title = ticket['title'] ?? 'Incidencia sin título';
+          
           tickets.add({
-            'id': ticket['id'] ?? 'N/A',
-            'name': ticket['client_name'] ?? (ticket['asset'] != null ? ticket['asset']['location_name'] : 'Local Desconocido'),
+            'id': ticket['id']?.toString() ?? 'N/A',
+            'name': clientName ?? locationName ?? 'Local no especificado',
             'address': ticket['address'] ?? (ticket['asset'] != null ? ticket['asset']['address'] : 'Sin dirección'),
-            'issue': ticket['title'] ?? 'Sin título',
+            'issue': title,
             'urgency': (ticket['priority'] ?? 'low').toString().toUpperCase(),
             'status': (ticket['status'] ?? 'PENDIENTE').toString().toUpperCase(),
-            'time': ticket['scheduled_time'] ?? '', // Si el backend envía hora programada
+            'time': ticket['scheduled_time'] ?? ticket['scheduledTime'] ?? '', 
             'lat': lat,
             'lng': lng,
           });
         }
+        debugPrint('=== TICKETS MAPEADOS: ${tickets.length} ===');
         return tickets;
       }
       return [];
