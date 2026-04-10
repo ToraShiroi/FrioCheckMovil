@@ -101,7 +101,9 @@ class _TechnicianHomeBody extends ConsumerWidget {
       error: (err, stack) => Center(child: Text('Error: $err')),
       data: (allData) {
         final totalVisits = allData.length;
-        final nextJob = allData.isNotEmpty ? allData.first : null;
+        // Priorizar tickets pendientes para el "Siguiente Trabajo"
+        final tickets = allData.where((item) => item['type'] == 'ticket').toList();
+        final nextJob = tickets.isNotEmpty ? tickets.first : (allData.isNotEmpty ? allData.first : null);
 
         return SingleChildScrollView(
           padding: const EdgeInsets.all(24.0),
@@ -110,9 +112,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
             children: [
               AppSectionHeader(
                 title: 'Hola, $userName',
-                subtitle: totalVisits > 0 
-                  ? 'Tienes $totalVisits locales/tickets en tu zona hoy.'
-                  : 'No tienes visitas programadas para hoy.',
+                subtitle: 'Resumen de Actividad', // Igual al vendedor
               ),
               const SizedBox(height: 32),
 
@@ -130,7 +130,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
               
               const SizedBox(height: 32),
 
-              const AppSectionLabel(label: 'ACCIONES TÉCNICAS'),
+              const AppSectionLabel(label: 'ACCIONES RÁPIDAS'), // Igual al vendedor
               const SizedBox(height: 12),
               Row(
                 children: [
@@ -144,8 +144,8 @@ class _TechnicianHomeBody extends ConsumerWidget {
                   const SizedBox(width: 12),
                   Expanded(
                     child: AppQuickAction(
-                      label: 'Mapa Clientes',
-                      icon: Icons.map_outlined,
+                      label: 'Mapa', // Simplificado igual al vendedor
+                      icon: Icons.map,
                       onTap: () => context.push('/technician-map'),
                     ),
                   ),
@@ -154,11 +154,9 @@ class _TechnicianHomeBody extends ConsumerWidget {
 
               const SizedBox(height: 32),
 
-              if (nextJob != null) ...[
-                const AppSectionLabel(label: 'SIGUIENTE TRABAJO (MÁS CERCANO)'),
-                const SizedBox(height: 12),
-                _buildJobCard(context, isDark, nextJob, totalVisits),
-              ],
+              const AppSectionLabel(label: 'RUTA DEL DÍA'), // Igual al vendedor
+              const SizedBox(height: 12),
+              _buildJobCard(context, isDark, nextJob, totalVisits),
               
               const SizedBox(height: 40),
             ],
@@ -168,19 +166,52 @@ class _TechnicianHomeBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildJobCard(BuildContext context, bool isDark, Map<String, dynamic> job, int total) {
+  Widget _buildJobCard(BuildContext context, bool isDark, Map<String, dynamic>? job, int total) {
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
 
-    final String name = job['name'] ?? 'Local desconocido';
+    if (job == null) {
+      return InkWell(
+        onTap: () => context.push('/technician-route'),
+        borderRadius: BorderRadius.circular(16),
+        child: Container(
+          padding: const EdgeInsets.all(20), // Ajustado a 20 como vendedor
+          decoration: BoxDecoration(
+            color: cardColor,
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
+          ),
+          child: Column(
+            children: [
+               Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Row(
+                    children: [
+                      Icon(Icons.circle, color: cyanColor, size: 8),
+                      const SizedBox(width: 8),
+                      const Text('Próxima Parada', style: TextStyle(fontWeight: FontWeight.bold)),
+                    ],
+                  ),
+                  Text('0 pendientes', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                ],
+              ),
+              const SizedBox(height: 16),
+              const Text('No hay rutas hoy', style: TextStyle(color: Colors.grey)),
+            ],
+          ),
+        ),
+      );
+    }
+
+    final String name = job['name'] ?? 'Local';
     final String distance = job['distance'] ?? '---';
-    final String time = job['time']?.toString().isNotEmpty == true ? job['time'] : 'En ruta';
 
     return InkWell(
       onTap: () => context.push('/technician-route'),
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(20),
+        padding: const EdgeInsets.all(20), // Ajustado
         decoration: BoxDecoration(
           color: cardColor,
           borderRadius: BorderRadius.circular(16),
@@ -195,10 +226,10 @@ class _TechnicianHomeBody extends ConsumerWidget {
                   children: [
                     Icon(Icons.circle, color: cyanColor, size: 8),
                     const SizedBox(width: 8),
-                    const Text('Rutas del Día', style: TextStyle(fontWeight: FontWeight.bold)),
+                    const Text('Próxima Parada', style: TextStyle(fontWeight: FontWeight.bold)), // Igual al vendedor
                   ],
                 ),
-                Text('$total registros', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                Text('$total pendientes', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), // Igual al vendedor
               ],
             ),
             const SizedBox(height: 16),
@@ -218,7 +249,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text('$time • A $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                      Text('Visita pendiente • A $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), // Estilo vendedor + distancia
                     ],
                   ),
                 ),
