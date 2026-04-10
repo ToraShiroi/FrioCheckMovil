@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'technician_map_screen.dart';
 import 'technician_inventory_screen.dart';
+import 'technician_visit_provider.dart';
 import '../../../shared/presentation/shared_credential_screen.dart';
 import '../../../shared/presentation/app_drawer.dart';
 import '../../../shared/presentation/widgets/app_user_avatar.dart';
@@ -25,7 +26,6 @@ class _TechnicianDashboardScreenState extends ConsumerState<TechnicianDashboardS
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
-    // VISTAS DEL MENÚ INFERIOR
     final List<Widget> pages = [
       const _TechnicianHomeBody(),
       const TechnicianInventoryScreen(),
@@ -37,16 +37,8 @@ class _TechnicianDashboardScreenState extends ConsumerState<TechnicianDashboardS
         currentRoute: _selectedIndex == 0 
             ? '/technician-dashboard' 
             : (_selectedIndex == 1 ? '/technician-inventory' : ''),
-        onHomeTapped: () {
-          setState(() {
-            _selectedIndex = 0;
-          });
-        },
-        onInventoryTapped: () {
-          setState(() {
-            _selectedIndex = 1;
-          });
-        },
+        onHomeTapped: () => setState(() => _selectedIndex = 0),
+        onInventoryTapped: () => setState(() => _selectedIndex = 1),
       ),
       appBar: AppBar(
         automaticallyImplyLeading: false,
@@ -58,7 +50,7 @@ class _TechnicianDashboardScreenState extends ConsumerState<TechnicianDashboardS
         ),
         title: const Text('FrioCheck Técnico'),
         actions: [
-          AppUserAvatar(),
+          const AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),
@@ -102,69 +94,87 @@ class _TechnicianHomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Técnico';
+    final combinedAsync = ref.watch(combinedTechnicianDataProvider);
 
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(24.0),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          AppSectionHeader(
-            title: 'Hola, $userName',
-            subtitle: 'Tienes 3 visitas programadas para hoy.',
-          ),
-          const SizedBox(height: 32),
+    return combinedAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(child: Text('Error: $err')),
+      data: (allData) {
+        final totalVisits = allData.length;
+        final nextJob = allData.isNotEmpty ? allData.first : null;
 
-          AppMainBanner(
-            title: 'Check-in / Escanear Local',
-            subtitle: 'Inicia tu visita técnica escaneando el tag del local',
-            icon: Icons.nfc,
-            onTap: () {
-              context.push('/nfc-scan', extra: {
-                'isEndingVisit': false,
-                'role': 'technician',
-              });
-            },
-          ),
-          
-          const SizedBox(height: 32),
-
-          const AppSectionLabel(label: 'ACCIONES TÉCNICAS'),
-          const SizedBox(height: 12),
-          Row(
+        return SingleChildScrollView(
+          padding: const EdgeInsets.all(24.0),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Expanded(
-                child: AppQuickAction(
-                  label: 'Reemplazo NFC',
-                  icon: Icons.settings_input_antenna_rounded,
-                  onTap: () => context.push('/nfc-writer'),
-                ),
+              AppSectionHeader(
+                title: 'Hola, $userName',
+                subtitle: totalVisits > 0 
+                  ? 'Tienes $totalVisits locales/tickets en tu zona hoy.'
+                  : 'No tienes visitas programadas para hoy.',
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: AppQuickAction(
-                  label: 'Mapa Clientes',
-                  icon: Icons.map_outlined,
-                  onTap: () => context.push('/technician-map'),
-                ),
+              const SizedBox(height: 32),
+
+              AppMainBanner(
+                title: 'Check-in / Escanear Local',
+                subtitle: 'Inicia tu visita técnica escaneando el tag del local',
+                icon: Icons.nfc,
+                onTap: () {
+                  context.push('/nfc-scan', extra: {
+                    'isEndingVisit': false,
+                    'role': 'technician',
+                  });
+                },
               ),
+              
+              const SizedBox(height: 32),
+
+              const AppSectionLabel(label: 'ACCIONES TÉCNICAS'),
+              const SizedBox(height: 12),
+              Row(
+                children: [
+                  Expanded(
+                    child: AppQuickAction(
+                      label: 'Reemplazo NFC',
+                      icon: Icons.settings_input_antenna_rounded,
+                      onTap: () => context.push('/nfc-writer'),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: AppQuickAction(
+                      label: 'Mapa Clientes',
+                      icon: Icons.map_outlined,
+                      onTap: () => context.push('/technician-map'),
+                    ),
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 32),
+
+              if (nextJob != null) ...[
+                const AppSectionLabel(label: 'SIGUIENTE TRABAJO (MÁS CERCANO)'),
+                const SizedBox(height: 12),
+                _buildJobCard(context, isDark, nextJob, totalVisits),
+              ],
+              
+              const SizedBox(height: 40),
             ],
           ),
-
-          const SizedBox(height: 32),
-
-          const AppSectionLabel(label: 'SIGUIENTE TRABAJO'),
-          const SizedBox(height: 12),
-          _buildJobCard(context, isDark),
-          
-          const SizedBox(height: 40),
-        ],
-      ),
+        );
+      },
     );
   }
 
-  Widget _buildJobCard(BuildContext context, bool isDark) {
+  Widget _buildJobCard(BuildContext context, bool isDark, Map<String, dynamic> job, int total) {
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
+
+    final String name = job['name'] ?? 'Local desconocido';
+    final String distance = job['distance'] ?? '---';
+    final String time = job['time']?.toString().isNotEmpty == true ? job['time'] : 'En ruta';
 
     return InkWell(
       onTap: () => context.push('/technician-route'),
@@ -188,7 +198,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     const Text('Rutas del Día', style: TextStyle(fontWeight: FontWeight.bold)),
                   ],
                 ),
-                Text('3 clientes', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                Text('$total registros', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
               ],
             ),
             const SizedBox(height: 16),
@@ -200,15 +210,15 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     color: cyanColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(Icons.storefront, color: cyanColor, size: 20),
+                  child: Icon(job['type'] == 'sector' ? Icons.storefront : Icons.build_outlined, color: cyanColor, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Mini Market Los Pinos', style: TextStyle(fontWeight: FontWeight.bold)),
-                      Text('10:30 AM • A 2.5 km', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
+                      Text(name, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
+                      Text('$time • A $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
                     ],
                   ),
                 ),
