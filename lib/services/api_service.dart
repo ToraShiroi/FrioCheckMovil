@@ -232,6 +232,72 @@ class ApiService {
   }
 
   /// ========================================================
+  /// OBTENER TICKETS ASIGNADOS AL TÉCNICO (Ruta del Día)
+  /// ========================================================
+  Future<List<Map<String, dynamic>>> obtenerTicketsTecnico() async {
+    try {
+      final token = await getToken();
+      if (token == null) return [];
+
+      final url = Uri.parse('$baseUrl/v1/tickets');
+      debugPrint('=== GET TICKETS TÉCNICO API: $url ===');
+
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        List<dynamic> dataArray = [];
+        if (decoded is List) {
+          dataArray = decoded;
+        } else if (decoded is Map && decoded.containsKey('data')) {
+          dataArray = decoded['data'];
+        }
+
+        final List<Map<String, dynamic>> tickets = [];
+        for (var item in dataArray) {
+          final ticket = item as Map<String, dynamic>;
+          
+          // Extraer coordenadas si existen (pueden venir en el objeto asset -> location o directas)
+          double lat = 0.0;
+          double lng = 0.0;
+          
+          // Asumimos que el backend puede enviar latitude/longitude en el ticket o en el asset relacionado
+          if (ticket['latitude'] != null) {
+            lat = double.tryParse(ticket['latitude'].toString()) ?? 0.0;
+            lng = double.tryParse(ticket['longitude'].toString()) ?? 0.0;
+          } else if (ticket['asset'] != null && ticket['asset']['lat'] != null) {
+             lat = double.tryParse(ticket['asset']['lat'].toString()) ?? 0.0;
+             lng = double.tryParse(ticket['asset']['lng'].toString()) ?? 0.0;
+          }
+
+          tickets.add({
+            'id': ticket['id'] ?? 'N/A',
+            'name': ticket['client_name'] ?? (ticket['asset'] != null ? ticket['asset']['location_name'] : 'Local Desconocido'),
+            'address': ticket['address'] ?? (ticket['asset'] != null ? ticket['asset']['address'] : 'Sin dirección'),
+            'issue': ticket['title'] ?? 'Sin título',
+            'urgency': (ticket['priority'] ?? 'low').toString().toUpperCase(),
+            'status': (ticket['status'] ?? 'PENDIENTE').toString().toUpperCase(),
+            'time': ticket['scheduled_time'] ?? '', // Si el backend envía hora programada
+            'lat': lat,
+            'lng': lng,
+          });
+        }
+        return tickets;
+      }
+      return [];
+    } catch (e) {
+      debugPrint('Error en obtenerTicketsTecnico: $e');
+      return [];
+    }
+  }
+
+  /// ========================================================
   /// BUSCAR MÁQUINA POR SERIAL (Para Reemplazo NFC)
   /// ========================================================
   Future<Map<String, dynamic>?> getMachineBySerial(String serial) async {

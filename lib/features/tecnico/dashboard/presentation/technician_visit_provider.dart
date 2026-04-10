@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../../services/api_service.dart';
 
 enum MachineStatus { pendiente, enProgreso, listo }
 
@@ -50,4 +51,9 @@ class TechnicianVisitNotifier extends StateNotifier<List<MachineState>> {
 
 final technicianVisitProvider = StateNotifierProvider<TechnicianVisitNotifier, List<MachineState>>((ref) {
   return TechnicianVisitNotifier();
+});
+
+// NUEVO PROVIDER PARA LA RUTA DEL DÍA (DATOS REALES)
+final ticketsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+  return ApiService().obtenerTicketsTecnico();
 });
