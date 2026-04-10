@@ -2,7 +2,7 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
-import '../../shared/presentation/widgets/app_user_avatar.dart';
+import '../../../shared/presentation/widgets/app_user_avatar.dart';
 
 class RequestSupportScreen extends StatefulWidget {
   const RequestSupportScreen({super.key});
