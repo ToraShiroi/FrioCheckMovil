@@ -1,5 +1,8 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:geolocator/geolocator.dart';
+import 'package:flutter/foundation.dart';
 import '../../../../services/api_service.dart';
+import '../../../../core/platform/location_service.dart';
 
 enum MachineStatus { pendiente, enProgreso, listo }
 
@@ -53,45 +56,80 @@ final technicianVisitProvider = StateNotifierProvider<TechnicianVisitNotifier, L
   return TechnicianVisitNotifier();
 });
 
-// NUEVO PROVIDER PARA LA RUTA DEL DÍA (DATOS REALES - TICKETS)
+// PROVIDER PARA TICKETS REALES
 final ticketsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ApiService().obtenerTicketsTecnico();
 });
 
-// NUEVO PROVIDER PARA TODOS LOS SECTORES (DATOS QUE VE EL VENDEDOR)
+// PROVIDER PARA TODOS LOS SECTORES (LOCALES)
 final allSectorsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   return ApiService().obtenerMinoristasMapa();
 });
 
-// PROVIDER COMBINADO: Fusiona Tickets y Sectores para el Técnico
+// PROVIDER COMBINADO CON CÁLCULO DE DISTANCIA
 final combinedTechnicianDataProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
   final tickets = await ref.watch(ticketsProvider.future);
   final sectors = await ref.watch(allSectorsProvider.future);
   
-  // Usamos un Map para evitar duplicados si un ticket ya referencia a un sector
-  // La clave será las coordenadas aprox o el nombre del local
+  // 1. Obtener ubicación actual para distancias
+  Position? userPos;
+  try {
+    userPos = await LocationService().getCurrentLocation();
+  } catch (e) {
+    debugPrint('Error obteniendo ubicación para técnico: $e');
+  }
+
   final Map<String, Map<String, dynamic>> combined = {};
 
-  // Primero añadimos los sectores como "Locales Generales"
+  // 2. Procesar Sectores
   for (var s in sectors) {
     final key = s['name'].toString().toLowerCase();
     combined[key] = {
       ...s,
       'type': 'sector',
-      'status': 'LOGISTICA', // Etiqueta para locales sin tickets
+      'status': 'LOGISTICA',
       'issue': 'Información del Local',
     };
   }
 
-  // Luego sobreescribimos o añadimos los tickets (tienen prioridad de atención)
+  // 3. Procesar Tickets (Prioridad)
   for (var t in tickets) {
     final key = t['name'].toString().toLowerCase();
     combined[key] = {
       ...t,
       'type': 'ticket',
-      // Mantenemos el status del ticket (PENDIENTE, URGENTE, etc)
     };
   }
 
-  return combined.values.toList();
+  final List<Map<String, dynamic>> resultList = combined.values.toList();
+
+  // 4. Calcular distancias reales
+  for (var item in resultList) {
+    if (userPos != null && item['lat'] != null && item['lng'] != null && item['lat'] != 0) {
+      double distanceInMeters = Geolocator.distanceBetween(
+        userPos.latitude,
+        userPos.longitude,
+        item['lat'],
+        item['lng']
+      );
+      item['raw_distance'] = distanceInMeters;
+      item['distance'] = _formatDistancia(distanceInMeters);
+    } else {
+      item['raw_distance'] = 999999.0;
+      item['distance'] = '---';
+    }
+  }
+
+  // 5. Ordenar por cercanía
+  resultList.sort((a, b) => (a['raw_distance'] as double).compareTo(b['raw_distance'] as double));
+
+  return resultList;
 });
+
+String _formatDistancia(double meters) {
+  if (meters >= 1000) {
+    return "${(meters / 1000).toStringAsFixed(1)} km";
+  } else {
+    return "${meters.round()} m";
+  }
+}

@@ -21,6 +21,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
   final TextEditingController _searchController = TextEditingController();
   final LatLng _center = const LatLng(-33.3752, -70.6506); 
   String _searchQuery = '';
+  bool _hasInitialCentered = false;
 
   @override
   void initState() {
@@ -59,18 +60,20 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
     }
   }
 
-  void _onMapCreated(GoogleMapController controller, List<Map<String, dynamic>> tickets) {
+  void _onMapCreated(GoogleMapController controller, List<Map<String, dynamic>> items) {
     mapController = controller;
-    if (widget.filterName != null && tickets.isNotEmpty) {
-      final firstMatch = tickets.firstWhere(
-        (t) => t['name'].toString().toLowerCase().contains(widget.filterName!.toLowerCase()) || 
-               t['id'].toString().toLowerCase() == widget.filterName!.toLowerCase(),
-        orElse: () => tickets.first
-      );
+    if (!_hasInitialCentered && items.isNotEmpty) {
+      final targetItem = widget.filterName != null 
+        ? items.firstWhere(
+            (t) => t['name'].toString().toLowerCase().contains(widget.filterName!.toLowerCase()),
+            orElse: () => items.first
+          )
+        : items.first; // El primero es el más cercano por el provider
       
-      mapController.animateCamera(CameraUpdate.newLatLngZoom(LatLng(firstMatch['lat'], firstMatch['lng']), 16));
+      mapController.animateCamera(CameraUpdate.newLatLngZoom(LatLng(targetItem['lat'], targetItem['lng']), 15));
       setState(() {
-        _selectedTicket = firstMatch;
+        _selectedTicket = targetItem;
+        _hasInitialCentered = true;
       });
     }
   }
@@ -242,8 +245,8 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
   }
 
   Widget _buildRouteIndicator(bool isDark, List<Map<String, dynamic>> tickets) {
-    int total = tickets.length;
-    int visitados = tickets.where((t) => t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED').length;
+    int total = tickets.where((t) => t['type'] == 'ticket').length;
+    int visitados = tickets.where((t) => t['type'] == 'ticket' && (t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED')).length;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -273,6 +276,8 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
 
     final urgency = _selectedTicket!['urgency']?.toString() ?? 'LOW';
     final isUrgente = urgency == 'URGENTE' || urgency == 'HIGH';
+    final type = _selectedTicket!['type'] ?? 'ticket';
+    final distance = _selectedTicket!['distance'] ?? '---';
 
     return Container(
       padding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
@@ -299,20 +304,34 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
                   color: (isUrgente ? redAlertColor : cyanColor).withOpacity(0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: Text(urgency, 
+                child: Text(type == 'sector' ? 'LOCAL REGISTRADO' : urgency, 
                   style: TextStyle(color: isUrgente ? redAlertColor : cyanColor, fontSize: 10, fontWeight: FontWeight.bold)
                 ),
               ),
               IconButton(icon: const Icon(Icons.close, size: 20), onPressed: () => setState(() => _selectedTicket = null)),
             ],
           ),
-          Text(_selectedTicket!['name'], style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
+          const SizedBox(height: 8),
           Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.location_on_outlined, color: secondaryText, size: 14),
-              const SizedBox(width: 4),
-              Expanded(child: Text(_selectedTicket!['address'], style: TextStyle(color: secondaryText, fontSize: 13))),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(_selectedTicket!['name'], style: TextStyle(color: primaryText, fontSize: 20, fontWeight: FontWeight.bold)),
+                    const SizedBox(height: 4),
+                    Row(
+                      children: [
+                        Icon(Icons.location_on_outlined, color: secondaryText, size: 14),
+                        const SizedBox(width: 4),
+                        Expanded(child: Text(_selectedTicket!['address'], style: TextStyle(color: secondaryText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+              _buildDistanceBadge(distance, cyanColor),
             ],
           ),
           const SizedBox(height: 12),
@@ -321,23 +340,63 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
             decoration: BoxDecoration(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100, borderRadius: BorderRadius.circular(12)),
             child: Row(
               children: [
-                Icon(Icons.build_circle_outlined, color: cyanColor, size: 20),
+                Icon(type == 'sector' ? Icons.store_outlined : Icons.build_circle_outlined, color: cyanColor, size: 20),
                 const SizedBox(width: 12),
                 Expanded(child: Text(_selectedTicket!['issue'], style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600))),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: () => _openNavigationApp(_selectedTicket!['lat'], _selectedTicket!['lng']),
-              icon: const Icon(Icons.navigation_rounded, color: Colors.white),
-              label: const Text('Comenzar Ruta', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-              style: ElevatedButton.styleFrom(backgroundColor: cyanColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-            ),
+          // FILA DE BOTONES: Perfil y Navegar
+          Row(
+            children: [
+              Expanded(
+                flex: 2,
+                child: SizedBox(
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: () => context.push('/simple-profile'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: cyanColor,
+                      side: BorderSide(color: cyanColor, width: 1.5),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+                    ),
+                    child: const Text('Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                flex: 3,
+                child: SizedBox(
+                  height: 52,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _openNavigationApp(_selectedTicket!['lat'], _selectedTicket!['lng']),
+                    icon: const Icon(Icons.navigation_rounded, color: Colors.white),
+                    label: const Text('Navegar', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+                    style: ElevatedButton.styleFrom(backgroundColor: cyanColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+                  ),
+                ),
+              ),
+            ],
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildDistanceBadge(String distance, Color cyanColor) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+      decoration: BoxDecoration(
+        color: cyanColor.withOpacity(0.1),
+        borderRadius: BorderRadius.circular(14),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(distance, style: TextStyle(color: cyanColor, fontWeight: FontWeight.bold, fontSize: 18)),
+          Text('DISTANCIA', style: TextStyle(color: cyanColor, fontSize: 9, fontWeight: FontWeight.bold)),
         ],
       ),
     );

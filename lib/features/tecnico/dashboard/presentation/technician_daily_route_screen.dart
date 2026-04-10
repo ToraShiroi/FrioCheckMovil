@@ -281,9 +281,32 @@ class _TechnicianDailyRouteScreenState extends ConsumerState<TechnicianDailyRout
                   ],
                 ),
                 const SizedBox(height: 16),
-                Text(name, style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
-                const SizedBox(height: 4),
-                Text(issue, style: TextStyle(color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8), fontSize: 13, fontWeight: FontWeight.w600)),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(name, style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+                          const SizedBox(height: 4),
+                          Text(issue, style: TextStyle(color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8), fontSize: 13, fontWeight: FontWeight.w600)),
+                        ],
+                      ),
+                    ),
+                    if (visit['distance'] != null && visit['distance'] != '---')
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                        decoration: BoxDecoration(
+                          color: accentColor.withOpacity(0.1),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
+                        child: Text(visit['distance'], 
+                          style: TextStyle(color: accentColor, fontSize: 11, fontWeight: FontWeight.bold)),
+                      ),
+                  ],
+                ),
                 const SizedBox(height: 8),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
