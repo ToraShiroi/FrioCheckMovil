@@ -44,7 +44,7 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
         ),
         title: const Text('FrioCheck Logística'),
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

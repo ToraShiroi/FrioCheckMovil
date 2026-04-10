@@ -73,7 +73,7 @@ class AccountStatementScreen extends StatelessWidget {
                   fontSize: 18,
                   fontWeight: FontWeight.bold)),
           actions: [
-            const AppUserAvatar(),
+            AppUserAvatar(),
             const SizedBox(width: 16),
           ],
           bottom: TabBar(

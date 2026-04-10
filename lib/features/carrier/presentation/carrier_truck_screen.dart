@@ -33,7 +33,7 @@ class CarrierTruckScreen extends ConsumerWidget {
         ),
         title: const Text('Mi Vehículo'),
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

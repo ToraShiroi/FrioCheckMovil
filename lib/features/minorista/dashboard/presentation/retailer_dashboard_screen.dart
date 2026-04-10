@@ -49,7 +49,7 @@ class _RetailerDashboardScreenState extends State<RetailerDashboardScreen> {
         ),
         title: const Text('FrioCheck Minorista'),
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

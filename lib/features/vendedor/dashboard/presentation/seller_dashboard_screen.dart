@@ -87,7 +87,7 @@ class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
           ),
           title: const Text('FrioCheck Vendedor'),
           actions: [
-            const AppUserAvatar(),
+            AppUserAvatar(),
             const SizedBox(width: 16),
           ],
         ),

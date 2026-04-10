@@ -57,7 +57,7 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
           title: const Text('Perfil del Cliente (Técnico)'),
           centerTitle: true,
           actions: [
-            const AppUserAvatar(),
+            AppUserAvatar(),
             const SizedBox(width: 16),
           ],
         ),

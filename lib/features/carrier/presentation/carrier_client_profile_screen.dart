@@ -80,7 +80,7 @@ class CarrierClientProfileScreen extends StatelessWidget {
         title: Text('Perfil del Cliente', 
                     style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

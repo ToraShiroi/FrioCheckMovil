@@ -256,7 +256,7 @@ class _CustomerMapScreenState extends State<CustomerMapScreen> {
                 style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, 
                 color: isDark ? Colors.white : Colors.black)),
           ),
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 8),
         ],
       ),

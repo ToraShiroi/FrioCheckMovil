@@ -30,7 +30,7 @@ class AssetHistoryScreen extends StatelessWidget {
         ),
         centerTitle: true,
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

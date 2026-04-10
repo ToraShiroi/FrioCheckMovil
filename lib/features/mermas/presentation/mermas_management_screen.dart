@@ -29,7 +29,7 @@ class MermasManagementScreen extends StatelessWidget {
         ),
         title: const Text('Gestión de Mermas'),
         actions: [
-          const AppUserAvatar(),
+          AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),
