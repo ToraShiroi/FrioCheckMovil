@@ -167,8 +167,15 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/customer-visit',
         builder: (context, state) {
-          // Si llegamos desde un escaneo exitoso, recibe la ID.
-          // Si llegamos desde ingreso manual, recibe 'MANUAL' (u otra cadena).
+          // Soporta tanto un Map con datos como un String simple (retrocompatibilidad)
+          if (state.extra is Map<String, dynamic>) {
+            final data = state.extra as Map<String, dynamic>;
+            return CustomerVisitScreen(
+              nfcId: data['nfcId'] ?? 'INGRESO_MANUAL',
+              preFetchedMachine: data['machine'],
+            );
+          }
+          
           final nfcId = state.extra as String? ?? 'INGRESO_MANUAL';
           return CustomerVisitScreen(nfcId: nfcId);
         },

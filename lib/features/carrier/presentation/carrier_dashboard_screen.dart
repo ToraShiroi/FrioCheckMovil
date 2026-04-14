@@ -19,12 +19,22 @@ class DriverDashboardScreen extends ConsumerStatefulWidget {
 class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
   int _selectedIndex = 0;
 
+  String _getAppBarTitle(int index) {
+    switch (index) {
+      case 0: return 'FrioCheck Logística';
+      case 1: return 'Hoja de Ruta';
+      case 2: return 'Mi Vehículo';
+      case 3: return 'Mi Credencial';
+      default: return 'Logística';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
-    // VISTAS DEL MENÚ INFERIOR
+    // VISTAS DEL MENÚ INFERIOR (Sin Scaffolds anidados)
     final List<Widget> pages = [
       _DriverHomeBody(onTapMap: () => setState(() => _selectedIndex = 1)),
       const CarrierRouteScreen(), 
@@ -42,9 +52,9 @@ class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
             onPressed: () => Scaffold.of(context).openDrawer(),
           ),
         ),
-        title: const Text('FrioCheck Logística'),
+        title: Text(_getAppBarTitle(_selectedIndex)),
         actions: [
-          AppUserAvatar(),
+          const AppUserAvatar(),
           const SizedBox(width: 16),
         ],
       ),

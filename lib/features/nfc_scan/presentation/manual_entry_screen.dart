@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
@@ -39,69 +40,106 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
   }
 
   void _processAction() async {
-    if (_serialController.text.trim().isEmpty &&
-        _nameController.text.trim().isEmpty) {
+    final serial = _serialController.text.trim();
+    final name = _nameController.text.trim();
+
+    if (serial.isEmpty || name.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-          content: const Text('Ingrese al menos un dato del cliente.'),
+          content: const Text('Ingrese el número de serie y el nombre del local.'),
           backgroundColor: Colors.redAccent,
-          behavior: SnackBarBehavior.floating,
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(10))));
+          behavior: SnackBarBehavior.floating));
       return;
     }
 
     setState(() => _isLoading = true);
-    await Future.delayed(const Duration(seconds: 1));
-    setState(() => _isLoading = false);
 
-    if (mounted) {
-      // LÓGICA DE SALIDA DE MÁQUINA ESPECÍFICA
-      if (widget.isMachineExit && widget.machineId != null) {
-        ref.read(technicianVisitProvider.notifier).markAsReady(widget.machineId!);
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Máquina finalizada correctamente'),
+    try {
+      // 1. Validar contra el backend usando el número de serie
+      final result = await ApiService().getMachineBySerial(serial);
+      
+      if (!mounted) return;
+
+      if (result != null && result['found'] == true) {
+        final machine = result['machine'];
+        final String realLocationName = machine['location_name'] ?? '';
+        final String nfcId = machine['nfc_id'] ?? machine['id'] ?? 'UNKNOWN';
+
+        // 2. Validación cruzada: El nombre ingresado debe coincidir con el del backend (ignorando acentos y mayúsculas)
+        String _norm(String s) => s.toLowerCase()
+            .replaceAll('á', 'a').replaceAll('é', 'e').replaceAll('í', 'i')
+            .replaceAll('ó', 'o').replaceAll('ú', 'u').replaceAll('ü', 'u')
+            .replaceAll('ñ', 'n').trim();
+
+        bool isNameValid = _norm(realLocationName).contains(_norm(name)) || 
+                          _norm(name).contains(_norm(realLocationName));
+
+        if (isNameValid) {
+          ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content: Text('Validación exitosa.'),
             backgroundColor: Colors.green,
             behavior: SnackBarBehavior.floating));
-        context.pop(); // Vuelve a la pantalla de la máquina (AssetScreen)
-        context.pop(); // Vuelve a la Pre-inspección (TechnicianMachineDetailScreen)
-        context.pop(); // Vuelve a la lista/perfil del cliente
-        return;
-      }
 
-      if (widget.isEndingVisit) {
-        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-            content: Text('Visita finalizada correctamente'),
-            backgroundColor: Colors.green,
-            behavior: SnackBarBehavior.floating));
+          // LÓGICA DE SALIDA DE MÁQUINA ESPECÍFICA
+          if (widget.isMachineExit && widget.machineId != null) {
+            ref.read(technicianVisitProvider.notifier).markAsReady(widget.machineId!);
+            context.pop(); 
+            context.pop(); 
+            context.pop(); 
+            return;
+          }
 
-        // Redirección dinámica al Dashboard según rol
-        if (widget.role == 'technician') {
-          context.go('/technician-dashboard');
-        } else if (widget.role == 'carrier') {
-          context.go('/carrier-dashboard');
+          if (widget.isEndingVisit) {
+            // Redirección dinámica al Dashboard según rol
+            if (widget.role == 'technician') {
+              context.go('/technician-dashboard');
+            } else if (widget.role == 'carrier') {
+              context.go('/carrier-dashboard');
+            } else {
+              context.go('/home');
+            }
+          } else {
+            // LÓGICA DE ENTRADA A MÁQUINA O CLIENTE
+            if (widget.role == 'technician' && widget.nextRoute != null && widget.nextRoute!.contains('/asset/')) {
+              final mId = widget.nextRoute!.split('/').last;
+              ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
+            }
+
+            if (widget.nextRoute != null) {
+              context.pushReplacement(widget.nextRoute!, extra: nfcId);
+            } else {
+              if (widget.role == 'technician') {
+                context.pushReplacement('/technician-visit/$nfcId');
+              } else {
+                // Pasamos tanto el ID como el objeto máquina completo para evitar re-consultar en la siguiente pantalla
+                context.pushReplacement('/customer-visit', extra: {
+                  'nfcId': nfcId,
+                  'machine': machine,
+                });
+              }
+            }
+          }
         } else {
-          context.go('/home');
+          // El nombre del local no coincide
+          ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text('El local "$name" no coincide con el registrado para esta serie ($realLocationName).'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating));
         }
       } else {
-        // LÓGICA DE ENTRADA A MÁQUINA O CLIENTE
-        
-        // Si es técnico entrando a una máquina, marcarla como en progreso
-        if (widget.role == 'technician' && widget.nextRoute != null && widget.nextRoute!.contains('/asset/')) {
-          final mId = widget.nextRoute!.split('/').last;
-          ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
-        }
-
-        if (widget.nextRoute != null) {
-          context.pushReplacement(widget.nextRoute!, extra: 'INGRESO_MANUAL');
-        } else {
-          if (widget.role == 'technician') {
-            context.pushReplacement('/technician-visit/INGRESO_MANUAL');
-          } else {
-            // ENVIAMOS "INGRESO_MANUAL" COMO ID DE NFC AL PERFIL DEL VENDEDOR
-            context.pushReplacement('/customer-visit', extra: 'INGRESO_MANUAL');
-          }
-        }
+        // No se encontró la máquina
+        ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+            content: Text(result?['error'] ?? 'Máquina no encontrada.'),
+            backgroundColor: Colors.redAccent,
+            behavior: SnackBarBehavior.floating));
       }
+    } catch (e) {
+      debugPrint('Error en validación manual: $e');
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+          content: Text('Error de conexión al validar los datos.'),
+          backgroundColor: Colors.redAccent,
+          behavior: SnackBarBehavior.floating));
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
     }
   }
 
@@ -197,11 +235,13 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                   const SizedBox(height: 8),
                   _buildTextField(
                       controller: _serialController,
-                      hint: 'Ej: SN123456789',
+                      hint: 'Ej: SN-RF-00001',
                       icon: Icons.qr_code_scanner,
                       isDark: isDark,
                       fillColor: inputFillColor,
-                      iconColor: highlightColor),
+                      iconColor: highlightColor,
+                      formatters: [SerialNumberFormatter()],
+                      capitalization: TextCapitalization.characters),
                   const SizedBox(height: 24),
                   Align(
                       alignment: Alignment.centerLeft,
@@ -214,7 +254,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                   const SizedBox(height: 8),
                   _buildTextField(
                       controller: _nameController,
-                      hint: 'Ej: Juan Pérez',
+                      hint: 'Ej: Almacen de Don Juan',
                       icon: Icons.person_outline,
                       isDark: isDark,
                       fillColor: inputFillColor,
@@ -301,11 +341,15 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
       required IconData icon,
       required bool isDark,
       required Color fillColor,
-      required Color iconColor}) {
+      required Color iconColor,
+      List<TextInputFormatter>? formatters,
+      TextCapitalization capitalization = TextCapitalization.none}) {
     return TextField(
         controller: controller,
         style: TextStyle(
             color: isDark ? Colors.white : Colors.black87, fontSize: 16),
+        inputFormatters: formatters,
+        textCapitalization: capitalization,
         decoration: InputDecoration(
             hintText: hint,
             hintStyle: TextStyle(
@@ -331,5 +375,36 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
             focusedBorder: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(12),
                 borderSide: const BorderSide(color: Color(0xFF00B4D8)))));
+  }
+}
+
+class SerialNumberFormatter extends TextInputFormatter {
+  @override
+  TextEditingValue formatEditUpdate(
+      TextEditingValue oldValue, TextEditingValue newValue) {
+    if (newValue.text.length > 11) return oldValue;
+    String text = newValue.text.toUpperCase();
+    String formatted = '';
+    for (int i = 0; i < text.length; i++) {
+        String char = text[i];
+        if (i == 2 || i == 5) {
+            formatted += '-';
+            if (_isValidChar(char, i + 1)) formatted += char;
+        } else {
+            if (_isValidChar(char, i)) formatted += char;
+        }
+    }
+    if (formatted.length == 2 && !oldValue.text.endsWith('-')) formatted += '-';
+    if (formatted.length == 5 && !oldValue.text.endsWith('-')) formatted += '-';
+    return TextEditingValue(
+        text: formatted,
+        selection: TextSelection.collapsed(offset: formatted.length),
+    );
+  }
+
+  bool _isValidChar(String char, int index) {
+      if (index < 2 || (index > 2 && index < 5)) return RegExp(r'[A-Z]').hasMatch(char);
+      if (index == 2 || index == 5) return char == '-';
+      return RegExp(r'[0-9]').hasMatch(char);
   }
 }

@@ -81,7 +81,7 @@ final combinedTechnicianDataProvider = FutureProvider<List<Map<String, dynamic>>
 
   final Map<String, Map<String, dynamic>> combined = {};
 
-  // 2. Procesar Sectores
+  // 2. Procesar Sectores (Locales de logística/ventas)
   for (var s in sectors) {
     final key = s['name'].toString().toLowerCase();
     combined[key] = {
@@ -92,13 +92,25 @@ final combinedTechnicianDataProvider = FutureProvider<List<Map<String, dynamic>>
     };
   }
 
-  // 3. Procesar Tickets (Prioridad)
+  // 3. Procesar Tickets (Prioridad técnica)
   for (var t in tickets) {
     final key = t['name'].toString().toLowerCase();
-    combined[key] = {
-      ...t,
-      'type': 'ticket',
-    };
+    
+    if (combined.containsKey(key)) {
+      // Si el local ya existe, enriquecemos los datos pero mantenemos la esencia del ticket
+      final existingSector = combined[key]!;
+      combined[key] = {
+        ...existingSector, // Mantener lat/lng del sector si el ticket no tiene
+        ...t,              // El ticket manda en el resto (id, status, issue)
+        'type': 'ticket',  // Escalamos a tipo ticket
+      };
+    } else {
+      // Si es un ticket de un local que no está en la lista general (ej. ticket manual)
+      combined[key] = {
+        ...t,
+        'type': 'ticket',
+      };
+    }
   }
 
   final List<Map<String, dynamic>> resultList = combined.values.toList();

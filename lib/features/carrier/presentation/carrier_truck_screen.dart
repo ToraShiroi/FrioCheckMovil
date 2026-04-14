@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../shared/presentation/app_drawer.dart';
-import '../../shared/presentation/widgets/app_user_avatar.dart';
-
 class CarrierTruckScreen extends ConsumerWidget {
   const CarrierTruckScreen({super.key});
 
@@ -20,29 +17,13 @@ class CarrierTruckScreen extends ConsumerWidget {
     final cyanColor =
         isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      drawer: AppDrawer(currentRoute: '/carrier-truck'),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
-        ),
-        title: const Text('Mi Vehículo'),
-        actions: [
-          AppUserAvatar(),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: SingleChildScrollView(
-        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 8.0),
+    return Container(
+      color: backgroundColor,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 24.0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const SizedBox(height: 8),
             Text(
                 'Características del camión asignado a su ruta actual.',
                 style: TextStyle(color: secondaryText, fontSize: 13, height: 1.4)),

@@ -1,9 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:go_router/go_router.dart';
 import 'package:url_launcher/url_launcher.dart';
-import '../../shared/presentation/app_drawer.dart';
-import '../../shared/presentation/widgets/app_user_avatar.dart';
 
 class CarrierRouteScreen extends StatefulWidget {
   final String? filterName;
@@ -165,101 +162,56 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
   Widget build(BuildContext context) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Scaffold(
-      backgroundColor: isDark ? const Color(0xFF09101C) : const Color(0xFFF8F9FA),
-      drawer: AppDrawer(currentRoute: '/carrier-route-map'),
-      body: Stack(
-        children: [
-          // 1. EL MAPA
-          GoogleMap(
-            onMapCreated: _onMapCreated,
-            initialCameraPosition: _initialPosition,
-            markers: _createMarkers(),
-            myLocationEnabled: true,
-            myLocationButtonEnabled: false,
-            zoomControlsEnabled: false,
-            mapToolbarEnabled: false,
-            compassEnabled: false,
-            onTap: (_) => setState(() => _selectedDelivery = null),
-          ),
+    return Stack(
+      children: [
+        // 1. EL MAPA
+        GoogleMap(
+          onMapCreated: _onMapCreated,
+          initialCameraPosition: _initialPosition,
+          markers: _createMarkers(),
+          myLocationEnabled: true,
+          myLocationButtonEnabled: false,
+          zoomControlsEnabled: false,
+          mapToolbarEnabled: false,
+          compassEnabled: false,
+          onTap: (_) => setState(() => _selectedDelivery = null),
+        ),
 
-          // 2. ENCABEZADO SUPERIOR
-          Positioned(
-            top: 50, left: 20, right: 20,
-            child: _buildHeader(isDark),
-          ),
+        // 2. BUSCADOR (Repocisionado para integrarse con el AppBar del Dashboard)
+        Positioned(
+          top: 20, left: 20, right: 20,
+          child: _buildSearchBar(isDark),
+        ),
 
-          // 3. BUSCADOR
-          Positioned(
-            top: 115, left: 20, right: 20,
-            child: _buildSearchBar(isDark),
-          ),
+        // 3. INDICADOR DE PROGRESO
+        Positioned(
+          top: 85, left: 20,
+          child: _buildRouteIndicator(isDark),
+        ),
 
-          // 4. INDICADOR DE PROGRESO
-          Positioned(
-            top: 180, left: 20,
-            child: _buildRouteIndicator(isDark),
+        // 4. BOTÓN FLOTANTE MI UBICACIÓN
+        Positioned(
+          bottom: _selectedDelivery != null ? 350 : 30,
+          right: 16,
+          child: FloatingActionButton(
+            mini: true,
+            backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+            child: Icon(Icons.my_location, color: const Color(0xFF00B4D8)),
+            onPressed: () {
+              mapController.animateCamera(CameraUpdate.newLatLngZoom(_initialPosition.target, 12.0));
+            },
           ),
+        ),
 
-          // 5. BOTÓN FLOTANTE MI UBICACIÓN
+        // 5. TARJETA DETALLE DE ENTREGA
+        if (_selectedDelivery != null)
           Positioned(
-            bottom: _selectedDelivery != null ? 350 : 30,
+            left: 16,
             right: 16,
-            child: FloatingActionButton(
-              mini: true,
-              backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
-              child: Icon(Icons.my_location, color: const Color(0xFF00B4D8)),
-              onPressed: () {
-                mapController.animateCamera(CameraUpdate.newLatLngZoom(_initialPosition.target, 12.0));
-              },
-            ),
+            bottom: 24,
+            child: _buildDeliveryCard(isDark),
           ),
-
-          // 6. TARJETA DETALLE DE ENTREGA
-          if (_selectedDelivery != null)
-            Positioned(
-              left: 16,
-              right: 16,
-              bottom: 24,
-              child: _buildDeliveryCard(isDark),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildHeader(bool isDark) {
-    return Container(
-      height: 56,
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      decoration: BoxDecoration(
-        color: isDark ? const Color(0xFF131B2A) : Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [BoxShadow(color: Colors.black.withOpacity(0.1), blurRadius: 10)],
-      ),
-      child: Row(
-        children: [
-          Builder(
-            builder: (context) => IconButton(
-              icon: const Icon(Icons.menu_rounded, color: Color(0xFF00B4D8)),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Text(
-              'Ruta Técnica',
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                fontSize: 18,
-                color: isDark ? Colors.white : Colors.black,
-              ),
-            ),
-          ),
-          AppUserAvatar(),
-          const SizedBox(width: 8),
-        ],
-      ),
+      ],
     );
   }
 

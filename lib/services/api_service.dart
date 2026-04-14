@@ -53,18 +53,25 @@ class ApiService {
         final data = jsonDecode(response.body);
         debugPrint('DEBUG API: Éxito: $data');
         
+        final machine = data['machine'] ?? data;
+        
         return {
           'found': data['found'] ?? true,
-          'machine': data['machine'], // Aquí vienen los datos para el mapa
+          'machine': _normalizeMachineData(machine, nfcId),
           'error': null,
         };
       } else if (response.statusCode == 404) {
-        debugPrint('DEBUG API Error 404: Tag no vinculado');
+        debugPrint('DEBUG API Error 404: Tag no vinculado o máquina no encontrada');
         return {
           'found': false, 
-          'error': 'Esta tarjeta NFC no está registrada en tu empresa.', 
+          'error': 'No se encontró información vinculada a este identificador.', 
           'details': 404
         };
+      } else if (response.statusCode == 500) {
+        debugPrint('DEBUG API: Error 500 detectado en nfc v1. Intentando búsqueda por fallback...');
+        // Si el NFC falla por el mismo error de DB, intentamos buscar en /maquinas 
+        // asumiendo que el nfcId podría ser el serial o estar en la lista global.
+        return await _getMachineBySerialFallback(nfcId);
       } else {
         debugPrint('DEBUG API Error ${response.statusCode}: ${response.body}');
         return {
@@ -317,27 +324,18 @@ class ApiService {
   /// BUSCAR MÁQUINA POR SERIAL (Para Reemplazo NFC)
   /// ========================================================
   Future<Map<String, dynamic>?> getMachineBySerial(String serial) async {
-    // FALLBACK DE PRUEBA (MODO TEST)
-    if (serial == 'SN-RF-00001') {
-      return {
-        'found': true,
-        'machine': {
-          'nfc_id': 'eda94cc6-2f1b-465c-8881-6d479c2ab452',
-          'asset_sn': 'SN-RF-00001',
-          'nfc_code': 'NFC-68212T',
-          'type': 'NTAG215',
-          'name': 'Congeladora Master (Prueba)',
-          'location_name': 'Mini Market Los Pinos',
-        }
-      };
-    }
-
+    debugPrint('DEBUG API: Buscando máquina por serial: $serial');
+    
     try {
       final token = await getToken();
-      if (token == null) return null;
+      if (token == null) {
+        debugPrint('DEBUG API Error: No se encontró token de autenticación');
+        return {'found': false, 'error': 'Sesión expirada. Inicie sesión de nuevo.'};
+      }
 
-      // Asumimos endpoint /v1/machines/serial/:serial
-      final url = Uri.parse('$baseUrl/v1/machines/serial/$serial');
+      final url = Uri.parse('$baseUrl/v1/machines/$serial');
+      debugPrint('DEBUG API URL: $url');
+
       final response = await http.get(
         url,
         headers: {
@@ -346,17 +344,231 @@ class ApiService {
         },
       ).timeout(const Duration(seconds: 10));
 
+      debugPrint('DEBUG API RAW RESPONSE ($serial): ${response.statusCode} - ${response.body}');
+
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
+        final dynamic rawData = data['machine'] ?? data;
+        
         return {
           'found': true,
-          'machine': data['machine'] ?? data,
+          'machine': _normalizeMachineData(rawData is List ? rawData.first : rawData, serial),
         };
+      } else if (response.statusCode == 404) {
+        return {'found': false, 'error': 'No se encontró la máquina.'};
+      } else if (response.statusCode == 500) {
+        debugPrint('DEBUG API: Error 500 en endpoint específico. Intentando búsqueda alternativa...');
+        return await _getMachineBySerialFallback(serial);
+      } else {
+        return {'found': false, 'error': 'Error del servidor (${response.statusCode})'};
       }
-      return {'found': false, 'error': 'No se encontró la máquina.'};
     } catch (e) {
       debugPrint('Error en getMachineBySerial: $e');
-      return {'found': false, 'error': 'Error de red.'};
+      return {'found': false, 'error': 'Error de conexión.'};
+    }
+  }
+
+  // Fallback para buscar por serial si v1 falla
+  Future<Map<String, dynamic>?> _getMachineBySerialFallback(String serial) async {
+    try {
+      final url = Uri.parse('$baseUrl/maquinas');
+      debugPrint('DEBUG API Fallback: Consultando lista global en $url');
+      
+      final response = await http.get(url).timeout(const Duration(seconds: 15));
+      debugPrint('DEBUG API Fallback RAW RESPONSE: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode == 200) {
+        final List<dynamic> machines = jsonDecode(response.body);
+        
+        final machine = machines.firstWhere(
+          (m) {
+            final mSerial = (m['serialNumber'] ?? m['serial_number'] ?? m['asset_sn'])?.toString().toUpperCase();
+            return mSerial == serial.toUpperCase();
+          },
+          orElse: () => null,
+        );
+
+        if (machine != null) {
+          return {
+            'found': true,
+            'machine': _normalizeMachineData(machine, serial),
+          };
+        } else {
+          return {'found': false, 'error': 'No se encontró el serial $serial en la lista global.'};
+        }
+      } else {
+        debugPrint('DEBUG API Fallback ERROR: Status ${response.statusCode} - ${response.body}');
+        return {'found': false, 'error': 'El servidor de respaldo no respondió correctamente (${response.statusCode})'};
+      }
+    } catch (e) {
+      debugPrint('DEBUG API Fallback EXCEPCIÓN: $e');
+      return {'found': false, 'error': 'Falla crítica de conexión en el respaldo.'};
+    }
+  }
+
+  // Auxiliar para normalizar datos de máquina (SOPORTA NUEVO ESQUEMA "Stores Name")
+  Map<String, dynamic> _normalizeMachineData(Map<String, dynamic> machine, String fallbackSerial) {
+    final storeId = machine['storeId'] ?? machine['store_id'] ?? machine['sectorId'] ?? machine['location_id'];
+    final storeName = machine['storeName'] ?? machine['Store Name'] ?? machine['Stores Name'] ?? machine['name'] ?? 'Sucursal no especificada';
+    
+    return {
+      ...machine,
+      'id': machine['id'],
+      'location_name': storeName,
+      'name': machine['model'] ?? machine['name'] ?? 'Equipo genérico',
+      'asset_sn': machine['serialNumber'] ?? machine['serial_number'] ?? machine['serial'] ?? fallbackSerial,
+      'nfc_id': machine['id']?.toString() ?? 'Sin ID',
+      'address': machine['address'] ?? machine['storeAddress'] ?? machine['Store Address'] ?? 'Sin dirección',
+      'phone': machine['phone'] ?? machine['contactPhone'] ?? machine['Store Phone'] ?? '---',
+      'email': machine['email'] ?? machine['storeEmail'] ?? machine['Store Email'] ?? '---',
+      'storeId': storeId,
+    };
+  }
+
+  /// ========================================================
+  /// ACTUALIZAR NFC DE UNA MÁQUINA
+  /// ========================================================
+  Future<bool> updateMachineNfc(String machineId, String nfcTagId) async {
+    try {
+      final token = await getToken();
+      if (token == null) return false;
+
+      final url = Uri.parse('$baseUrl/v1/machines/$machineId');
+      final body = {
+        "nfcTagId": nfcTagId,
+      };
+
+      debugPrint('DEBUG API PATCH: URL: $url');
+      debugPrint('DEBUG API PATCH: Body: $body');
+
+      final response = await http.patch(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('DEBUG API PATCH RESPONSE: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        debugPrint('NFC actualizado en backend exitosamente');
+        return true;
+      } else {
+        debugPrint('Error al actualizar NFC en backend - Code ${response.statusCode}: ${response.body}');
+        return false;
+      }
+    } catch (e) {
+      debugPrint('Excepción al actualizar NFC: $e');
+      return false;
+    }
+  }
+
+  /// ========================================================
+  /// OBTENER TAG NFC POR ID DE MÁQUINA
+  /// ========================================================
+  Future<Map<String, dynamic>?> getNfcTagByMachineId(String machineId) async {
+    try {
+      final token = await getToken();
+      if (token == null) return null;
+
+      final url = Uri.parse('$baseUrl/v1/nfc-tags/machine/$machineId');
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('DEBUG API NFC TAG RESPONSE: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode == 200) {
+        return jsonDecode(response.body);
+      } else {
+        debugPrint('Error al obtener NFC Tag - Code ${response.statusCode}');
+        return null;
+      }
+    } catch (e) {
+      debugPrint('Excepción al obtener NFC Tag: $e');
+      return null;
+    }
+  }
+
+  /// ========================================================
+  /// OBTENER DETALLES DE UN SECTOR (LOCAL) POR ID
+  /// ========================================================
+  Future<Map<String, dynamic>?> getSectorById(String sectorId) async {
+    try {
+      final token = await getToken();
+      if (token == null) return null;
+
+      final url = Uri.parse('$baseUrl/v1/sectors/$sectorId');
+      debugPrint('DEBUG API: Consultando Sector: $url');
+      
+      final response = await http.get(
+        url,
+        headers: {
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('DEBUG API SECTOR RESPONSE: ${response.statusCode} - ${response.body}');
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        return data;
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error en getSectorById: $e');
+      return null;
+    }
+  }
+
+  /// ========================================================
+  /// LISTAR MÁQUINAS POR STORE ID (Para contar vitrinas)
+  /// ========================================================
+  Future<List<dynamic>> getMachinesByStoreId(String storeId) async {
+    try {
+      final token = await getToken();
+      
+      final url = Uri.parse('$baseUrl/maquinas');
+      debugPrint('DEBUG API: Intentando obtener máquinas desde ruta alternativa: $url');
+
+      final response = await http.get(
+        url,
+        headers: token != null ? {'Authorization': 'Bearer $token'} : {},
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        List<dynamic> allMachines = [];
+        
+        if (decoded is List) {
+          allMachines = decoded;
+        } else if (decoded is Map && decoded.containsKey('data')) {
+          allMachines = decoded['data'];
+        } else if (decoded is Map && decoded.containsKey('items')) {
+          allMachines = decoded['items'];
+        }
+
+        // Filtramos manualmente por storeId (o sectorId si el campo se llama distinto)
+        final filtered = allMachines.where((m) {
+          final mStoreId = (m['storeId'] ?? m['sectorId'] ?? m['location_id'])?.toString();
+          return mStoreId == storeId;
+        }).toList();
+        
+        debugPrint('DEBUG API: /maquinas retornó ${allMachines.length} totales. Filtradas para el local: ${filtered.length}');
+        return filtered;
+      } else {
+        debugPrint('DEBUG API Error en /maquinas (${response.statusCode}): ${response.body}');
+        // Si falla el alternativo, devolvemos vacío para no romper la pantalla
+        return [];
+      }
+    } catch (e) {
+      debugPrint('Error en getMachinesByStoreId (Fallback): $e');
+      return [];
     }
   }
 }

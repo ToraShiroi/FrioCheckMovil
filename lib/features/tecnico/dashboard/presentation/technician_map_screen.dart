@@ -68,7 +68,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
             (t) => t['name'].toString().toLowerCase().contains(widget.filterName!.toLowerCase()),
             orElse: () => items.first
           )
-        : items.first; // El primero es el más cercano por el provider
+        : items.first; 
       
       mapController.animateCamera(CameraUpdate.newLatLngZoom(LatLng(targetItem['lat'], targetItem['lng']), 15));
       setState(() {
@@ -79,13 +79,13 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
   }
 
   Set<Marker> _createMarkers(List<Map<String, dynamic>> items) {
-    return items.where((t) => t['lat'] != 0 && t['lng'] != 0).map((item) {
+    return items.where((t) => t['lat'] != null && t['lng'] != null && t['lat'] != 0).map((item) {
       final isTicket = item['type'] == 'ticket';
       final isVisited = item['status'] == 'COMPLETADO' || item['status'] == 'CLOSED';
       final isUrgente = item['urgency'] == 'URGENTE' || item['urgency'] == 'HIGH';
       final pos = LatLng(item['lat'], item['lng']);
       
-      double hue = BitmapDescriptor.hueAzure; // Azul para sectores (Locales)
+      double hue = BitmapDescriptor.hueAzure; // Azul para sectores (Locales logística)
       if (isTicket) {
         if (isVisited) {
           hue = BitmapDescriptor.hueGreen;
@@ -97,7 +97,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
       }
       
       return Marker(
-        markerId: MarkerId(item['id']),
+        markerId: MarkerId(item['id'] ?? item['name']),
         position: pos,
         icon: BitmapDescriptor.defaultMarkerWithHue(hue),
         onTap: () {
@@ -154,7 +154,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
               // BUSCADOR
               Positioned(top: 115, left: 20, right: 20, child: _buildSearchBar(isDark, filteredItems)),
 
-              // INDICADOR DE RUTA
+              // INDICADOR DE RUTA (Actualizado: Tickets + Locales)
               Positioned(top: 180, left: 20, child: _buildRouteIndicator(isDark, allData)),
 
               // BOTÓN FLOTANTE
@@ -244,9 +244,10 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
     );
   }
 
-  Widget _buildRouteIndicator(bool isDark, List<Map<String, dynamic>> tickets) {
-    int total = tickets.where((t) => t['type'] == 'ticket').length;
-    int visitados = tickets.where((t) => t['type'] == 'ticket' && (t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED')).length;
+  Widget _buildRouteIndicator(bool isDark, List<Map<String, dynamic>> items) {
+    // Unificamos el conteo: Todas las paradas (Tickets + Sectores)
+    int total = items.length;
+    int visitados = items.where((t) => t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED' || t['status'] == 'VISITADO').length;
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
@@ -260,7 +261,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
         children: [
           const Icon(Icons.alt_route, color: Color(0xFF00E5FF), size: 16),
           const SizedBox(width: 8),
-          Text('Ruta de hoy: $visitados/$total tickets',
+          Text('Progreso: $visitados/$total locales',
             style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold),
           ),
         ],
@@ -274,7 +275,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
     final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
     final redAlertColor = const Color(0xFFEF4444);
 
-    final urgency = _selectedTicket!['urgency']?.toString() ?? 'LOW';
+    final urgency = _selectedTicket!['urgency']?.toString() ?? 'NORMAL';
     final isUrgente = urgency == 'URGENTE' || urgency == 'HIGH';
     final type = _selectedTicket!['type'] ?? 'ticket';
     final distance = _selectedTicket!['distance'] ?? '---';
@@ -325,7 +326,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
                       children: [
                         Icon(Icons.location_on_outlined, color: secondaryText, size: 14),
                         const SizedBox(width: 4),
-                        Expanded(child: Text(_selectedTicket!['address'], style: TextStyle(color: secondaryText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                        Expanded(child: Text(_selectedTicket!['address'] ?? 'Sin dirección', style: TextStyle(color: secondaryText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis)),
                       ],
                     ),
                   ],
@@ -342,12 +343,11 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
               children: [
                 Icon(type == 'sector' ? Icons.store_outlined : Icons.build_circle_outlined, color: cyanColor, size: 20),
                 const SizedBox(width: 12),
-                Expanded(child: Text(_selectedTicket!['issue'], style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600))),
+                Expanded(child: Text(_selectedTicket!['issue'] ?? 'Sin detalles', style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600))),
               ],
             ),
           ),
           const SizedBox(height: 16),
-          // FILA DE BOTONES: Perfil y Navegar
           Row(
             children: [
               Expanded(
@@ -371,7 +371,7 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
                 child: SizedBox(
                   height: 52,
                   child: ElevatedButton.icon(
-                    onPressed: () => _openNavigationApp(_selectedTicket!['lat'], _selectedTicket!['lng']),
+                    onPressed: () => _openNavigationApp(_selectedTicket!['lat'] ?? 0, _selectedTicket!['lng'] ?? 0),
                     icon: const Icon(Icons.navigation_rounded, color: Colors.white),
                     label: const Text('Navegar', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
                     style: ElevatedButton.styleFrom(backgroundColor: cyanColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),

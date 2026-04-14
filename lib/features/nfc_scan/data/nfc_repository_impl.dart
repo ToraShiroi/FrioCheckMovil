@@ -27,4 +27,24 @@ class PlatformNfcRepository implements NfcRepository {
       // Ignoramos errores silenciosos al cancelar
     }
   }
+
+  @override
+  Future<bool> writeNdef(String data) async {
+    try {
+      final bool? result = await platform.invokeMethod('writeNdef', {'data': data});
+      return result ?? false;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? 'Error al grabar datos en el tag NFC.');
+    }
+  }
+
+  @override
+  Future<String?> readNdef() async {
+    try {
+      final String? result = await platform.invokeMethod('readNdef');
+      return result;
+    } on PlatformException catch (e) {
+      throw Exception(e.message ?? 'Error al leer datos del tag NFC.');
+    }
+  }
 }

@@ -6,4 +6,10 @@ abstract class NfcRepository {
   
   /// Cancela el proceso de escaneo si el usuario se arrepiente.
   Future<void> cancelScan();
+
+  /// Escribe datos NDEF en el tag NFC.
+  Future<bool> writeNdef(String data);
+
+  /// Lee datos NDEF del tag NFC.
+  Future<String?> readNdef();
 }
