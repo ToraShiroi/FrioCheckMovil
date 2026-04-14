@@ -121,7 +121,7 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
         } else {
           // El nombre del local no coincide
           ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-            content: Text('El local "$name" no coincide con el registrado para esta serie ($realLocationName).'),
+            content: Text('El nombre "$name" no coincide con el registrado en el sistema ($realLocationName).'),
             backgroundColor: Colors.redAccent,
             behavior: SnackBarBehavior.floating));
         }

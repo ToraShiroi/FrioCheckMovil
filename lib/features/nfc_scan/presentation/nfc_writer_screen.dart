@@ -26,12 +26,15 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
   bool _isManualEdit = false;
   String _nfcType = 'NTAG215';
   String? _errorMessage;
+  bool _isProcessing = false; // "Seguro" para evitar doble ejecución
 
   Future<void> _searchBySerial() async {
+    if (_isProcessing) return;
     final serial = _serialController.text.trim();
     if (serial.isEmpty) return;
 
     setState(() {
+      _isProcessing = true;
       _isLoading = true;
       _errorMessage = null;
       _assetData = null;
@@ -50,14 +53,17 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
         
         if (!mounted) return;
 
-        if (tagData != null && (tagData['id'] != null || tagData['code'] != null)) {
-          setState(() {
-            _assetData = machine;
-            _nfcInternalId = tagData['id'] ?? tagData['code'];
-          });
-        } else {
-          setState(() => _errorMessage = 'No se encontró un Tag NFC vinculado a este equipo.');
-        }
+        setState(() {
+          _assetData = machine;
+          // Priorizar el campo 'uid' real de la tabla nfc_tags
+          _nfcInternalId = (tagData != null) 
+              ? (tagData['uid'] ?? tagData['nfc_id'] ?? tagData['id'] ?? tagData['code']) 
+              : _generateTempUid();
+          
+          if (tagData == null) {
+             _showSnackBar('El equipo no tiene tag vinculado. Se creará una nueva asociación.', Colors.orange);
+          }
+        });
       } else {
         setState(() => _errorMessage = (result != null && result['error'] != null) ? result['error'] : 'No se encontró el equipo.');
       }
@@ -65,12 +71,24 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
       debugPrint('Error en búsqueda: $e');
       setState(() => _errorMessage = 'Ocurrió un error en la búsqueda.');
     } finally {
-      if (mounted) setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _isProcessing = false;
+        });
+      }
     }
   }
 
+  String _generateTempUid() {
+    final random = DateTime.now().millisecondsSinceEpoch.toString().substring(7);
+    return 'NFC-$random';
+  }
+
   void _readExistingTag() async {
+    if (_isProcessing) return;
     setState(() {
+      _isProcessing = true;
       _isReading = true;
       _errorMessage = null;
     });
@@ -97,34 +115,39 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
               'location_name': 'Datos leídos del tag',
               'name': 'Equipo Clonado',
               'asset_sn': data['asset_sn'],
+              'tenant_id': data['tenant_id'] ?? '',
             };
-            _nfcInternalId = data['nfc_id']?.toString();
+            _nfcInternalId = (data['uid'] ?? data['nfc_id'] ?? data['nfcId'])?.toString();
             _nfcType = data['type'] ?? 'NTAG215';
             _showSnackBar('¡Tag leído con éxito!', Colors.green);
           });
         } else {
           setState(() => _errorMessage = 'El contenido del tag no es un JSON de FrioCheck válido.');
         }
-      } catch (e) {
-        setState(() => _errorMessage = 'Contenido del tag no válido: $content');
-      }
+      } catch (_) {}
     } catch (e) {
-      setState(() => _errorMessage = 'Error al leer: $e');
+      if (mounted) setState(() => _errorMessage = e.toString());
     } finally {
-      if (mounted) setState(() => _isReading = false);
+      if (mounted) {
+        setState(() {
+          _isReading = false;
+          _isProcessing = false;
+        });
+      }
     }
   }
 
   Map<String, dynamic> _generateNfcJson() {
     return {
       "nfc_id": _nfcInternalId,
-      "asset_sn": _assetData!['asset_sn'],
+      "asset_sn": _assetData!['asset_sn'] ?? _assetData!['serialNumber'],
+      "tenant_id": _assetData!['tenant_id'] ?? "89922b21-f473-4bea-a883-066440630b68",
       "type": _nfcType,
     };
   }
 
   void _startNfcWriting() async {
-    if (_assetData == null || _nfcInternalId == null) return;
+    if (_isProcessing || _assetData == null || _nfcInternalId == null) return;
     
     // Si estamos en modo edición, aplicar cambios antes de grabar
     if (_isManualEdit) {
@@ -132,7 +155,10 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
       _nfcInternalId = _editNfcIdController.text.trim();
     }
 
-    setState(() => _isWriting = true);
+    setState(() {
+      _isProcessing = true;
+      _isWriting = true;
+    });
     _showSnackBar('Acerca el tag NFC para grabar...', Colors.blue);
 
     try {
@@ -143,10 +169,22 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
       if (!successWrite) throw Exception('Fallo en la escritura nativa.');
 
       if (!mounted) return;
-      _showSnackBar('¡Chip grabado con éxito!', Colors.green);
+      
+      // 2. Notificar al Backend la nueva vinculación
+      final machineId = _assetData!['id']?.toString();
+      if (machineId != null && _nfcInternalId != null) {
+        _showSnackBar('¡Chip grabado! Sincronizando con servidor...', Colors.blue);
+        final syncSuccess = await ApiService().updateMachineNfc(machineId, _nfcInternalId!);
+        if (!syncSuccess) {
+           _showSnackBar('Error: Chip grabado físicamente, pero FALLÓ el registro en servidor.', Colors.orange, duration: 5);
+        } else {
+           _showSnackBar('¡Asociación completada con éxito!', Colors.green);
+        }
+      }
 
       setState(() {
         _isWriting = false;
+        _isProcessing = false;
         _showPreview = false;
         _assetData = null;
         _nfcInternalId = null;
@@ -155,7 +193,12 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
       });
     } catch (e) {
       _showSnackBar('Error: ${e.toString()}', Colors.red);
-      if (mounted) setState(() => _isWriting = false);
+      if (mounted) {
+        setState(() {
+          _isWriting = false;
+          _isProcessing = false;
+        });
+      }
     }
   }
 
@@ -169,12 +212,13 @@ class _NfcWriterScreenState extends ConsumerState<NfcWriterScreen> {
     });
   }
 
-  void _showSnackBar(String message, Color color) {
+  void _showSnackBar(String message, Color color, {int duration = 3}) {
     if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       backgroundColor: color,
       behavior: SnackBarBehavior.floating,
+      duration: Duration(seconds: duration),
     ));
   }
 

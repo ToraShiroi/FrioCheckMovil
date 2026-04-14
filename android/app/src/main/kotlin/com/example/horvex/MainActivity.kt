@@ -1,5 +1,6 @@
 package com.example.FrioCheck
 
+import android.content.Intent
 import android.nfc.NdefMessage
 import android.nfc.NdefRecord
 import android.nfc.NfcAdapter
@@ -21,6 +22,32 @@ class MainActivity: FlutterActivity() {
     private var pendingResult: MethodChannel.Result? = null
     private var pendingWriteData: String? = null
     private var pendingReadNdef: Boolean = false
+    private var isAppActive: Boolean = false
+
+    override fun onResume() {
+        super.onResume()
+        isAppActive = true
+    }
+
+    override fun onPause() {
+        super.onPause()
+        isAppActive = false
+        disableNfcReaderMode()
+    }
+
+    /**
+     * Captura intents del sistema cuando la App ya está abierta (singleTask).
+     * Evita que Android intente abrir una nueva instancia si detecta un tag.
+     */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        // Si recibimos un intent de NFC mientras la App está activa, lo ignoramos
+        // porque ya lo estamos manejando mediante ReaderMode.
+        if (isAppActive && (NfcAdapter.ACTION_NDEF_DISCOVERED == intent.action || 
+            NfcAdapter.ACTION_TAG_DISCOVERED == intent.action)) {
+            // Log silencioso o simplemente ignorar
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -125,11 +152,22 @@ class MainActivity: FlutterActivity() {
             if (message == null) return null
 
             for (record in message.records) {
+                // 1. SOPORTE PARA TEXTO (RTD_TEXT)
                 if (record.tnf == NdefRecord.TNF_WELL_KNOWN && 
                     java.util.Arrays.equals(record.type, NdefRecord.RTD_TEXT)) {
                     val payload = record.payload
                     val langCodeLength = (payload[0].toInt() and 0x3F)
                     return String(payload, langCodeLength + 1, payload.size - langCodeLength - 1, Charset.forName("UTF-8"))
+                }
+                
+                // 2. SOPORTE PARA MIME (JSON u otros formatos de datos)
+                if (record.tnf == NdefRecord.TNF_MIME_MEDIA) {
+                    return String(record.payload, Charset.forName("UTF-8"))
+                }
+
+                // 3. RESPALDO PARA EXTERNAL TYPES
+                if (record.tnf == NdefRecord.TNF_EXTERNAL_TYPE) {
+                    return String(record.payload, Charset.forName("UTF-8"))
                 }
             }
             return null

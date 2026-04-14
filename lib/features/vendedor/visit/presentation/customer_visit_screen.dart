@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../services/api_service.dart';
 
 class CustomerVisitScreen extends StatefulWidget {
@@ -74,39 +75,68 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
   }
 
   Future<void> _loadAdditionalStoreData(String? storeId) async {
-    if (storeId == null || storeId.isEmpty) {
-      debugPrint('DEBUG API: No hay storeId para cargar detalles adicionales.');
-      if (mounted) setState(() => _isLoading = false);
-      return;
-    }
+    // Función de normalización interna para comparar nombres
+    String _normalize(String text) => text.trim().toLowerCase()
+        .replaceAll(RegExp(r'[áàäâ]'), 'a')
+        .replaceAll(RegExp(r'[éèëê]'), 'e')
+        .replaceAll(RegExp(r'[íìïî]'), 'i')
+        .replaceAll(RegExp(r'[óòöô]'), 'o')
+        .replaceAll(RegExp(r'[úùüû]'), 'u')
+        .replaceAll(RegExp(r'[ñ]'), 'n');
 
     try {
-      // Cargamos detalles en paralelo, pero manejamos cada uno de forma independiente
+      // 1. Cargamos el sector y TODAS las máquinas del tenant para el cruce por nombre
       final results = await Future.wait([
-        ApiService().getSectorById(storeId).catchError((e) {
-          debugPrint('Error en getSectorById: $e');
-          return null;
-        }),
-        ApiService().getMachinesByStoreId(storeId).catchError((e) {
-          debugPrint('Error en getMachinesByStoreId: $e');
-          return [];
-        }),
+        (storeId != null && storeId.isNotEmpty) 
+            ? ApiService().getSectorById(storeId) 
+            : Future.value(null),
+        ApiService().getAllMachines(),
       ]);
 
       if (!mounted) return;
 
-      setState(() {
-        _storeDetails = results[0] as Map<String, dynamic>?;
-        final List<dynamic> localMachines = results[1] as List<dynamic>? ?? [];
+      final Map<String, dynamic>? sectorData = results[0] as Map<String, dynamic>?;
+      final List<dynamic> allMachines = results[1] as List<dynamic>? ?? [];
 
-        _machineCount = localMachines.length;
-        _localMachines = localMachines;
+      // 2. Determinar el nombre del local para el filtro
+      final currentStoreName = _normalize(
+        _customerData?['storeName'] ?? 
+        _customerData?['location_name'] ?? 
+        sectorData?['name'] ?? 
+        ''
+      );
+
+      debugPrint('DEBUG API: Filtrando vitrinas para nombre normalizado: "$currentStoreName"');
+
+      // 3. Filtrar máquinas que compartan el mismo stores_name o storeId
+      final filteredMachines = allMachines.where((m) {
+        // Normalizamos los posibles campos de nombre de la máquina
+        final mStoreName = _normalize(
+          m['storeName'] ?? 
+          m['stores_name'] ?? 
+          (m['store'] != null ? m['store']['name'] : '') ?? 
+          ''
+        );
+
+        final mStoreId = (m['storeId'] ?? m['store_id'] ?? '').toString();
+
+        // Coincide si el nombre es igual O si el ID coincide
+        bool matchByName = currentStoreName.isNotEmpty && mStoreName == currentStoreName;
+        bool matchById = storeId != null && storeId.isNotEmpty && mStoreId == storeId;
+
+        return matchByName || matchById;
+      }).toList();
+
+      setState(() {
+        _storeDetails = sectorData;
+        _localMachines = filteredMachines;
+        _machineCount = filteredMachines.length;
         _isLoading = false;
       });
       
-      debugPrint('DEBUG API: Detalles finalizados. Store: ${_storeDetails != null ? 'OK' : 'FAIL'}, Machines: $_machineCount');
+      debugPrint('DEBUG API: Conteo finalizado. Nombre: $currentStoreName, Vitrinas encontradas: $_machineCount');
     } catch (e) {
-      debugPrint('Error crítico cargando detalles: $e');
+      debugPrint('Error crítico cargando detalles y máquinas: $e');
       if (mounted) setState(() => _isLoading = false);
     }
   }
@@ -400,6 +430,11 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
     final String rawId = (_storeDetails?['id'] ?? _customerData?['storeId'] ?? 'N/A').toString();
     final String clientId = rawId.length > 8 ? rawId.substring(0, 8) : rawId;
 
+    // 6. Coordenadas para el mapa decorativo
+    final double lat = double.tryParse((_storeDetails?['latitude'] ?? _customerData?['store']?['latitude'] ?? _customerData?['latitude'] ?? '0').toString()) ?? 0.0;
+    final double lng = double.tryParse((_storeDetails?['longitude'] ?? _customerData?['store']?['longitude'] ?? _customerData?['longitude'] ?? '0').toString()) ?? 0.0;
+    final bool hasValidCoords = lat != 0.0 && lng != 0.0;
+
     return PopScope(
       canPop: !_isVisitActive,
       onPopInvokedWithResult: (bool didPop, dynamic result) {
@@ -641,16 +676,46 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
                   child: Column(
                     children: [
                       Container(
-                        height: 120,
+                        height: 140,
+                        width: double.infinity,
                         decoration: BoxDecoration(
                             color: isDark
                                 ? const Color(0xFF1E2A38)
                                 : const Color(0xFFE2E8F0),
                             borderRadius: const BorderRadius.vertical(
                                 top: Radius.circular(16))),
-                        child: const Center(
-                            child: Icon(Icons.location_on,
-                                color: orangeColor, size: 40)),
+                        child: ClipRRect(
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
+                          child: hasValidCoords
+                              ? GoogleMap(
+                                  initialCameraPosition: CameraPosition(
+                                    target: LatLng(lat, lng),
+                                    zoom: 15,
+                                  ),
+                                  markers: {
+                                    Marker(
+                                      markerId: const MarkerId('store_location'),
+                                      position: LatLng(lat, lng),
+                                    ),
+                                  },
+                                  zoomControlsEnabled: false,
+                                  myLocationButtonEnabled: false,
+                                  compassEnabled: false,
+                                  mapToolbarEnabled: false,
+                                  zoomGesturesEnabled: false,
+                                  scrollGesturesEnabled: false,
+                                  tiltGesturesEnabled: false,
+                                  rotateGesturesEnabled: false,
+                                  onMapCreated: (GoogleMapController controller) {
+                                    if (isDark) {
+                                      // Opcional: Aplicar estilo oscuro si existe un JSON de estilo
+                                    }
+                                  },
+                                )
+                              : const Center(
+                                  child: Icon(Icons.location_off_outlined,
+                                      color: orangeColor, size: 40)),
+                        ),
                       ),
                       ListTile(
                         leading: const Icon(Icons.map, color: orangeColor),

@@ -1,13 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:nfc_manager/nfc_manager.dart';
-import 'package:nfc_manager_ndef/nfc_manager_ndef.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../../services/api_service.dart';
 import 'dart:convert';
 import '../../../core/platform/location_service.dart';
 import '../../tecnico/dashboard/presentation/technician_visit_provider.dart';
+import '../presentation/nfc_scan_controller.dart'; // Para nfcRepositoryProvider
 
 // Nota: Asegúrate de que estos providers existan en tu lógica de estado
 // final scannedMachineProvider = StateProvider<Map<String, dynamic>?>((ref) => null);
@@ -31,6 +30,7 @@ class NfcScanScreen extends ConsumerStatefulWidget {
 
 class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   bool _isScanning = true;
+  bool _isProcessingScan = false; // "Seguro" para evitar escaneo doble
   String _statusMessage = 'Buscando señal NFC...';
 
   @override
@@ -41,89 +41,11 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
 
   @override
   void dispose() {
-    NfcManager.instance.stopSession();
+    ref.read(nfcRepositoryProvider).cancelScan();
     super.dispose();
   }
 
-  // --- MÉTODOS DE EXTRACCIÓN ---
 
-  String _extractTagId(NfcTag tag) {
-    try {
-      dynamic tagData = tag.data;
-      List<dynamic>? rawBytes;
-      final probes = [
-        () => tagData.id,
-        () => tagData.identifier,
-        () => tagData.uid,
-        () => tagData.nfca?.identifier,
-        () => tagData.nfca?.id,
-        () => tagData.mifare?.identifier,
-        () => tagData.mifareClassic?.identifier,
-        () => tagData.isodep?.identifier,
-      ];
-      for (var probe in probes) {
-        try {
-          var result = probe();
-          if (result != null && result is Iterable) {
-            rawBytes = result.toList();
-            break;
-          }
-        } catch (_) {}
-      }
-      if (rawBytes != null && rawBytes.isNotEmpty) {
-        return rawBytes
-            .map((e) => (e as int).toRadixString(16).padLeft(2, '0').toUpperCase())
-            .join(':');
-      }
-      return 'NO_ID_RAW';
-    } catch (e) {
-      return 'ERROR_LECTURA';
-    }
-  }
-
-  Future<String?> _extractNdefUuid(NfcTag tag) async {
-    try {
-      final ndef = Ndef.from(tag);
-      if (ndef == null) return null;
-      final cachedMessage = ndef.cachedMessage;
-      if (cachedMessage == null) return null;
-
-      for (final record in cachedMessage.records) {
-        final payload = record.payload;
-        if (payload == null || payload.isEmpty) continue;
-
-        String text = '';
-        final statusByte = payload[0];
-        final languageCodeLength = statusByte & 0x3F;
-
-        if (payload.length > 1 + languageCodeLength) {
-          final textBytes = payload.sublist(1 + languageCodeLength);
-          try {
-            text = utf8.decode(textBytes);
-          } catch (_) {
-            text = String.fromCharCodes(textBytes);
-          }
-        }
-
-        try {
-          final jsonData = jsonDecode(text);
-          if (jsonData is Map) {
-            final nfcId = jsonData['nfc_id'] ?? jsonData['nfcId'];
-            if (nfcId != null && nfcId.toString().isNotEmpty) return nfcId.toString();
-          }
-        } catch (_) {}
-
-        final uuidRegex = RegExp(
-          r'[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}',
-        );
-        final match = uuidRegex.firstMatch(text);
-        if (match != null) return match.group(0)!;
-      }
-      return null;
-    } catch (e) {
-      return null;
-    }
-  }
 
   // --- LÓGICA DE VALIDACIÓN ---
 
@@ -147,71 +69,9 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       lng = position.longitude;
     } catch (_) {}
 
-    // --- INICIO MODO BYPASS OFFLINE (HASTA QUE SE ARREGLE EL BACKEND) ---
-    // Listado de UUIDs físicos reales que tienen para pruebas (Añadir más si es necesario)
-    final validOfflineUUIDs = [
-      'eda94cc6-2f1b-465c-8881-6d479c2ab452', // El UUID físico que fallaba en los logs
-      'ACT-55102',
-      'ACT-30411',
-      'ACT-11990'
-    ];
-
-    print("DEBUG NFC ESCANEADO: $scannedId"); // Para que vean qué ID exacto imprime su tag físico
-
-    if (validOfflineUUIDs.contains(scannedId) || scannedId.length > 20) {
-      // Si cumple la regla, simulamos éxito y no llamamos a Azure
-      await Future.delayed(const Duration(milliseconds: 500));
-      
-      final machineData = {
-        'id': scannedId,
-        'name': 'Local Modo Offline (NFC Bypass)',
-        'location_name': 'Sucursal de Pruebas',
-      };
-      
-      ref.read(scannedMachineProvider.notifier).state = machineData;
-      _showSnackBar('NFC Validado (Bypass Offline)', Colors.green);
-
-      final bool isMachineExit = widget.extra?['isMachineExit'] ?? false;
-      final String? machineId = widget.extra?['machineId'];
-
-      if (isMachineExit && machineId != null) {
-        // Lógica de salida de UNA MÁQUINA específica
-        ref.read(technicianVisitProvider.notifier).markAsReady(machineId);
-        _showSnackBar('Máquina finalizada correctamente.', Colors.green);
-        context.pop(); // Vuelve al AssetScreen
-        context.pop(); // Vuelve al TechnicianMachineDetailScreen (Pre-inspeción)
-        context.pop(); // Vuelve al perfil del cliente (Donde está la lista)
-        return;
-      }
-
-      if (widget.isEndingVisit) {
-        // Lógica de salida de la VISITA completa
-        _showSnackBar('Visita finalizada exitosamente.', Colors.green);
-        context.go(getDashboardRoute(role));
-      } else {
-        ref.read(hasScannedProvider.notifier).state = true;
-        
-        // Si es técnico entrando a una máquina, marcarla como en progreso
-        if (role == 'technician' && nextRoute != null && nextRoute.contains('/asset/')) {
-          final mId = nextRoute.split('/').last;
-          ref.read(technicianVisitProvider.notifier).markAsInProgress(mId);
-        }
-
-        if (nextRoute != null) {
-          context.pushReplacement(nextRoute, extra: scannedId);
-        } else {
-          if (role == 'technician') {
-            context.pushReplacement('/technician-visit/$scannedId');
-          } else {
-            context.pushReplacement('/customer-visit', extra: scannedId);
-          }
-        }
-      }
-      return; 
-    }
-    // --- FIN BYPASS OFFLINE ---
-
-    // 2. Llamada al ApiService (Endpoint corregido) solo si no es Bypass
+    debugPrint('DEBUG NFC DIAGNOSTICO: Iniciando validación para UID: $scannedId');
+    
+    // 2. Llamada al ApiService (Endpoint simplificado por UID)
     final result = await ApiService().scanMachineByNfc(scannedId, lat, lng);
     
     if (!mounted) return;
@@ -281,37 +141,54 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   }
 
   void _startRealNfcScan() async {
-    bool isAvailable = await NfcManager.instance.isAvailable();
-    if (!isAvailable) {
+    setState(() {
+      _isScanning = true;
+      _statusMessage = 'Aproxime un tag NFC...';
+      _isProcessingScan = false;
+    });
+
+    try {
+      final nfcRepo = ref.read(nfcRepositoryProvider);
+      
+      // Usar lectura NDEF nativa (Motor ReaderMode de MainActivity.kt)
+      final content = await nfcRepo.readNdef();
+      
+      if (_isProcessingScan) return; // Bloqueo anti-rebote interno
+      
+      if (!mounted) return;
+
+      if (content == null || content.isEmpty) {
+        _showSnackBar('No se encontró información en el tag.', Theme.of(context).colorScheme.error);
+        _retryScan();
+        return;
+      }
+
       setState(() {
-        _statusMessage = 'NFC apagado o no disponible';
+        _isProcessingScan = true;
         _isScanning = false;
       });
-      return;
-    }
-    NfcManager.instance.startSession(
-      pollingOptions: {
-        NfcPollingOption.iso14443,
-        NfcPollingOption.iso15693,
-        NfcPollingOption.iso18092,
-      },
-      onDiscovered: (NfcTag tag) async {
-        final nfcUuid = await _extractNdefUuid(tag);
-        NfcManager.instance.stopSession();
-        if (!mounted) return;
-        setState(() => _isScanning = false);
 
-        if (nfcUuid == null || nfcUuid.isEmpty) {
-          _showSnackBar('No se encontró UUID en la tarjeta.', Theme.of(context).colorScheme.error);
-          _retryScan();
-          return;
-        }
-        await _validateNfcWithBackend(nfcUuid);
-      },
-    );
+      // Parsear contenido JSON
+      final data = jsonDecode(content);
+      final uid = (data['uid'] ?? data['nfc_id'] ?? data['nfcId'])?.toString();
+
+      if (uid == null) {
+        _showSnackBar('Tag no válido para FrioCheck.', Theme.of(context).colorScheme.error);
+        _retryScan();
+        return;
+      }
+
+      await _validateNfcWithBackend(uid);
+    } catch (e) {
+      if (!mounted) return;
+      debugPrint('Error en escaneo nativo: $e');
+      _showSnackBar('Error de lectura: $e', Theme.of(context).colorScheme.error);
+      _retryScan();
+    }
   }
 
   void _retryScan() {
+    _isProcessingScan = false; // Liberamos el seguro para un nuevo intento manual
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() {

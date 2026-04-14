@@ -139,7 +139,7 @@ class AppTheme {
 
 // CONTROLADOR DE ESTADO CON PERSISTENCIA BÁSICA (DENTRO DEL PROCESO)
 class ThemeNotifier extends StateNotifier<ThemeMode> {
-  ThemeNotifier() : super(ThemeMode.light);
+  ThemeNotifier() : super(ThemeMode.dark);
 
   void toggleTheme(bool isDark) {
     state = isDark ? ThemeMode.dark : ThemeMode.light;
