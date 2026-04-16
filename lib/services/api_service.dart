@@ -263,6 +263,32 @@ class ApiService {
     }
   }
 
+  Future<Map<String, dynamic>?> getMachineById(String id) async {
+    try {
+      final token = await getToken();
+      if (token == null) return null;
+
+      final url = Uri.parse('$baseUrl/v1/machines/$id');
+      final response = await http.get(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final data = jsonDecode(response.body);
+        final dynamic rawData = data['machine'] ?? data;
+        return _normalizeMachineData(rawData is List ? rawData.first : rawData, id);
+      }
+      return null;
+    } catch (e) {
+      debugPrint('Error en getMachineById: $e');
+      return null;
+    }
+  }
+
   /// ========================================================
   /// BUSCAR MÁQUINA POR SERIAL
   /// ========================================================
@@ -362,6 +388,32 @@ class ApiService {
       return (response.statusCode == 200 || response.statusCode == 204);
     } catch (e) {
       debugPrint('Error en updateMachineNfc: $e');
+      return false;
+    }
+  }
+
+  Future<bool> updateMachineStatus(String machineId, String status) async {
+    try {
+      debugPrint('DEBUG API: Actualizando Estado Máquina $machineId -> $status');
+      final token = await getToken();
+      if (token == null) return false;
+
+      final url = Uri.parse('$baseUrl/v1/machines/$machineId');
+      final body = {"status": status};
+      
+      final response = await http.patch(
+        url,
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': 'Bearer $token',
+        },
+        body: jsonEncode(body),
+      ).timeout(const Duration(seconds: 10));
+
+      debugPrint('DEBUG API: Resultado actualización estado -> ${response.statusCode}');
+      return (response.statusCode == 200 || response.statusCode == 204);
+    } catch (e) {
+      debugPrint('Error en updateMachineStatus: $e');
       return false;
     }
   }

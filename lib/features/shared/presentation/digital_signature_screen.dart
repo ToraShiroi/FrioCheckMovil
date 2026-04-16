@@ -60,12 +60,17 @@ class _DigitalSignatureScreenState extends State<DigitalSignatureScreen> {
       return;
     }
 
-    // Exportar la firma a bytes (esto es lo que enviarás al Backend)
+    // Capturamos el messenger ANTES del await para evitar fugas de contexto
+    final messenger = ScaffoldMessenger.of(context);
+
+    // Exportar la firma a bytes
     final Uint8List? signatureBytes = await _signatureController.toPngBytes();
 
-    if (signatureBytes != null && mounted) {
+    if (!mounted) return;
+
+    if (signatureBytes != null) {
       // SIMULACIÓN DE ÉXITO Y ENVÍO
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         SnackBar(
           content: Row(
             children: [

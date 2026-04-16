@@ -7,7 +7,7 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.os.Bundle
-import io.flutter.embedding.android.FlutterActivity
+import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
 import java.nio.charset.Charset
@@ -16,7 +16,7 @@ import java.nio.charset.Charset
  * MainActivity actúa como el puente nativo para manejar el hardware de Android.
  * Aquí implementamos el lector NFC usando el modo "ReaderMode" para mayor velocidad y precisión.
  */
-class MainActivity: FlutterActivity() {
+class MainActivity: FlutterFragmentActivity() {
     private val CHANNEL = "com.FrioCheck.app/nfc"
     private var nfcAdapter: NfcAdapter? = null
     private var pendingResult: MethodChannel.Result? = null

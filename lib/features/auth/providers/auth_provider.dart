@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/auth_service.dart';
+import '../providers/biometric_provider.dart';
 
 final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
@@ -35,6 +36,7 @@ final hasScannedProvider = StateProvider<bool>((ref) => false);
 final scannedMachineProvider =
     StateProvider<Map<String, dynamic>?>((ref) => null);
 
+
 // Función para limpiar sesión
 void clearAuthSession(WidgetRef ref) {
   ref.read(userRolesProvider.notifier).state = [];
@@ -43,6 +45,9 @@ void clearAuthSession(WidgetRef ref) {
   ref.read(activeRoleProvider.notifier).state = null;
   ref.read(hasScannedProvider.notifier).state = false;
   ref.read(scannedMachineProvider.notifier).state = null;
+
+  // IMPORTANTE: Al cerrar sesión, marcamos que no queremos auto-login inmediato
+  ref.read(autoLoginAttemptedProvider.notifier).state = true;
 }
 
 class AuthController extends StateNotifier<bool> {

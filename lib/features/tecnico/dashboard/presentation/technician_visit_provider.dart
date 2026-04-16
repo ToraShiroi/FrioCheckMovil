@@ -30,10 +30,16 @@ class MachineState {
 }
 
 class TechnicianVisitNotifier extends StateNotifier<List<MachineState>> {
-  TechnicianVisitNotifier() : super([
-    MachineState(id: 'MQ-001', name: 'Congeladora Master', sn: '88219'),
-    MachineState(id: 'MQ-002', name: 'Vitrina Bebidas', sn: '99102'),
-  ]);
+  TechnicianVisitNotifier() : super([]);
+
+  // Carga inicial de datos reales
+  void setMachines(List<MachineState> newMachines) {
+    state = newMachines;
+  }
+
+  void clearMachines() {
+    state = [];
+  }
 
   void markAsInProgress(String id) {
     state = [

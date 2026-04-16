@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import '../../../services/api_service.dart';
 import '../../shared/presentation/widgets/app_user_avatar.dart';
 import '../domain/asset_model.dart';
 import '../data/asset_repository.dart';
@@ -15,10 +16,8 @@ class AssetScreen extends ConsumerStatefulWidget {
 }
 
 class _AssetScreenState extends ConsumerState<AssetScreen> {
-  // Estado local bypass
-  String? _localStatus;
-  IconData? _localStatusIcon;
-  Color? _localStatusColor;
+  // Estado local para feedback visual
+  bool _isUpdating = false;
 
   // Lógica del modal
   void _showStatusSelector(BuildContext context, bool isDark) {
@@ -32,12 +31,12 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
             children: [
               Padding(
                 padding: const EdgeInsets.all(16.0),
-                child: Text('Actualizar Estado', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
+                child: Text('Actualizar Estado en Servidor', style: TextStyle(color: isDark ? Colors.white : Colors.black87, fontSize: 16, fontWeight: FontWeight.bold)),
               ),
-              _buildStatusOption(ctx, 'Operativo', Icons.check_circle_outline, Colors.green),
-              _buildStatusOption(ctx, 'En Mantención', Icons.handyman, Colors.blue),
-              _buildStatusOption(ctx, 'Requiere Reparación', Icons.build, isDark ? Colors.amber.shade400 : Colors.amber.shade700),
-              _buildStatusOption(ctx, 'Falla Crítica', Icons.error_outline, Colors.redAccent),
+              _buildStatusOption(ctx, 'Operativo', Icons.check_circle_outline, Colors.green, 'ACTIVE'),
+              _buildStatusOption(ctx, 'En Mantención', Icons.handyman, Colors.blue, 'MAINTENANCE'),
+              _buildStatusOption(ctx, 'Requiere Reparación', Icons.build, isDark ? Colors.amber.shade400 : Colors.amber.shade700, 'REPAIR_PENDING'),
+              _buildStatusOption(ctx, 'Falla Crítica', Icons.error_outline, Colors.redAccent, 'INACTIVE'),
               const SizedBox(height: 16),
             ],
           ),
@@ -46,25 +45,43 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
     );
   }
 
-  Widget _buildStatusOption(BuildContext ctx, String label, IconData icon, Color color) {
+  Widget _buildStatusOption(BuildContext ctx, String label, IconData icon, Color color, String apiValue) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     return ListTile(
       leading: Icon(icon, color: color),
       title: Text(label, style: TextStyle(color: isDark ? Colors.white : Colors.black87)),
-      onTap: () {
-        setState(() {
-          _localStatus = label;
-          _localStatusIcon = icon;
-          _localStatusColor = color;
-        });
-        Navigator.of(ctx).pop();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Estado actualizado a $label'),
-            backgroundColor: color,
-            behavior: SnackBarBehavior.floating,
-          )
-        );
+      onTap: () async {
+        Navigator.of(ctx).pop(); // Cerramos el bottom sheet
+        
+        setState(() => _isUpdating = true);
+        try {
+          final success = await ApiService().updateMachineStatus(widget.assetId, apiValue);
+          
+          if (mounted) {
+            if (success) {
+              // Forzamos la recarga de datos para que el Panel de Operaciones se actualice solo
+              ref.invalidate(assetDataProvider(widget.assetId));
+              
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(
+                  content: Text('Estado "$label" guardado en el servidor'),
+                  backgroundColor: Colors.green,
+                  behavior: SnackBarBehavior.floating,
+                )
+              );
+            } else {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('Error al sincronizar con el servidor'),
+                  backgroundColor: Colors.redAccent,
+                  behavior: SnackBarBehavior.floating,
+                )
+              );
+            }
+          }
+        } finally {
+          if (mounted) setState(() => _isUpdating = false);
+        }
       },
     );
   }
@@ -114,64 +131,73 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
         : (isDark ? const Color(0xFF3B82F6) : const Color(0xFF2563EB));
 
     return PopScope(
-      canPop: userRole != UserRole.tecnico || isMachineDone, // Técnico desbloqueado si ya terminó
+      canPop: userRole != UserRole.tecnico || isMachineDone,
       onPopInvokedWithResult: (didPop, result) {
         if (didPop) return;
         _showExitWarning(context, primaryColor);
       },
-      child: Scaffold(
-        backgroundColor: backgroundColor,
-        appBar: AppBar(
-          title: Text('Panel de Operaciones', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
-          backgroundColor: Colors.transparent,
-          elevation: 0,
-          leading: Builder(
-            builder: (context) => IconButton(
-              icon: Icon(Icons.arrow_back_ios_new, color: primaryColor),
-              onPressed: () {
-                if (userRole == UserRole.tecnico) {
-                  _showExitWarning(context, primaryColor);
-                } else {
-                  context.pop();
-                }
-              },
-            ),
-          ),
-          centerTitle: true,
-          actions: [
-            AppUserAvatar(),
-            const SizedBox(width: 16),
-          ],
-        ),
-        body: assetAsync.when(
-        loading: () => Center(child: CircularProgressIndicator(color: primaryColor)),
-        error: (err, _) => Center(child: Text('Error al cargar activo: $err', style: const TextStyle(color: Colors.red))),
-        data: (asset) => Padding(
-          padding: const EdgeInsets.all(24.0),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              _buildInfoCard(
-                asset: asset, 
-                cardColor: cardColor, 
-                isDark: isDark, 
-                primaryColor: primaryColor, 
-                primaryText: primaryText, 
-                secondaryText: secondaryText,
-                userRole: userRole,
-                context: context
+      child: Stack(
+        children: [
+          Scaffold(
+            backgroundColor: backgroundColor,
+            appBar: AppBar(
+              title: Text('Panel de Operaciones', style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
+              backgroundColor: Colors.transparent,
+              elevation: 0,
+              leading: IconButton(
+                icon: Icon(Icons.arrow_back_ios_new, color: primaryColor),
+                onPressed: () {
+                  if (userRole == UserRole.tecnico) {
+                    _showExitWarning(context, primaryColor);
+                  } else {
+                    context.pop();
+                  }
+                },
               ),
-              const SizedBox(height: 32),
-              Text("ACCIONES DE TERRENO", 
-                   style: TextStyle(color: secondaryText, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.5)),
-              const SizedBox(height: 16),
-              Expanded(child: _buildRoleActions(userRole, primaryColor, cardColor, isDark, primaryText, context, widget.assetId)),
-            ],
+              centerTitle: true,
+              actions: [
+                AppUserAvatar(),
+                const SizedBox(width: 16),
+              ],
+            ),
+        body: assetAsync.when(
+          loading: () => Center(child: CircularProgressIndicator(color: primaryColor)),
+          error: (err, _) => Center(child: Text('Error al cargar activo: $err', style: const TextStyle(color: Colors.red))),
+          data: (asset) => Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                _buildInfoCard(
+                  asset: asset, 
+                  cardColor: cardColor, 
+                  isDark: isDark, 
+                  primaryColor: primaryColor, 
+                  primaryText: primaryText, 
+                  secondaryText: secondaryText,
+                  userRole: userRole,
+                  context: context
+                ),
+                const SizedBox(height: 32),
+                Text("ACCIONES DE TERRENO", 
+                     style: TextStyle(color: secondaryText, fontWeight: FontWeight.bold, fontSize: 11, letterSpacing: 1.5)),
+                const SizedBox(height: 16),
+                Expanded(child: _buildRoleActions(userRole, primaryColor, cardColor, isDark, primaryText, context, widget.assetId, asset)),
+              ],
+            ),
           ),
         ),
       ),
-    ),
-  );
+      if (_isUpdating)
+        Container(
+          color: Colors.black.withOpacity(0.4),
+          child: const Center(
+            child: CircularProgressIndicator(color: Colors.white),
+          ),
+        ),
+    ],
+  ),
+);
 }
 
   Widget _buildInfoCard({
@@ -184,10 +210,26 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
     required UserRole userRole,
     required BuildContext context
   }) {
-    // Si _localStatus no es nulo, sobrepone el estado al original
-    final currentStatus = _localStatus ?? asset.status;
-    final currentIcon = _localStatusIcon ?? Icons.check_circle_outline;
-    final currentStatusColor = _localStatusColor ?? Colors.green;
+    // MAPEAMOS EL STATUS DEL BACKEND A ICONOS Y COLORES
+    IconData statusIcon = Icons.check_circle_outline;
+    Color statusColor = Colors.green;
+    
+    if (asset.status == 'INACTIVE') {
+      statusIcon = Icons.error_outline;
+      statusColor = Colors.redAccent;
+    } else if (asset.status == 'MAINTENANCE') {
+      statusIcon = Icons.handyman;
+      statusColor = Colors.blue;
+    } else if (asset.status == 'REPAIR_PENDING') {
+      statusIcon = Icons.build;
+      statusColor = isDark ? Colors.amber.shade400 : Colors.amber.shade700;
+    }
+
+    // Traducción visual amigable
+    final displayStatus = asset.status == 'ACTIVE' ? 'Operativo' :
+                         asset.status == 'INACTIVE' ? 'Inactivo/Falla' :
+                         asset.status == 'MAINTENANCE' ? 'En Mantención' :
+                         asset.status == 'REPAIR_PENDING' ? 'Req. Reparación' : asset.status;
 
     return Container(
       padding: const EdgeInsets.all(20),
@@ -240,7 +282,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                   ),
                   child: Row(
                     children: [
-                      Icon(currentIcon, color: currentStatusColor, size: 16),
+                      Icon(statusIcon, color: statusColor, size: 16),
                       const SizedBox(width: 6),
                       Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -252,7 +294,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                                 const Icon(Icons.arrow_drop_down, color: Colors.grey, size: 14)
                             ],
                           ),
-                          Text(currentStatus, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryText)),
+                          Text(displayStatus, style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold, color: primaryText)),
                         ],
                       )
                     ],
@@ -280,7 +322,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
     );
   }
 
-  Widget _buildRoleActions(UserRole role, Color primaryColor, Color cardColor, bool isDark, Color primaryText, BuildContext context, String assetId) {
+  Widget _buildRoleActions(UserRole role, Color primaryColor, Color cardColor, bool isDark, Color primaryText, BuildContext context, String assetId, Asset asset) {
     switch (role) {
       case UserRole.vendedor:
         return ListView(children: [
@@ -311,6 +353,7 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                   'role': 'technician',
                   'isMachineExit': true, // Nuevo flag para identificar que cerramos una máquina
                   'machineId': assetId,
+                  'expectedNfcId': asset.nfcTagId, // Validación estricta: debe ser el tag de ESTA máquina
                   'nextRoute': '/technician-visit/CLIENT_BACK', // Usaremos un flag para volver
                 });
               },

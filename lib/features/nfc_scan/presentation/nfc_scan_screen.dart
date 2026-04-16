@@ -36,12 +36,20 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   @override
   void initState() {
     super.initState();
-    _startRealNfcScan();
+    debugPrint('DEBUG NFC: InitState ejecutado');
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _startRealNfcScan();
+    });
   }
 
   @override
   void dispose() {
-    ref.read(nfcRepositoryProvider).cancelScan();
+    debugPrint('DEBUG NFC: Dispose ejecutado');
+    try {
+      ref.read(nfcRepositoryProvider).cancelScan();
+    } catch (e) {
+      debugPrint('DEBUG NFC: Error al cancelar en dispose: $e');
+    }
     super.dispose();
   }
 
@@ -50,6 +58,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
   // --- LÓGICA DE VALIDACIÓN ---
 
   Future<void> _validateNfcWithBackend(String scannedId) async {
+    debugPrint('DEBUG NFC: 1. Iniciando _validateNfcWithBackend para ID: $scannedId');
     final String role = widget.extra?['role'] ?? 'vendedor';
     final String? nextRoute = widget.extra?['nextRoute'];
     
@@ -67,54 +76,83 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       final position = await LocationService().getCurrentLocation();
       lat = position.latitude;
       lng = position.longitude;
-    } catch (_) {}
+      debugPrint('DEBUG NFC: 2. Ubicación capturada: $lat, $lng');
+    } catch (e) {
+      debugPrint('DEBUG NFC: 2. Error capturando ubicación (no crítico): $e');
+    }
 
-    debugPrint('DEBUG NFC DIAGNOSTICO: Iniciando validación para UID: $scannedId');
+    debugPrint('DEBUG NFC: 3. Llamando API scanMachineByNfc...');
     
+    // Capturamos el messenger ANTES del await
+    final messenger = ScaffoldMessenger.of(context);
+
     // 2. Llamada al ApiService (Endpoint simplificado por UID)
     final result = await ApiService().scanMachineByNfc(scannedId, lat, lng);
     
     if (!mounted) return;
 
     if (result == null) {
-      _showSnackBar('Error de conexión. Intenta nuevamente.', Colors.red);
+      debugPrint('DEBUG NFC: ERROR - Resultado de API es nulo');
+      _showMessengerSnackBar(messenger, 'Error de conexión. Intenta nuevamente.', Colors.red);
       _retryScan();
       return;
     }
 
     final found = result['found'] ?? false;
     final error = result['error'];
+    debugPrint('DEBUG NFC: 4. Resultado API -> found: $found, error: $error');
 
     if (found) {
       final machineData = result['machine'];
       final String machineName = machineData['name'] ?? machineData['location_name'] ?? 'Cliente sin nombre';
+      final String machineIdFromApi = machineData['id']?.toString() ?? '';
       
+      // --- DIAGNÓSTICO DE VALIDACIÓN ---
+      final String expectedNfc = widget.expectedNfcId?.trim().toLowerCase() ?? '';
+      final String expectedMachineId = widget.extra?['machineId']?.toString().toLowerCase() ?? '';
+      final String scannedUid = scannedId.trim().toLowerCase();
+
+      debugPrint('DEBUG NFC: 5. Verificando correspondencia:');
+      debugPrint('           - Escaneado: $scannedUid vs Esperado NFC: $expectedNfc');
+      debugPrint('           - API MachineID: $machineIdFromApi vs Esperado ID: $expectedMachineId');
+
+      // 1. Verificación por Tag ID (Lo que ya teníamos)
+      if (expectedNfc.isNotEmpty && scannedUid != expectedNfc) {
+        debugPrint('DEBUG NFC: ERROR de correspondencia por TAG');
+        _showSnackBar('Tag incorrecto. Este tag pertenece a otra máquina.', Colors.redAccent);
+        _retryScan();
+        return;
+      }
+
+      // 2. Verificación por Machine ID (Refuerzo de seguridad)
+      // Si navegamos desde un detalle específico, el ID de la máquina resuelta DEBE ser el mismo.
+      if (expectedMachineId.isNotEmpty && machineIdFromApi.toLowerCase() != expectedMachineId) {
+        debugPrint('DEBUG NFC: ERROR de correspondencia por MachineID');
+        _showMessengerSnackBar(messenger, 'Error: El tag escaneado no corresponde a la máquina seleccionada.', Colors.redAccent);
+        _retryScan();
+        return;
+      }
+
+      debugPrint('DEBUG NFC: 6. Validación exitosa. Procediendo...');
       // Guardar en estado global
       ref.read(scannedMachineProvider.notifier).state = machineData;
-      _showSnackBar('Validado: $machineName', Colors.green);
+      _showMessengerSnackBar(messenger, 'Validado: $machineName', Colors.green);
 
       final bool isMachineExit = widget.extra?['isMachineExit'] ?? false;
       final String? machineId = widget.extra?['machineId'];
 
       if (isMachineExit && machineId != null) {
         ref.read(technicianVisitProvider.notifier).markAsReady(machineId);
-        _showSnackBar('Máquina finalizada correctamente.', Colors.green);
+        _showMessengerSnackBar(messenger, 'Máquina finalizada correctamente.', Colors.green);
         context.pop(); 
         context.pop(); 
         return;
       }
 
       if (widget.isEndingVisit) {
-        // Lógica de Salida de VISITA
-        String expected = widget.expectedNfcId?.trim().toLowerCase() ?? '';
-        String scanned = scannedId.trim().toLowerCase();
-        if (scanned == expected && expected.isNotEmpty) {
-          _showSnackBar('Visita finalizada exitosamente.', Colors.green);
-          context.go(getDashboardRoute(role));
-        } else {
-          _showSnackBar('Tarjeta incorrecta para salida.', Colors.redAccent);
-          _retryScan();
-        }
+        // Lógica de Salida de VISITA (Ya validado por el bloque superior, pero mantenemos por claridad)
+        _showMessengerSnackBar(messenger, 'Visita finalizada exitosamente.', Colors.green);
+        context.go(getDashboardRoute(role));
       } else {
         // Lógica de Entrada
         ref.read(hasScannedProvider.notifier).state = true;
@@ -135,30 +173,58 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         }
       }
     } else {
+      debugPrint('DEBUG NFC: ERROR - Máquina no encontrada');
       _showSnackBar(error ?? 'Tag no reconocido. Intenta nuevamente', Colors.red);
       _retryScan();
     }
   }
 
   void _startRealNfcScan() async {
+    debugPrint('DEBUG NFC: [LLAMADA] _startRealNfcScan invocado');
+    if (!mounted) {
+      debugPrint('DEBUG NFC: [SKIP] _startRealNfcScan ignorado (no montado)');
+      return;
+    }
+    
     setState(() {
       _isScanning = true;
       _statusMessage = 'Aproxime un tag NFC...';
       _isProcessingScan = false;
     });
 
+    final messenger = ScaffoldMessenger.of(context);
+    final errorColor = Theme.of(context).colorScheme.error;
+
     try {
       final nfcRepo = ref.read(nfcRepositoryProvider);
       
-      // Usar lectura NDEF nativa (Motor ReaderMode de MainActivity.kt)
-      final content = await nfcRepo.readNdef();
+      // Limpieza preventiva para evitar bloqueos del ReaderMode de Android
+      debugPrint('DEBUG NFC: [PASO 0] Cancelando escaneos previos...');
+      await nfcRepo.cancelScan();
       
-      if (_isProcessingScan) return; // Bloqueo anti-rebote interno
+      debugPrint('DEBUG NFC: [PASO 1] Iniciando lectura con nfcRepo.readNdef()...');
+      String? content = await nfcRepo.readNdef();
+      debugPrint('DEBUG NFC: [PASO 2] nfcRepo.readNdef() retornó: "$content"');
+      
+      if (!mounted) return;
+
+      // SI NDEF FALLA -> Intentamos por UID puro (Respaldo técnico)
+      if (content == null || content.isEmpty) {
+        debugPrint('DEBUG NFC: [INFO] NDEF vacío. Intentando captura de UID (scanNfc)...');
+        content = await nfcRepo.scanNfc();
+        debugPrint('DEBUG NFC: [PASO 2b] nfcRepo.scanNfc() retornó UID: "$content"');
+      }
+
+      if (_isProcessingScan) {
+        debugPrint('DEBUG NFC: [SKIP] Ya se está procesando un escaneo (Race Condition).');
+        return;
+      }
       
       if (!mounted) return;
 
       if (content == null || content.isEmpty) {
-        _showSnackBar('No se encontró información en el tag.', Theme.of(context).colorScheme.error);
+        debugPrint('DEBUG NFC: [ERROR] El tag no devolvió contenido ni UID.');
+        _showMessengerSnackBar(messenger, 'No se detectó un tag válido.', errorColor);
         _retryScan();
         return;
       }
@@ -168,34 +234,50 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         _isScanning = false;
       });
 
-      // Parsear contenido JSON
-      final data = jsonDecode(content);
-      final uid = (data['uid'] ?? data['nfc_id'] ?? data['nfcId'])?.toString();
+      debugPrint('DEBUG NFC: [PASO 3] Procesando ID de entrada...');
+      String? uid;
+      
+      // Intentamos parsear como JSON (Formato FrioCheck PRO)
+      try {
+        final data = jsonDecode(content);
+        uid = (data['uid'] ?? data['nfc_id'] ?? data['nfcId'])?.toString();
+        debugPrint('DEBUG NFC: JSON detectado. UID extraído: $uid');
+      } catch (e) {
+        // Si no es JSON, asumimos que el contenido es el ID directo (Formato FrioCheck LITE o UID físico)
+        uid = content.trim(); 
+        debugPrint('DEBUG NFC: No es JSON. Usando contenido plano: $uid');
+      }
 
-      if (uid == null) {
-        _showSnackBar('Tag no válido para FrioCheck.', Theme.of(context).colorScheme.error);
+      if (uid == null || uid.isEmpty) {
+        debugPrint('DEBUG NFC: [ERROR] No se pudo determinar el UID.');
+        _showMessengerSnackBar(messenger, 'ID de tag no reconocido.', errorColor);
         _retryScan();
         return;
       }
 
+      debugPrint('DEBUG NFC: [PASO 4] Validando UID contra Backend: $uid');
       await _validateNfcWithBackend(uid);
     } catch (e) {
       if (!mounted) return;
-      debugPrint('Error en escaneo nativo: $e');
-      _showSnackBar('Error de lectura: $e', Theme.of(context).colorScheme.error);
+      debugPrint('DEBUG NFC: [EXCEPTION] en proceso nativo: $e');
+      _showMessengerSnackBar(messenger, 'Problema con el lector: $e', errorColor);
       _retryScan();
     }
   }
 
   void _retryScan() {
-    _isProcessingScan = false; // Liberamos el seguro para un nuevo intento manual
+    debugPrint('DEBUG NFC: [REINTENTO] Programando nuevo intento en 2s...');
+    _isProcessingScan = false;
+    
     Future.delayed(const Duration(seconds: 2), () {
       if (mounted) {
         setState(() {
           _isScanning = true;
-          _statusMessage = 'Intentando leer de nuevo...';
+          _statusMessage = 'Preparando lector...';
         });
         _startRealNfcScan();
+      } else {
+        debugPrint('DEBUG NFC: [REINTENTO SKIP] El usuario ya no está en la pantalla.');
       }
     });
   }
@@ -238,7 +320,17 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
     );
   }
 
+  void _showMessengerSnackBar(ScaffoldMessengerState messenger, String message, Color color) {
+    messenger.showSnackBar(SnackBar(
+      content: Text(message),
+      backgroundColor: color,
+      behavior: SnackBarBehavior.floating,
+      duration: const Duration(seconds: 3),
+    ));
+  }
+
   void _showSnackBar(String message, Color color) {
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(
       content: Text(message),
       backgroundColor: color,
@@ -251,6 +343,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    debugPrint('DEBUG NFC: Build método ejecutado');
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final role = widget.extra?['role'] ?? 'vendedor';

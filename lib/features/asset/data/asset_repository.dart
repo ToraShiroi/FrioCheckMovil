@@ -1,32 +1,32 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../../services/api_service.dart';
 import '../domain/asset_model.dart';
 
 class AssetRepository {
-  /// Simula la consulta al backend tras validar NFC+GPS [cite: 393, 447]
+  /// Consulta los detalles reales del activo en el backend
   Future<Asset> getAssetDetails(String id) async {
-    await Future.delayed(const Duration(milliseconds: 800)); // Simular red
+    final rawMachine = await ApiService().getMachineById(id);
 
-    // Datos mock que coinciden con las máquinas del TechnicianVisitScreen
-    final mockData = {
-      'MQ-001': Asset(
-        id: 'MQ-001',
-        location: 'Mini Market Los Pinos',
-        status: 'Operativo',
-        model: 'Congeladora Master',
-      ),
-      'MQ-002': Asset(
-        id: 'MQ-002',
-        location: 'Mini Market Los Pinos',
-        status: 'Operativo',
-        model: 'Vitrina Bebidas',
-      ),
-    };
+    if (rawMachine != null) {
+      return Asset(
+        id: (rawMachine['id'] ?? id).toString(),
+        location: rawMachine['location_name'] ?? 'Ubicación no especificada',
+        status: rawMachine['status'] ?? 'Pendiente',
+        model: rawMachine['model'] ?? rawMachine['name'] ?? 'Equipo genérico',
+        serialNumber: rawMachine['asset_sn'] ?? rawMachine['serialNumber'] ?? 'S/N',
+        nfcTagId: (rawMachine['nfcTagId'] ?? 
+                   rawMachine['nfc_tag_id'] ?? 
+                   rawMachine['nfc_id'] ?? 
+                   rawMachine['nfcId'] ?? 
+                   rawMachine['nfc_tag'] ?? '').toString(),
+      );
+    }
 
-    return mockData[id] ?? Asset(
+    return Asset(
       id: id,
-      location: 'Cliente sin asignar',
-      status: 'Operativo',
-      model: 'Equipo $id',
+      location: 'Sin datos registrados',
+      status: 'No disponible',
+      model: 'Equipo no encontrado',
     );
   }
 }

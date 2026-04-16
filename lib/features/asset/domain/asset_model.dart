@@ -7,11 +7,15 @@ class Asset {
   final String location;
   final String status;
   final String model;
+  final String serialNumber;
+  final String nfcTagId;
 
   Asset({
     required this.id, 
     required this.location, 
     required this.status,
     required this.model,
+    this.serialNumber = 'S/N',
+    this.nfcTagId = '',
   });
 }

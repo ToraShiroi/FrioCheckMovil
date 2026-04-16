@@ -7,6 +7,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import '../../../core/theme/app_theme.dart';
 import '../../shared/presentation/widgets/app_theme_toggle.dart';
 import '../providers/auth_provider.dart';
+import '../providers/biometric_provider.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -22,10 +23,75 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _passwordController = TextEditingController();
 
   @override
+  void initState() {
+    super.initState();
+    // Aseguramos que los campos estén vacíos al entrar
+    _rutController.clear();
+    _passwordController.clear();
+    
+    // Al iniciar, verificamos si podemos entrar con huella automáticamente
+    // Solo si es un inicio fresco de la App (no un logout)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _intentarBiometriaAutomatica();
+    });
+  }
+
+  @override
   void dispose() {
     _rutController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  /// Si solo hay UNA cuenta activa, pedimos la huella automáticamente.
+  /// Pero solo si NO venimos de un cierre de sesión manual en esta sesión.
+  Future<void> _intentarBiometriaAutomatica() async {
+    final bioState = ref.read(biometricProvider);
+    final alreadyAttempted = ref.read(autoLoginAttemptedProvider);
+    
+    if (!alreadyAttempted && bioState.knownAccounts.length == 1) {
+      // Marcamos que ya lo intentamos para que no se repita en esta sesión de la App
+      ref.read(autoLoginAttemptedProvider.notifier).state = true;
+      await _loginConHuellaPara(bioState.knownAccounts.first);
+    }
+  }
+
+  Future<void> _loginConHuellaPara(String rut) async {
+    final bioService = ref.read(biometricServiceProvider);
+    
+    // 1. Pedir huella al sistema operativo
+    final authenticated = await bioService.authenticate();
+    
+    if (authenticated) {
+      // 2. Recuperar la clave específica de ese RUT
+      final password = await bioService.getPasswordFor(rut);
+      if (password != null) {
+        _rutController.text = rut;
+        _passwordController.text = password;
+        
+        // 3. Ejecutar el login
+        await _intentarLogin();
+      }
+    }
+  }
+
+  Future<void> _loginConHuellaGeneral() async {
+    final bioState = ref.read(biometricProvider);
+    
+    if (bioState.knownAccounts.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('No hay cuentas vinculadas con huella aún. Ingresa manualmente primero.')),
+      );
+      return;
+    }
+
+    if (bioState.knownAccounts.length == 1) {
+      // Caso un solo usuario: directo a la huella
+      await _loginConHuellaPara(bioState.knownAccounts.first);
+    } else {
+      // Caso multi-usuario: mostramos el selector emergente
+      _mostrarSelectorCuentas();
+    }
   }
 
 
@@ -49,6 +115,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
 
       if (result != null && result.roles.isNotEmpty) {
+        // --- PREGUNTAR POR BIOMETRÍA SI NO ESTÁ ACTIVA PARA ESTE RUT ---
+        final bioState = ref.read(biometricProvider);
+        if (bioState.isSupported && !bioState.knownAccounts.contains(rut)) {
+          await _mostrarDialogoHuella(rut, password);
+        }
+        // ------------------------------------------------
+        
         ref.read(userRolesProvider.notifier).state = result.roles;
         ref.read(activeRoleProvider.notifier).state = result.roles.first;
 
@@ -161,7 +234,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                     fontWeight: FontWeight.bold,
                     color: colorScheme.onSurface),
               ),
-              const SizedBox(height: 48),
+              const SizedBox(height: 32),
               Text('RUT',
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -216,7 +289,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 ),
               ),
               const SizedBox(height: 32),
+              
+              // --- BOTÓN DE INGRESO PRINCIPAL ---
               Container(
+                width: double.infinity,
                 height: 56,
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(12),
@@ -254,11 +330,219 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                           fontWeight: FontWeight.bold)),
                 ),
               ),
+              
+              // --- ACCESO POR HUELLA (REUBICADO) ---
+              if (ref.watch(biometricProvider).isSupported) ...[
+                const SizedBox(height: 20),
+                Center(
+                  child: Column(
+                    children: [
+                      Container(
+                        height: 64, width: 64,
+                        decoration: BoxDecoration(
+                          color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
+                          shape: BoxShape.circle,
+                          border: Border.all(color: isDark ? Colors.white.withOpacity(0.1) : Colors.grey.shade300),
+                        ),
+                        child: IconButton(
+                          icon: Icon(Icons.fingerprint, 
+                            color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF2B323A), 
+                            size: 36),
+                          onPressed: isLoading ? null : _loginConHuellaGeneral,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Ingresar con huella',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: isDark ? Colors.white54 : Colors.black45,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
             ],
           ),
         ),
       ),
     );
+  }
+
+  // --- DIÁLOGOS Y MODALES DE BIOMETRÍA ---
+  
+  void _mostrarSelectorCuentas() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: Colors.transparent,
+      isScrollControlled: true,
+      builder: (context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+        decoration: BoxDecoration(
+          color: isDark ? const Color(0xFF1A1F26) : Colors.white,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(30)),
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 40, height: 4,
+              decoration: BoxDecoration(color: Colors.grey.withOpacity(0.3), borderRadius: BorderRadius.circular(2)),
+            ),
+            const SizedBox(height: 24),
+            Text(
+              '¿CON QUÉ CUENTA DESEAS INGRESAR?',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 1.5,
+                color: isDark ? Colors.white70 : Colors.black54,
+              ),
+            ),
+            const SizedBox(height: 32),
+            Consumer(
+              builder: (context, ref, child) {
+                final bioState = ref.watch(biometricProvider);
+                return SizedBox(
+                  height: 120,
+                  child: ListView.separated(
+                    scrollDirection: Axis.horizontal,
+                    itemCount: bioState.knownAccounts.length,
+                    separatorBuilder: (_, __) => const SizedBox(width: 20),
+                    itemBuilder: (context, index) {
+                      final rut = bioState.knownAccounts[index];
+                      return Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Stack(
+                            clipBehavior: Clip.none,
+                            children: [
+                              InkWell(
+                                onTap: () {
+                                  Navigator.pop(context);
+                                  _loginConHuellaPara(rut);
+                                },
+                                borderRadius: BorderRadius.circular(20),
+                                child: Container(
+                                  width: 70, height: 70,
+                                  decoration: BoxDecoration(
+                                    color: const Color(0xFF00E5FF).withOpacity(0.1),
+                                    borderRadius: BorderRadius.circular(20),
+                                    border: Border.all(color: const Color(0xFF00E5FF).withOpacity(0.3)),
+                                  ),
+                                  child: const Icon(Icons.person, color: Color(0xFF00E5FF), size: 36),
+                                ),
+                              ),
+                              // Botón de eliminar (esquina superior derecha)
+                              Positioned(
+                                top: -8, right: -8,
+                                child: GestureDetector(
+                                  onTap: () => _confirmarEliminarCuenta(rut),
+                                  child: Container(
+                                    padding: const EdgeInsets.all(4),
+                                    decoration: const BoxDecoration(color: Colors.redAccent, shape: BoxShape.circle),
+                                    child: const Icon(Icons.close, color: Colors.white, size: 14),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 10),
+                          Text(
+                            rut,
+                            style: TextStyle(
+                              fontSize: 10,
+                              fontWeight: FontWeight.bold,
+                              color: isDark ? Colors.white : Colors.black87,
+                            ),
+                          ),
+                        ],
+                      );
+                    },
+                  ),
+                );
+              },
+            ),
+            const SizedBox(height: 24),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _mostrarDialogoHuella(String rut, String password) async {
+    return showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF131B2A) : Colors.white,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.fingerprint, color: Color(0xFF00E5FF)),
+            SizedBox(width: 10),
+            Text('Acceso Rápido'),
+          ],
+        ),
+        content: const Text(
+          '¿Deseas activar el ingreso con huella o rostro para no tener que escribir tu clave la próxima vez?',
+          style: TextStyle(fontSize: 14),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('AHORA NO', style: TextStyle(color: Colors.grey)),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              await ref.read(biometricProvider.notifier).setEnabled(true, rut: rut, password: password);
+              if (mounted) Navigator.pop(ctx);
+            },
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF00E5FF),
+              foregroundColor: const Color(0xFF1E232C),
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+            ),
+            child: const Text('SÍ, ACTIVAR'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _confirmarEliminarCuenta(String rut) async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+        title: const Text('¿Eliminar acceso rápido?'),
+        content: Text('Se borrarán las credenciales guardadas para el RUT $rut. Deberás ingresar manualmente la próxima vez.'),
+        actions: [
+          TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('CANCELAR')),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, true), 
+            child: const Text('ELIMINAR', style: TextStyle(color: Colors.redAccent))
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      await ref.read(biometricProvider.notifier).setEnabled(false, rut: rut);
+      if (mounted) {
+        // Si borramos la última cuenta, cerramos el drawer
+        final bioState = ref.read(biometricProvider);
+        if (bioState.knownAccounts.isEmpty) {
+          Navigator.pop(context);
+        }
+      }
+    }
   }
 }
 

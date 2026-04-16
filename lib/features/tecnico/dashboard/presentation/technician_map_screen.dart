@@ -348,37 +348,15 @@ class _TechnicianMapScreenState extends ConsumerState<TechnicianMapScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                flex: 2,
-                child: SizedBox(
-                  height: 52,
-                  child: OutlinedButton(
-                    onPressed: () => context.push('/simple-profile'),
-                    style: OutlinedButton.styleFrom(
-                      foregroundColor: cyanColor,
-                      side: BorderSide(color: cyanColor, width: 1.5),
-                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-                    ),
-                    child: const Text('Perfil', style: TextStyle(fontWeight: FontWeight.bold)),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                flex: 3,
-                child: SizedBox(
-                  height: 52,
-                  child: ElevatedButton.icon(
-                    onPressed: () => _openNavigationApp(_selectedTicket!['lat'] ?? 0, _selectedTicket!['lng'] ?? 0),
-                    icon: const Icon(Icons.navigation_rounded, color: Colors.white),
-                    label: const Text('Navegar', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
-                    style: ElevatedButton.styleFrom(backgroundColor: cyanColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
-                  ),
-                ),
-              ),
-            ],
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton.icon(
+              onPressed: () => _openNavigationApp(_selectedTicket!['lat'] ?? 0, _selectedTicket!['lng'] ?? 0),
+              icon: const Icon(Icons.navigation_rounded, color: Colors.white),
+              label: const Text('Navegar', style: TextStyle(fontWeight: FontWeight.bold, color: Colors.white)),
+              style: ElevatedButton.styleFrom(backgroundColor: cyanColor, shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+            ),
           ),
         ],
       ),
