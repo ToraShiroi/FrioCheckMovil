@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../domain/user_role.dart';
 import '../providers/auth_provider.dart';
 
 class RoleSelectionScreen extends ConsumerWidget {
-  final List<String> availableRoles;
+  final List<UserRole> availableRoles;
 
   const RoleSelectionScreen({
     super.key,
@@ -89,49 +90,43 @@ class RoleSelectionScreen extends ConsumerWidget {
                   padding: const EdgeInsets.symmetric(horizontal: 24.0),
                   child: Column(
                     children: [
-                      if (availableRoles.contains('VENDEDOR') ||
-                          availableRoles.contains('SELLER') ||
-                          availableRoles.contains('VENDOR'))
+                      if (availableRoles.contains(UserRole.vendor))
                         _buildRoleCard(
                           context: context,
                           ref: ref,
                           icon: Icons.storefront_outlined,
                           title: 'Vendedor',
-                          roleKey: 'VENDOR',
+                          role: UserRole.vendor,
                           iconColor: const Color(0xFF60A5FA),
                           isDark: isDark,
                         ),
-                      if (availableRoles.contains('MINORISTA') ||
-                          availableRoles.contains('RETAILER'))
+                      if (availableRoles.contains(UserRole.retailer))
                         _buildRoleCard(
                           context: context,
                           ref: ref,
                           icon: Icons.shopping_bag_outlined,
                           title: 'Minorista',
-                          roleKey: 'MINORISTA',
+                          role: UserRole.retailer,
                           iconColor: const Color(0xFF22D3EE),
                           isDark: isDark,
                         ),
-                      if (availableRoles.contains('TECNICO') ||
-                          availableRoles.contains('TECHNICIAN'))
+                      if (availableRoles.contains(UserRole.technician))
                         _buildRoleCard(
                           context: context,
                           ref: ref,
                           icon: Icons.build_outlined,
                           title: 'Tecnico',
-                          roleKey: 'TECHNICIAN',
+                          role: UserRole.technician,
                           iconColor: const Color(0xFFFBBF24),
                           isDark: isDark,
                         ),
-                      if (availableRoles.contains('TRANSPORTISTA') ||
-                          availableRoles.contains('DRIVER') ||
-                          availableRoles.contains('CARRIER'))
+                      if (availableRoles.contains(UserRole.carrier))
                         _buildRoleCard(
                           context: context,
                           ref: ref,
                           icon: Icons.local_shipping_outlined,
                           title: 'Transportista',
-                          roleKey: 'DRIVER',
+                          role: UserRole.carrier,
                           iconColor: const Color(0xFF3B82F6),
                           isDark: isDark,
                         ),
@@ -200,7 +195,7 @@ class RoleSelectionScreen extends ConsumerWidget {
     required WidgetRef ref,
     required IconData icon,
     required String title,
-    required String roleKey,
+    required UserRole role,
     required Color iconColor,
     required bool isDark,
   }) {
@@ -246,16 +241,8 @@ class RoleSelectionScreen extends ConsumerWidget {
           color: isDark ? iconColor : Colors.grey,
         ),
         onTap: () {
-          ref.read(activeRoleProvider.notifier).state = roleKey;
-          if (roleKey == 'VENDOR') {
-            context.go('/home');
-          } else if (roleKey == 'MINORISTA') {
-            context.go('/retailer-dashboard');
-          } else if (roleKey == 'TECHNICIAN') {
-            context.go('/technician-dashboard');
-          } else if (roleKey == 'DRIVER') {
-            context.go('/carrier-dashboard');
-          }
+          ref.read(activeRoleProvider.notifier).state = role;
+          context.go(role.initialRoute);
         },
       ),
     );

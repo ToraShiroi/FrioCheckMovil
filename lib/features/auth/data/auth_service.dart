@@ -1,9 +1,10 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../domain/user_role.dart';
 
 class LoginResult {
-  final List<String> roles;
+  final List<UserRole> roles;
   final String? userName;
   final Map<String, dynamic>? userData;
   LoginResult({required this.roles, this.userName, this.userData});
@@ -36,15 +37,18 @@ class AuthService {
         print('=== DEBUG AUTH ===');
         print('Response body: ${response.body}');
         print('====================');
-        // Extraer roles
-        List<String> roles = [];
-        if (data['user']['role'] is List) {
-          roles = List<String>.from(data['user']['role']);
-        } else if (data['user']['role'] != null) {
-          roles = [data['user']['role'].toString()];
-        }
-        if (roles.isEmpty && data['user']['roles'] is List) {
-          roles = List<String>.from(data['user']['roles']);
+        // Extraer y normalizar roles
+        List<UserRole> roles = [];
+        final dynamic rawRole = data['user']['role'] ?? data['user']['roles'];
+        
+        if (rawRole is List) {
+          roles = rawRole
+              .map((r) => UserRole.fromString(r.toString()))
+              .whereType<UserRole>()
+              .toList();
+        } else if (rawRole != null) {
+          final parsed = UserRole.fromString(rawRole.toString());
+          if (parsed != null) roles.add(parsed);
         }
         // Extraer nombre
         String? userName;

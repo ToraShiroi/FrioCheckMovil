@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:qr_flutter/qr_flutter.dart';
 import 'package:go_router/go_router.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/domain/user_role.dart';
 import 'app_drawer.dart';
 
 String _formatRut(String? rut) {
@@ -27,28 +28,21 @@ class SharedCredentialScreen extends ConsumerWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Usuario';
     final userProfile = ref.watch(userProfileProvider) ?? {};
-    final activeRole = ref.watch(activeRoleProvider) ?? 'VENDOR';
+    final activeRole = ref.watch(activeRoleProvider) ?? UserRole.vendor;
 
-    // Determinar etiquetas según el rol
-    String roleHeaderLabel = 'VENDEDOR AUTORIZADO';
-    String roleDetailLabel = 'VENDEDOR';
+    // Determinar etiquetas según el rol activo
+    final roleHeaderLabel = activeRole.fullLabel;
+    final roleDetailLabel = activeRole.displayName.toUpperCase();
+    
     IconData roleIcon = Icons.store;
-
-    final normalizedRole = activeRole.toUpperCase();
-    if (normalizedRole.contains('TECNICO') || normalizedRole.contains('TECHNICIAN')) {
-      roleHeaderLabel = 'SERVICIO TÉCNICO AUTORIZADO';
-      roleDetailLabel = 'TÉCNICO ESPECIALISTA';
+    if (activeRole == UserRole.technician) {
       roleIcon = Icons.build_circle;
-    } else if (normalizedRole.contains('TRANSPORTISTA') || normalizedRole.contains('DRIVER') || normalizedRole.contains('CARRIER')) {
-      roleHeaderLabel = 'TRANSPORTISTA AUTORIZADO';
-      roleDetailLabel = 'LOGÍSTICA Y ENTREGAS';
+    } else if (activeRole == UserRole.carrier) {
       roleIcon = Icons.local_shipping;
-    } else if (normalizedRole.contains('MINORISTA') || normalizedRole.contains('RETAILER')) {
-      roleHeaderLabel = 'MINORISTA AUTORIZADO';
-      roleDetailLabel = 'CLIENTE PUNTO DE VENTA';
+    } else if (activeRole == UserRole.retailer) {
       roleIcon = Icons.storefront;
     }
-
+    
     final userRut = userProfile['rut'] ?? 
                     userProfile['identifier'] ?? 
                     'No registrado';
@@ -199,7 +193,7 @@ class SharedCredentialScreen extends ConsumerWidget {
                       border: Border.all(color: Colors.grey.shade300),
                     ),
                     child: QrImageView(
-                      data: 'FRIOCHECK|CREDENCIAL|$userName|${userRut}|${activeRole.toUpperCase()}',
+                      data: 'FRIOCHECK|CREDENCIAL|$userName|${userRut}|${activeRole.displayName.toUpperCase()}',
                       version: QrVersions.auto,
                       size: 140,
                       backgroundColor: Colors.white,

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../shared/presentation/app_drawer.dart';
-import '../../../shared/presentation/seller_bottom_nav.dart';
+import 'package:FrioCheck/features/shared/presentation/app_drawer.dart';
 
 class PortfolioMetricsScreen extends StatelessWidget {
   const PortfolioMetricsScreen({super.key});
@@ -278,9 +277,6 @@ class PortfolioMetricsScreen extends StatelessWidget {
             const SizedBox(height: 40),
           ],
         ),
-      ),
-      bottomNavigationBar: const SellerBottomNav(
-        currentScreen: 'metrics',
       ),
     );
   }

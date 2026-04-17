@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import '../../../shared/presentation/widgets/visual_log_picker.dart';
 
 class MaintenanceReportScreen extends StatefulWidget {
   final String assetId;
@@ -72,6 +73,15 @@ class _MaintenanceReportScreenState extends State<MaintenanceReportScreen> {
               ),
             ),
             
+            const SizedBox(height: 32),
+            
+            VisualLogPicker(
+              assetId: widget.assetId,
+              onImagesChanged: (images) {
+                // Aquí se podrían persistir las imágenes en un provider o base de datos local
+              },
+            ),
+
             const SizedBox(height: 32),
             
             Text('OBSERVACIONES GENERALES', 

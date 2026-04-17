@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 class SupportCenterScreen extends StatelessWidget {
   const SupportCenterScreen({super.key});
@@ -91,59 +92,6 @@ class SupportCenterScreen extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // TARJETA INFERIOR: CONTACTAR A SOPORTE
-            Container(
-              padding: const EdgeInsets.all(24.0),
-              decoration: BoxDecoration(
-                color: isDark
-                    ? const Color(0xFF131B2A)
-                    : const Color(0xFFFCF3EE), // Fondo oscuro o crema
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Column(
-                children: [
-                  Text(
-                    '¿No encuentras lo que buscas?',
-                    style: TextStyle(
-                        color: colorScheme.onSurface,
-                        fontWeight: FontWeight.bold),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    height: 50,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      gradient: isDark
-                          ? const LinearGradient(
-                              colors: [Color(0xFF00E5FF), Color(0xFF00B4D8)],
-                              begin: Alignment.topCenter,
-                              end: Alignment.bottomCenter)
-                          : null,
-                      color: isDark ? null : const Color(0xFF00B4D8),
-                    ),
-                    child: ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: Colors.transparent,
-                        shadowColor: Colors.transparent,
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12)),
-                      ),
-                      onPressed: () {},
-                      icon:
-                          const Icon(Icons.support_agent, color: Colors.white),
-                      label: Text(
-                        isDark ? 'CONTACTAR A SOPORTE' : 'Contactar a Soporte',
-                        style: const TextStyle(
-                            fontSize: 14,
-                            fontWeight: FontWeight.bold,
-                            color: Colors.white),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
             const SizedBox(height: 32),
 
             // FOOTER (Horarios y enlaces)
@@ -240,7 +188,17 @@ class SupportCenterScreen extends StatelessWidget {
         trailing: Icon(Icons.arrow_forward_ios,
             size: 16, color: isDark ? colorScheme.primary : Colors.grey),
         onTap: () {
-          // Aquí en el futuro se abrirá el chat o formulario de soporte
+          if (title == 'Falla con NFC') {
+            context.push('/nfc-diagnostic');
+          } else if (title == 'Falla al iniciar sesión') {
+            context.push('/login-diagnostic');
+          } else if (title == 'Problemas con la cuenta') {
+            context.push('/account-diagnostic');
+          } else if (title == 'Error en la aplicación') {
+            context.push('/app-diagnostic');
+          } else {
+            // Otras categorías...
+          }
         },
       ),
     );

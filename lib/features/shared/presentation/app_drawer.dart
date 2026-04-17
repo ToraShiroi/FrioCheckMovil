@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../auth/domain/user_role.dart';
 import './widgets/app_theme_toggle.dart';
 
 class AppDrawer extends ConsumerWidget {
@@ -31,7 +32,7 @@ class AppDrawer extends ConsumerWidget {
     final subtitleColor = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
 
     final currentRole =
-        activeRole ?? (roles.isNotEmpty ? roles.first : 'VENDOR');
+        activeRole ?? (roles.isNotEmpty ? roles.first : UserRole.vendor);
 
     return Drawer(
       backgroundColor: backgroundColor,
@@ -54,7 +55,7 @@ class AppDrawer extends ConsumerWidget {
     );
   }
 
-  Widget _buildHeader(BuildContext context, String role, Color primaryCyan,
+  Widget _buildHeader(BuildContext context, UserRole role, Color primaryCyan,
       Color textColor, Color subtitleColor) {
     final roleInfo = _getRoleInfo(role);
 
@@ -128,11 +129,11 @@ class AppDrawer extends ConsumerWidget {
   Column _getMenuItems(
       BuildContext context,
       WidgetRef ref,
-      String role,
+      UserRole role,
       String currentRoute,
       bool isDark,
       bool hasMultipleRoles,
-      List<String> roles) {
+      List<UserRole> roles) {
     final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final textColor = isDark ? Colors.white : const Color(0xFF1E232C);
     final cardColor = isDark ? const Color(0xFF131B2A) : const Color(0xFFF8F9FA);
@@ -146,9 +147,8 @@ class AppDrawer extends ConsumerWidget {
     final miCredencialItem = _buildMenuItem(context, Icons.badge_rounded, 'Credencial Digital', '/credential',
               currentRoute == '/credential', primaryCyan, cardColor, textColor);
 
-    switch (role.toUpperCase()) {
-      case 'VENDOR':
-      case 'VENDEDOR':
+    switch (role) {
+      case UserRole.vendor:
         items = [
           _buildSectionTitle('ACCIONES', textColor),
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/home',
@@ -173,8 +173,7 @@ class AppDrawer extends ConsumerWidget {
         ];
         break;
 
-      case 'TECHNICIAN':
-      case 'TECNICO':
+      case UserRole.technician:
         items = [
           _buildSectionTitle('ACCIONES', textColor),
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/technician-dashboard',
@@ -201,12 +200,13 @@ class AppDrawer extends ConsumerWidget {
         ];
         break;
 
-      case 'MINORISTA':
-      case 'RETAILER':
+      case UserRole.retailer:
         items = [
           _buildSectionTitle('ACCIONES', textColor),
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/retailer-dashboard',
               currentRoute == '/retailer-dashboard', primaryCyan, cardColor, textColor),
+          _buildMenuItem(context, Icons.receipt_long_rounded, 'Mis Pedidos', '/retailer-orders',
+              currentRoute == '/retailer-orders', primaryCyan, cardColor, textColor),
           _buildMenuItem(context, Icons.build_rounded, 'Mis Maquinas', '/my-machines',
               currentRoute == '/my-machines', primaryCyan, cardColor, textColor),
           const SizedBox(height: 16),
@@ -231,9 +231,7 @@ class AppDrawer extends ConsumerWidget {
         ];
         break;
 
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
+      case UserRole.carrier:
         items = [
           _buildSectionTitle('ACCIONES', textColor),
           _buildMenuItem(context, Icons.home_rounded, 'Inicio', '/carrier-dashboard',
@@ -284,20 +282,15 @@ class AppDrawer extends ConsumerWidget {
     return Column(children: items);
   }
 
-  Map<String, dynamic> _getRoleInfo(String role) {
-    switch (role.toUpperCase()) {
-      case 'VENDOR':
-      case 'VENDEDOR':
+  Map<String, dynamic> _getRoleInfo(UserRole role) {
+    switch (role) {
+      case UserRole.vendor:
         return {'icon': Icons.store, 'label': 'VENDEDOR'};
-      case 'TECHNICIAN':
-      case 'TECNICO':
+      case UserRole.technician:
         return {'icon': Icons.build_circle, 'label': 'TECNICO'};
-      case 'MINORISTA':
-      case 'RETAILER':
+      case UserRole.retailer:
         return {'icon': Icons.storefront, 'label': 'MINORISTA'};
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
+      case UserRole.carrier:
         return {'icon': Icons.local_shipping, 'label': 'TRANSPORTISTA'};
       default:
         return {'icon': Icons.person, 'label': 'USUARIO'};

@@ -3,9 +3,12 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'dart:async';
 
 import '../../../core/theme/app_theme.dart';
-import '../../shared/presentation/widgets/app_theme_toggle.dart';
+import '../../../core/utils/validators.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_theme_toggle.dart';
+import '../domain/user_role.dart';
 import '../providers/auth_provider.dart';
 import '../providers/biometric_provider.dart';
 
@@ -22,22 +25,40 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   final _rutController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  // Variables para el sistema de bloqueo progresivo
+  int _failedAttempts = 0;
+  int _lockSecondsRemaining = 0;
+  Timer? _lockTimer;
+  String? _passwordError;
+
+  bool get _isLocked => _lockSecondsRemaining > 0;
+
   @override
   void initState() {
     super.initState();
-    // Aseguramos que los campos estén vacíos al entrar
     _rutController.clear();
     _passwordController.clear();
     
-    // Al iniciar, verificamos si podemos entrar con huella automáticamente
-    // Solo si es un inicio fresco de la App (no un logout)
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _intentarBiometriaAutomatica();
     });
   }
 
+  void _startLockTimer(int seconds) {
+    setState(() => _lockSecondsRemaining = seconds);
+    _lockTimer?.cancel();
+    _lockTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (_lockSecondsRemaining > 0) {
+        setState(() => _lockSecondsRemaining--);
+      } else {
+        timer.cancel();
+      }
+    });
+  }
+
   @override
   void dispose() {
+    _lockTimer?.cancel();
     _rutController.dispose();
     _passwordController.dispose();
     super.dispose();
@@ -46,6 +67,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   /// Si solo hay UNA cuenta activa, pedimos la huella automáticamente.
   /// Pero solo si NO venimos de un cierre de sesión manual en esta sesión.
   Future<void> _intentarBiometriaAutomatica() async {
+    if (_isLocked) return; // No auto-login si está bloqueado
+
     final bioState = ref.read(biometricProvider);
     final alreadyAttempted = ref.read(autoLoginAttemptedProvider);
     
@@ -57,6 +80,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loginConHuellaPara(String rut) async {
+    if (_isLocked) return; // No biometría si está bloqueado
+
     final bioService = ref.read(biometricServiceProvider);
     
     // 1. Pedir huella al sistema operativo
@@ -76,6 +101,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   }
 
   Future<void> _loginConHuellaGeneral() async {
+    if (_isLocked) return;
+
     final bioState = ref.read(biometricProvider);
     
     if (bioState.knownAccounts.isEmpty) {
@@ -96,6 +123,8 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
 
   Future<void> _intentarLogin() async {
+    if (_isLocked) return;
+
     FocusScope.of(context).unfocus();
 
     final rut = _rutController.text.trim().replaceAll('.', '');
@@ -115,6 +144,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
       if (!mounted) return;
 
       if (result != null && result.roles.isNotEmpty) {
+        // ÉXITO: Limpiamos intentos
+        setState(() => _failedAttempts = 0);
+        
         // --- PREGUNTAR POR BIOMETRÍA SI NO ESTÁ ACTIVA PARA ESTE RUT ---
         final bioState = ref.read(biometricProvider);
         if (bioState.isSupported && !bioState.knownAccounts.contains(rut)) {
@@ -135,31 +167,59 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
         if (result.roles.length == 1) {
           final role = result.roles.first;
-          if (role == 'TECHNICIAN' || role == 'TECNICO') {
-            context.go('/technician-dashboard');
-          } else if (role == 'DRIVER' || role == 'TRANSPORTISTA') {
-            context.go('/carrier-dashboard');
-          } else if (role == 'MINORISTA' || role == 'RETAILER') {
-            context.go('/retailer-dashboard');
-          } else {
-            context.go('/home');
-          }
+          ref.read(activeRoleProvider.notifier).state = role;
+          context.go(role.initialRoute);
         } else {
           context.push('/role-selection', extra: result.roles);
         }
       } else {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('RUT o contraseña incorrectos')),
-        );
+        // FALLO: Gestión de intentos
+        _gestionarFalloLogin();
       }
     } catch (e) {
       if (!mounted) return;
+      
+      // Si el error es de credenciales (backend puede retornar error específico)
+      // Pero por ahora asumimos que si llega aquí es error técnico o de conexión
+      // El usuario pidió bloqueo por datos mal ingresados.
+      // El login() del controlador lanza excepción si no es 200/201?
+      
+      _gestionarFalloLogin(error: e);
+    }
+  }
+
+  void _gestionarFalloLogin({Object? error}) {
+    setState(() => _failedAttempts++);
+
+    int lockSeconds = 0;
+    if (_failedAttempts == 3) {
+      lockSeconds = 30;
+    } else if (_failedAttempts == 4) {
+      lockSeconds = 60;
+    } else if (_failedAttempts >= 5) {
+      lockSeconds = 180;
+    }
+
+    if (lockSeconds > 0) {
+      _startLockTimer(lockSeconds);
+      setState(() {
+        _passwordError = 'Demasiados intentos';
+        _passwordController.clear();
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(_limpiarMensajeDeError(e)),
-          backgroundColor: Colors.red.shade800,
-          behavior: SnackBarBehavior.floating,
+          content: Text('Demasiados intentos. Bloqueo de seguridad por $lockSeconds segundos.'),
+          backgroundColor: Colors.orange.shade900,
         ),
+      );
+    } else {
+      final mensaje = error != null ? _limpiarMensajeDeError(error) : 'Contraseña incorrecta';
+      setState(() {
+        _passwordError = mensaje;
+        _passwordController.clear();
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('$mensaje (Intento $_failedAttempts/3)')),
       );
     }
   }
@@ -272,12 +332,18 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                 controller: _passwordController,
                 enabled: !isLoading,
                 obscureText: _isPasswordHidden,
+                onChanged: (_) {
+                  if (_passwordError != null) {
+                    setState(() => _passwordError = null);
+                  }
+                },
                 style: TextStyle(color: isDark ? Colors.white : Colors.black87),
                 decoration: InputDecoration(
                   hintText: '••••••••',
-                  hintStyle: TextStyle(color: hintColor), // Color más claro solicitado
+                  hintStyle: TextStyle(color: hintColor),
                   filled: true,
-                  fillColor: inputFillColor, // Fondo para visibilidad en modo oscuro
+                  fillColor: inputFillColor,
+                  errorText: _passwordError,
                   suffixIcon: IconButton(
                     icon: Icon(
                       _isPasswordHidden ? Icons.visibility_off : Icons.visibility,
@@ -306,18 +372,19 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
                   style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.transparent,
                       shadowColor: Colors.transparent),
-                  onPressed: isLoading ? null : _intentarLogin,
+                  onPressed: (isLoading || _isLocked) ? null : _intentarLogin,
                   child: isLoading
                       ? const SizedBox(
                           height: 24,
                           width: 24,
                           child: CircularProgressIndicator(
                               color: Colors.white, strokeWidth: 2))
-                      : const Text('INGRESAR',
+                      : Text(
+                          _isLocked ? 'ESPERA $_lockSecondsRemaining s' : 'INGRESAR',
                           style: TextStyle(
                               fontSize: 18,
                               fontWeight: FontWeight.bold,
-                              color: Colors.white)),
+                              color: _isLocked ? Colors.white30 : Colors.white)),
                 ),
               ),
               const SizedBox(height: 40),
@@ -543,49 +610,5 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
         }
       }
     }
-  }
-}
-
-class RutFormatter extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.text.isEmpty) return newValue.copyWith(text: '');
-
-    String input =
-        newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
-
-    String cleanText = "";
-    for (int i = 0; i < input.length; i++) {
-      if (RegExp(r'[0-9]').hasMatch(input[i])) {
-        cleanText += input[i];
-      } else if (input[i] == 'K' && i == input.length - 1) {
-        cleanText += input[i];
-      }
-    }
-
-    if (cleanText.length > 9) cleanText = cleanText.substring(0, 9);
-
-    String formatted = '';
-    if (cleanText.length > 1) {
-      String dv = cleanText.substring(cleanText.length - 1);
-      String numbers = cleanText.substring(0, cleanText.length - 1);
-
-      String formattedNumbers = '';
-      for (int i = numbers.length - 1, j = 1; i >= 0; i--, j++) {
-        formattedNumbers = numbers[i] + formattedNumbers;
-        if (j % 3 == 0 && i != 0) {
-          formattedNumbers = '.$formattedNumbers';
-        }
-      }
-      formatted = '$formattedNumbers-$dv';
-    } else {
-      formatted = cleanText;
-    }
-
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
-    );
   }
 }

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/presentation/widgets/app_user_avatar.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_user_avatar.dart';
 
 class MermasHistoryScreen extends StatelessWidget {
   final String clientName;

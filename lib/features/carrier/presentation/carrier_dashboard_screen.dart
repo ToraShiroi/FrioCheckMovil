@@ -1,90 +1,64 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../shared/presentation/shared_credential_screen.dart';
+import 'package:FrioCheck/features/shared/presentation/shared_credential_screen.dart';
 import 'carrier_truck_screen.dart';
 import 'carrier_route_screen.dart';
-import '../../shared/presentation/app_drawer.dart';
-import '../../shared/presentation/widgets/app_user_avatar.dart';
-import '../../shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'package:FrioCheck/features/shared/presentation/app_drawer.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_user_avatar.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
 
-class DriverDashboardScreen extends ConsumerStatefulWidget {
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:FrioCheck/features/shared/presentation/shared_credential_screen.dart';
+import 'carrier_truck_screen.dart';
+import 'carrier_route_screen.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_dashboard_wrapper.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
+import '../../auth/providers/auth_provider.dart';
+
+class DriverDashboardScreen extends StatelessWidget {
   const DriverDashboardScreen({super.key});
 
   @override
-  ConsumerState<DriverDashboardScreen> createState() => _DriverDashboardScreenState();
-}
-
-class _DriverDashboardScreenState extends ConsumerState<DriverDashboardScreen> {
-  int _selectedIndex = 0;
-
-  String _getAppBarTitle(int index) {
-    switch (index) {
-      case 0: return 'FrioCheck Logística';
-      case 1: return 'Hoja de Ruta';
-      case 2: return 'Mi Vehículo';
-      case 3: return 'Mi Credencial';
-      default: return 'Logística';
-    }
-  }
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-
-    // VISTAS DEL MENÚ INFERIOR (Sin Scaffolds anidados)
-    final List<Widget> pages = [
-      _DriverHomeBody(onTapMap: () => setState(() => _selectedIndex = 1)),
-      const CarrierRouteScreen(), 
-      const CarrierTruckScreen(), 
-      const SharedCredentialScreen(isEmbedded: true),
-    ];
-
-    return Scaffold(
-      drawer: const AppDrawer(currentRoute: '/carrier-dashboard'),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
+    return FrioCheckDashboardWrapper(
+      appBarTitle: 'FrioCheck Logística',
+      currentRoute: '/carrier-dashboard',
+      tabs: [
+        DashboardTab(
+          label: 'Inicio',
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home,
+          body: _DriverHomeBody(),
         ),
-        title: Text(_getAppBarTitle(_selectedIndex)),
-        actions: [
-          const AppUserAvatar(),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: primaryColor,
-        selectedFontSize: 10,
-        unselectedFontSize: 10,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_outlined), activeIcon: Icon(Icons.home), label: 'INICIO'),
-          BottomNavigationBarItem(icon: Icon(Icons.route_outlined), activeIcon: Icon(Icons.route), label: 'RUTA'),
-          BottomNavigationBarItem(icon: Icon(Icons.local_shipping_outlined), activeIcon: Icon(Icons.local_shipping), label: 'CAMIÓN'),
-          BottomNavigationBarItem(icon: Icon(Icons.badge_outlined), activeIcon: Icon(Icons.badge), label: 'CREDENCIAL'),
-        ],
-      ),
+        DashboardTab(
+          label: 'Camión',
+          icon: Icons.local_shipping_outlined,
+          activeIcon: Icons.local_shipping,
+          body: const CarrierTruckScreen(),
+        ),
+        DashboardTab(
+          label: 'Credencial',
+          icon: Icons.badge_outlined,
+          activeIcon: Icons.badge,
+          body: const SharedCredentialScreen(isEmbedded: true),
+        ),
+      ],
     );
   }
 }
 
+// Nota: _DriverHomeBody se simplifica ya que el wrapper maneja el estado de las pestañas
 class _DriverHomeBody extends ConsumerWidget {
-  final VoidCallback onTapMap;
-  const _DriverHomeBody({required this.onTapMap});
+  const _DriverHomeBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final userName = ref.watch(userNameProvider) ?? 'Transportista';
+    final userName = ref.watch(userNameProvider) ?? 'Usuario';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -114,7 +88,7 @@ class _DriverHomeBody extends ConsumerWidget {
                 child: AppQuickAction(
                   label: 'Mapa Cliente',
                   icon: Icons.map_outlined,
-                  onTap: onTapMap,
+                  onTap: () => context.push('/carrier-route-map'),
                 ),
               ),
               const SizedBox(width: 12),

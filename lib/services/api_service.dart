@@ -2,6 +2,7 @@ import 'package:http/http.dart' as http;
 import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import '../features/shared/domain/route_stop_model.dart';
 
 class ApiService {
   final String baseUrl =
@@ -126,14 +127,14 @@ class ApiService {
   }
 
   /// ========================================================
-  /// OBTENER LOS SECTORES (LOCALES MINORISTAS) PARA EL MAPA
+  /// OBTENER LOS LOCALES (STORES) PARA EL MAPA
   /// ========================================================
-  Future<List<Map<String, dynamic>>> obtenerMinoristasMapa() async {
+  Future<List<RouteStop>> obtenerMinoristasMapa() async {
     try {
       final token = await getToken();
       if (token == null) return [];
 
-      final url = Uri.parse('$baseUrl/v1/sectors');
+      final url = Uri.parse('$baseUrl/v1/stores');
       
       final response = await http.get(
         url,
@@ -154,32 +155,27 @@ class ApiService {
           dataArray = decoded['items'];
         }
 
-        final List<Map<String, dynamic>> clientesMapa = [];
+        final List<RouteStop> paradas = [];
         for (var item in dataArray) {
-          final sector = item as Map<String, dynamic>;
-          double lat = 0.0;
-          double lng = 0.0;
-
-          final latVal = sector['latitude'] ?? sector['lat'];
-          final lngVal = sector['longitude'] ?? sector['lng'];
+          final store = item as Map<String, dynamic>;
+          // Normalizar campos para el factory
+          final latVal = store['latitude'] ?? store['lat'];
+          final lngVal = store['longitude'] ?? store['lng'];
           
-          if (latVal != null && lngVal != null) {
-            lat = double.tryParse(latVal.toString()) ?? 0.0;
-            lng = double.tryParse(lngVal.toString()) ?? 0.0;
-          }
+          final double lat = double.tryParse(latVal.toString()) ?? 0.0;
+          final double lng = double.tryParse(lngVal.toString()) ?? 0.0;
 
           if (lat != 0.0 && lng != 0.0) {
-            clientesMapa.add({
-              'id': sector['id']?.toString() ?? '',
-              'name': sector['name'] ?? 'Local sin nombre',
-              'address': sector['address'] ?? 'Sin dirección',
+            paradas.add(RouteStop.fromStoreMap({
+              ...store,
               'lat': lat,
               'lng': lng,
-              'status': 'pendiente',
-            });
+              'contact': store['contact_name'] ?? store['manager_name'] ?? store['manager'],
+              'phone': store['phone'] ?? store['phone_number'],
+            }));
           }
         }
-        return clientesMapa;
+        return paradas;
       }
       return [];
     } catch (e) {
@@ -191,7 +187,7 @@ class ApiService {
   /// ========================================================
   /// OBTENER TICKETS ASIGNADOS AL TÉCNICO (Ruta del Día)
   /// ========================================================
-  Future<List<Map<String, dynamic>>> obtenerTicketsTecnico() async {
+  Future<List<RouteStop>> obtenerTicketsTecnico() async {
     try {
       final token = await getToken();
       if (token == null) return [];
@@ -217,20 +213,20 @@ class ApiService {
           dataArray = decoded['items'];
         }
 
-        final List<Map<String, dynamic>> tickets = [];
+        final List<RouteStop> tickets = [];
         for (var item in dataArray) {
-          final ticket = item as Map<String, dynamic>;
+          final ticketData = item as Map<String, dynamic>;
           double lat = 0.0;
           double lng = 0.0;
           
-          final rawLat = ticket['latitude'] ?? ticket['lat'];
-          final rawLng = ticket['longitude'] ?? ticket['lng'];
+          final rawLat = ticketData['latitude'] ?? ticketData['lat'];
+          final rawLng = ticketData['longitude'] ?? ticketData['lng'];
 
           if (rawLat != null && rawLng != null) {
             lat = double.tryParse(rawLat.toString()) ?? 0.0;
             lng = double.tryParse(rawLng.toString()) ?? 0.0;
-          } else if (ticket['asset'] != null) {
-            final asset = ticket['asset'] as Map<String, dynamic>;
+          } else if (ticketData['asset'] != null) {
+            final asset = ticketData['asset'] as Map<String, dynamic>;
             final assetLat = asset['latitude'] ?? asset['lat'];
             final assetLng = asset['longitude'] ?? asset['lng'];
             if (assetLat != null && assetLng != null) {
@@ -239,20 +235,20 @@ class ApiService {
             }
           }
 
-          final clientName = ticket['client_name'] ?? ticket['clientName'];
-          final locationName = ticket['asset'] != null ? (ticket['asset']['location_name'] ?? ticket['asset']['locationName']) : null;
+          final clientName = ticketData['client_name'] ?? ticketData['clientName'];
+          final locationName = ticketData['asset'] != null ? (ticketData['asset']['location_name'] ?? ticketData['asset']['locationName']) : null;
           
-          tickets.add({
-            'id': ticket['id']?.toString() ?? 'N/A',
+          tickets.add(RouteStop.fromTicketMap({
+            ...ticketData,
             'name': clientName ?? locationName ?? 'Local no especificado',
-            'address': ticket['address'] ?? (ticket['asset'] != null ? ticket['asset']['address'] : 'Sin dirección'),
-            'issue': ticket['title'] ?? 'Incidencia',
-            'urgency': (ticket['priority'] ?? 'low').toString().toUpperCase(),
-            'status': (ticket['status'] ?? 'PENDIENTE').toString().toUpperCase(),
-            'time': ticket['scheduled_time'] ?? ticket['scheduledTime'] ?? '', 
+            'address': ticketData['address'] ?? (ticketData['asset'] != null ? ticketData['asset']['address'] : 'Sin dirección'),
+            'issue': ticketData['title'] ?? 'Incidencia',
+            'urgency': (ticketData['priority'] ?? 'low').toString().toUpperCase(),
+            'status': (ticketData['status'] ?? 'PENDIENTE').toString().toUpperCase(),
+            'time': ticketData['scheduled_time'] ?? ticketData['scheduledTime'] ?? '', 
             'lat': lat,
             'lng': lng,
-          });
+          }));
         }
         return tickets;
       }
@@ -434,16 +430,21 @@ class ApiService {
     }
   }
 
-  Future<Map<String, dynamic>?> getSectorById(String sectorId) async {
+  Future<Map<String, dynamic>?> getStoreById(String storeId) async {
     try {
       final token = await getToken();
       if (token == null) return null;
-      final url = Uri.parse('$baseUrl/v1/sectors/$sectorId');
+      final url = Uri.parse('$baseUrl/v1/stores/$storeId');
       final response = await http.get(
         url, 
         headers: {'Authorization': 'Bearer $token'}
       ).timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200) return jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded.containsKey('data')) return decoded['data'];
+        if (decoded is Map && decoded.containsKey('item')) return decoded['item'];
+        return decoded;
+      }
       return null;
     } catch (e) {
       return null;
@@ -453,12 +454,18 @@ class ApiService {
   Future<List<dynamic>> getMachinesByStoreId(String storeId) async {
     try {
       final token = await getToken();
-      final url = Uri.parse('$baseUrl/v1/sectors/$storeId/machines');
+      final url = Uri.parse('$baseUrl/v1/stores/$storeId/machines');
       final response = await http.get(
         url, 
         headers: token != null ? {'Authorization': 'Bearer $token'} : {}
       ).timeout(const Duration(seconds: 10));
-      if (response.statusCode == 200) return jsonDecode(response.body);
+      if (response.statusCode == 200) {
+        final decoded = jsonDecode(response.body);
+        if (decoded is Map && decoded.containsKey('data')) return decoded['data'];
+        if (decoded is Map && decoded.containsKey('items')) return decoded['items'];
+        if (decoded is List) return decoded;
+        return [];
+      }
       return [];
     } catch (e) {
       return [];

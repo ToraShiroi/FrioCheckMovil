@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../domain/user_role.dart';
 import '../data/auth_service.dart';
 import '../providers/biometric_provider.dart';
 
@@ -12,7 +13,7 @@ final authControllerProvider =
 });
 
 // Provider para guardar los roles del usuario
-final userRolesProvider = StateProvider<List<String>>((ref) => []);
+final userRolesProvider = StateProvider<List<UserRole>>((ref) => []);
 
 // Provider para guardar el nombre del usuario
 final userNameProvider = StateProvider<String?>((ref) => null);
@@ -27,7 +28,7 @@ final hasMultipleRolesProvider = Provider<bool>((ref) {
 });
 
 // Provider para el rol activo actual
-final activeRoleProvider = StateProvider<String?>((ref) => null);
+final activeRoleProvider = StateProvider<UserRole?>((ref) => null);
 
 // Provider para saber si ya escaneó un NFC (para mostrar opciones de gestion)
 final hasScannedProvider = StateProvider<bool>((ref) => false);
@@ -61,7 +62,7 @@ class AuthController extends StateNotifier<bool> {
         await Future.delayed(const Duration(milliseconds: 800)); // Simulamos red
         state = false;
         return LoginResult(
-          roles: ['TECNICO', 'TRANSPORTISTA', 'MINORISTA', 'VENDEDOR', 'ADMIN'], // Todos los roles de prueba
+          roles: [UserRole.technician, UserRole.carrier, UserRole.retailer, UserRole.vendor], // Roles estandarizados
           userName: 'Usuario Test Offline',
           userData: {
             'id': 'test-1234-abcd',

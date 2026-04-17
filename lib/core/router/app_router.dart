@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../features/auth/domain/user_role.dart';
 
 // Importaciones de las pantallas reales
 import '../../features/auth/presentation/login_screen.dart';
@@ -10,6 +11,10 @@ import '../../features/asset/presentation/asset_screen.dart';
 import '../../features/auth/presentation/recovery_request_screen.dart';
 import '../../features/auth/presentation/recovery_success_screen.dart';
 import '../../features/auth/presentation/support_center_screen.dart';
+import '../../features/auth/presentation/nfc_diagnostic_screen.dart';
+import '../../features/auth/presentation/login_diagnostic_screen.dart';
+import '../../features/auth/presentation/account_diagnostic_screen.dart';
+import '../../features/auth/presentation/app_diagnostic_screen.dart';
 import '../../features/auth/presentation/role_selection_screen.dart';
 import '../../features/vendedor/dashboard/presentation/seller_dashboard_screen.dart';
 import '../../features/shared/presentation/shared_credential_screen.dart';
@@ -30,6 +35,8 @@ import '../../features/vendedor/dashboard/presentation/daily_route_screen.dart';
 import '../../features/vendedor/dashboard/presentation/simple_customer_profile_screen.dart';
 import '../../features/vendedor/dashboard/presentation/portfolio_metrics_screen.dart';
 import '../../features/minorista/dashboard/presentation/retailer_dashboard_screen.dart';
+import '../../features/minorista/dashboard/presentation/credential_scanner_screen.dart';
+import '../../features/minorista/dashboard/presentation/verification_result_screen.dart';
 import '../../features/minorista/dashboard/presentation/request_seller_screen.dart';
 import '../../features/minorista/dashboard/presentation/request_support_screen.dart';
 import '../../features/minorista/dashboard/presentation/account_statement_screen.dart';
@@ -51,9 +58,10 @@ import '../../features/carrier/presentation/carrier_dashboard_screen.dart';
 // import '../../features/carrier/presentation/driver_profile_screen.dart'; // Removido por ProfileScreen compartido
 // import '../../features/carrier/presentation/carrier_identity_screen.dart'; // Removido por SharedCredentialScreen
 import '../../features/carrier/presentation/carrier_route_list_screen.dart';
-import '../../features/carrier/presentation/carrier_client_profile_screen.dart';
+// import '../../features/carrier/presentation/carrier_client_profile_screen.dart'; // Removido
 import '../../features/carrier/presentation/carrier_truck_screen.dart';
 import '../../features/carrier/presentation/carrier_route_screen.dart';
+import '../../features/carrier/presentation/carrier_visit_screen.dart';
 
 /// Pantallas temporales para el setup inicial.
 class PlaceholderScreen extends StatelessWidget {
@@ -128,9 +136,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/role-selection',
         builder: (context, state) {
-          final roles = state.extra as List<String>? ?? [];
+          final roles = state.extra as List<UserRole>? ?? [];
           return RoleSelectionScreen(availableRoles: roles);
         },
+      ),
+      GoRoute(
+        path: '/nfc-diagnostic',
+        builder: (context, state) => const NfcDiagnosticScreen(),
+      ),
+      GoRoute(
+        path: '/login-diagnostic',
+        builder: (context, state) => const LoginDiagnosticScreen(),
+      ),
+      GoRoute(
+        path: '/account-diagnostic',
+        builder: (context, state) => const AccountDiagnosticScreen(),
+      ),
+      GoRoute(
+        path: '/app-diagnostic',
+        builder: (context, state) => const AppDiagnosticScreen(),
       ),
       GoRoute(
         path: '/nfc-writer',
@@ -247,8 +271,11 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const DailyRouteScreen(),
       ),
       GoRoute(
-        path: '/simple-profile',
-        builder: (context, state) => const SimpleCustomerProfileScreen(),
+        path: '/simple-profile/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return SimpleCustomerProfileScreen(clientId: id);
+        },
       ),
       GoRoute(
         path: '/metrics',
@@ -265,6 +292,17 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(
         path: '/request-support',
         builder: (context, state) => const RequestSupportScreen(),
+      ),
+      GoRoute(
+        path: '/minorista/scan-credential',
+        builder: (context, state) => const CredentialScannerScreen(),
+      ),
+      GoRoute(
+        path: '/minorista/verification-result',
+        builder: (context, state) {
+          final data = state.extra as String?;
+          return VerificationResultScreen(qrData: data);
+        },
       ),
       GoRoute(
         path: '/account-statement',
@@ -392,7 +430,14 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/carrier-client-profile/:id',
         builder: (context, state) {
           final clientId = state.pathParameters['id'] ?? '';
-          return CarrierClientProfileScreen(clientId: clientId);
+          return SimpleCustomerProfileScreen(clientId: clientId);
+        },
+      ),
+      GoRoute(
+        path: '/carrier-visit/:id',
+        builder: (context, state) {
+          final id = state.pathParameters['id'] ?? '';
+          return CarrierVisitScreen(assetId: id);
         },
       ),
     ],

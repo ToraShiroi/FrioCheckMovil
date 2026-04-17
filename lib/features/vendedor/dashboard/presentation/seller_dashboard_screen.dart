@@ -1,107 +1,35 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import '../../../shared/presentation/app_drawer.dart';
-import '../../../shared/presentation/seller_bottom_nav.dart';
-import '../../../shared/presentation/widgets/app_user_avatar.dart';
-import '../../../shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'package:go_router/go_router.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_dashboard_wrapper.dart';
+import 'package:FrioCheck/features/shared/presentation/shared_credential_screen.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
 import '../../../auth/providers/auth_provider.dart';
 import '../../../../services/api_service.dart';
+import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
 
-class SellerDashboardScreen extends StatefulWidget {
+class SellerDashboardScreen extends StatelessWidget {
   const SellerDashboardScreen({super.key});
 
   @override
-  State<SellerDashboardScreen> createState() => _SellerDashboardScreenState();
-}
-
-class _SellerDashboardScreenState extends State<SellerDashboardScreen> {
-  int _selectedIndex = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (bool didPop, dynamic result) async {
-        if (didPop) return;
-
-        if (_selectedIndex != 0) {
-          setState(() => _selectedIndex = 0);
-          return;
-        }
-
-        final bool shouldPop = await showDialog<bool>(
-              context: context,
-              builder: (context) {
-                return AlertDialog(
-                  backgroundColor:
-                      isDark ? const Color(0xFF131B2A) : Colors.white,
-                  title: Text('Salir de FrioCheck',
-                      style: TextStyle(
-                          color:
-                              isDark ? Colors.white : const Color(0xFF1E232C),
-                          fontWeight: FontWeight.bold)),
-                  content: Text(
-                      '¿Estás seguro que deseas cerrar la aplicación?',
-                      style: TextStyle(
-                          color: isDark
-                              ? Colors.grey.shade400
-                              : Colors.grey.shade700)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16)),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(false),
-                      child: const Text('Cancelar',
-                          style: TextStyle(color: Colors.grey)),
-                    ),
-                    TextButton(
-                      onPressed: () => Navigator.of(context).pop(true),
-                      child: Text('Salir',
-                          style: TextStyle(
-                              color: isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8),
-                              fontWeight: FontWeight.bold)),
-                    ),
-                  ],
-                );
-              },
-            ) ??
-            false;
-
-        if (shouldPop) {
-          SystemNavigator.pop();
-        }
-      },
-      child: Scaffold(
-        drawer: const AppDrawer(currentRoute: '/home'),
-        appBar: AppBar(
-          automaticallyImplyLeading: false,
-          leading: Builder(
-            builder: (context) => IconButton(
-              icon: const Icon(Icons.menu_rounded),
-              onPressed: () => Scaffold.of(context).openDrawer(),
-            ),
-          ),
-          title: const Text('FrioCheck Vendedor'),
-          actions: [
-            AppUserAvatar(),
-            const SizedBox(width: 16),
-          ],
+    return FrioCheckDashboardWrapper(
+      appBarTitle: 'FrioCheck Vendedor',
+      currentRoute: '/home',
+      tabs: [
+        DashboardTab(
+          label: 'Inicio',
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home,
+          body: const _SellerDashboardBody(),
         ),
-        body: IndexedStack(
-          index: _selectedIndex,
-          children: const [
-            _SellerDashboardBody(),
-            Center(child: Text('Cargando Credencial...')),
-          ],
+        DashboardTab(
+          label: 'Credencial',
+          icon: Icons.badge_outlined,
+          activeIcon: Icons.badge,
+          body: const SharedCredentialScreen(isEmbedded: true),
         ),
-        bottomNavigationBar: SellerBottomNav(
-          currentScreen: _selectedIndex == 0 ? 'home' : 'credential',
-        ),
-      ),
+      ],
     );
   }
 }
@@ -112,7 +40,7 @@ class _SellerDashboardBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final userName = ref.watch(userNameProvider) ?? 'Vendedor';
+    final userName = ref.watch(userNameProvider) ?? 'Usuario';
 
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24.0),
@@ -166,7 +94,7 @@ class _SellerDashboardBody extends ConsumerWidget {
           const AppSectionLabel(label: 'RUTA DEL DÍA'),
           const SizedBox(height: 12),
           
-          FutureBuilder<List<Map<String, dynamic>>>(
+          FutureBuilder<List<RouteStop>>(
             future: ApiService().obtenerMinoristasMapa(),
             builder: (context, snapshot) {
               if (snapshot.connectionState == ConnectionState.waiting) {
@@ -200,7 +128,7 @@ class _SellerDashboardBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildRouteCard(BuildContext context, bool isDark, List<Map<String, dynamic>> locales) {
+  Widget _buildRouteCard(BuildContext context, bool isDark, List<RouteStop> locales) {
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
 
@@ -248,7 +176,7 @@ class _SellerDashboardBody extends ConsumerWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(locales.first['name'] ?? 'Local', style: const TextStyle(fontWeight: FontWeight.bold)),
+                        Text(locales.first.name, style: const TextStyle(fontWeight: FontWeight.bold)),
                         Text('Visita pendiente', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)),
                       ],
                     ),

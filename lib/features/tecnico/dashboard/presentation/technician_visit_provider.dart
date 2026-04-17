@@ -3,6 +3,7 @@ import 'package:geolocator/geolocator.dart';
 import 'package:flutter/foundation.dart';
 import '../../../../services/api_service.dart';
 import '../../../../core/platform/location_service.dart';
+import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
 
 enum MachineStatus { pendiente, enProgreso, listo }
 
@@ -63,21 +64,20 @@ final technicianVisitProvider = StateNotifierProvider<TechnicianVisitNotifier, L
 });
 
 // PROVIDER PARA TICKETS REALES
-final ticketsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final ticketsProvider = FutureProvider<List<RouteStop>>((ref) async {
   return ApiService().obtenerTicketsTecnico();
 });
 
 // PROVIDER PARA TODOS LOS SECTORES (LOCALES)
-final allSectorsProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+final allSectorsProvider = FutureProvider<List<RouteStop>>((ref) async {
   return ApiService().obtenerMinoristasMapa();
 });
 
-// PROVIDER COMBINADO CON CÁLCULO DE DISTANCIA
-final combinedTechnicianDataProvider = FutureProvider<List<Map<String, dynamic>>>((ref) async {
+// PROVIDER COMBINADO PARA RUTA DEL TÉCNICO (Tickets + Locales cercanos)
+final combinedTechnicianDataProvider = FutureProvider<List<RouteStop>>((ref) async {
   final tickets = await ref.watch(ticketsProvider.future);
   final sectors = await ref.watch(allSectorsProvider.future);
   
-  // 1. Obtener ubicación actual para distancias
   Position? userPos;
   try {
     userPos = await LocationService().getCurrentLocation();
@@ -85,61 +85,33 @@ final combinedTechnicianDataProvider = FutureProvider<List<Map<String, dynamic>>
     debugPrint('Error obteniendo ubicación para técnico: $e');
   }
 
-  final Map<String, Map<String, dynamic>> combined = {};
+  // Combinación inteligente: Tickets mandan, Locales rellenan el mapa
+  final Map<String, RouteStop> combinedMap = {};
 
-  // 2. Procesar Sectores (Locales de logística/ventas)
+  // 1. Añadir locales (sectores) primero
   for (var s in sectors) {
-    final key = s['name'].toString().toLowerCase();
-    combined[key] = {
-      ...s,
-      'type': 'sector',
-      'status': 'LOGISTICA',
-      'issue': 'Información del Local',
-    };
+    combinedMap[s.id] = s;
   }
 
-  // 3. Procesar Tickets (Prioridad técnica)
+  // 2. Añadir tickets (sobrescriben si coinciden por ID o similar)
   for (var t in tickets) {
-    final key = t['name'].toString().toLowerCase();
-    
-    if (combined.containsKey(key)) {
-      // Si el local ya existe, enriquecemos los datos pero mantenemos la esencia del ticket
-      final existingSector = combined[key]!;
-      combined[key] = {
-        ...existingSector, // Mantener lat/lng del sector si el ticket no tiene
-        ...t,              // El ticket manda en el resto (id, status, issue)
-        'type': 'ticket',  // Escalamos a tipo ticket
-      };
-    } else {
-      // Si es un ticket de un local que no está en la lista general (ej. ticket manual)
-      combined[key] = {
-        ...t,
-        'type': 'ticket',
-      };
-    }
+    combinedMap[t.id] = t;
   }
 
-  final List<Map<String, dynamic>> resultList = combined.values.toList();
+  final List<RouteStop> resultList = combinedMap.values.toList();
 
-  // 4. Calcular distancias reales
-  for (var item in resultList) {
-    if (userPos != null && item['lat'] != null && item['lng'] != null && item['lat'] != 0) {
-      double distanceInMeters = Geolocator.distanceBetween(
-        userPos.latitude,
-        userPos.longitude,
-        item['lat'],
-        item['lng']
-      );
-      item['raw_distance'] = distanceInMeters;
-      item['distance'] = _formatDistancia(distanceInMeters);
-    } else {
-      item['raw_distance'] = 999999.0;
-      item['distance'] = '---';
-    }
+  // 3. Calcular distancias (usando rawData temporalmente para no mutar el modelo final si es inmutable)
+  if (userPos != null) {
+     // Aquí podríamos ordenar por distancia si el modelo tuviera el campo, 
+     // o simplemente devolver la lista y que la UI calcule.
+     // Por paridad con el código anterior, calcularemos y ordenaremos.
+     
+     resultList.sort((a, b) {
+       final distA = Geolocator.distanceBetween(userPos!.latitude, userPos!.longitude, a.latitude, a.longitude);
+       final distB = Geolocator.distanceBetween(userPos!.latitude, userPos!.longitude, b.latitude, b.longitude);
+       return distA.compareTo(distB);
+     });
   }
-
-  // 5. Ordenar por cercanía
-  resultList.sort((a, b) => (a['raw_distance'] as double).compareTo(b['raw_distance'] as double));
 
   return resultList;
 });

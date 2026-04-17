@@ -1,88 +1,43 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'technician_map_screen.dart';
-import 'technician_inventory_screen.dart';
+import 'package:go_router/go_router.dart';
 import 'technician_visit_provider.dart';
-import '../../../shared/presentation/shared_credential_screen.dart';
-import '../../../shared/presentation/app_drawer.dart';
-import '../../../shared/presentation/widgets/app_user_avatar.dart';
-import '../../../shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'technician_inventory_screen.dart';
+import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
+import 'package:FrioCheck/features/shared/presentation/shared_credential_screen.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_dashboard_wrapper.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
 import '../../../auth/providers/auth_provider.dart';
 
-class TechnicianDashboardScreen extends ConsumerStatefulWidget {
+class TechnicianDashboardScreen extends StatelessWidget {
   const TechnicianDashboardScreen({super.key});
 
   @override
-  ConsumerState<TechnicianDashboardScreen> createState() =>
-      _TechnicianDashboardScreenState();
-}
-
-class _TechnicianDashboardScreenState extends ConsumerState<TechnicianDashboardScreen> {
-  int _selectedIndex = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-
-    final List<Widget> pages = [
-      const _TechnicianHomeBody(),
-      const TechnicianInventoryScreen(),
-      const SharedCredentialScreen(isEmbedded: true),
-    ];
-
-    return Scaffold(
-      drawer: AppDrawer(
-        currentRoute: _selectedIndex == 0 
-            ? '/technician-dashboard' 
-            : (_selectedIndex == 1 ? '/technician-inventory' : ''),
-        onHomeTapped: () => setState(() => _selectedIndex = 0),
-        onInventoryTapped: () => setState(() => _selectedIndex = 1),
-      ),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
+    return FrioCheckDashboardWrapper(
+      appBarTitle: 'FrioCheck Técnico',
+      currentRoute: '/technician-dashboard',
+      inventoryTabIndex: 1,
+      tabs: [
+        DashboardTab(
+          label: 'Inicio',
+          icon: Icons.home_outlined,
+          activeIcon: Icons.home,
+          body: const _TechnicianHomeBody(),
         ),
-        title: const Text('FrioCheck Técnico'),
-        actions: [
-          const AppUserAvatar(),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: cyanColor,
-        selectedFontSize: 10,
-        unselectedFontSize: 10,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(
-            icon: Icon(Icons.home_outlined),
-            activeIcon: Icon(Icons.home),
-            label: 'INICIO',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.handyman_outlined),
-            activeIcon: Icon(Icons.handyman),
-            label: 'REPUESTOS',
-          ),
-          BottomNavigationBarItem(
-            icon: Icon(Icons.badge_outlined),
-            activeIcon: Icon(Icons.badge),
-            label: 'CREDENCIAL',
-          ),
-        ],
-      ),
+        DashboardTab(
+          label: 'Repuestos',
+          icon: Icons.handyman_outlined,
+          activeIcon: Icons.handyman,
+          body: const TechnicianInventoryScreen(),
+        ),
+        DashboardTab(
+          label: 'Credencial',
+          icon: Icons.badge_outlined,
+          activeIcon: Icons.badge,
+          body: const SharedCredentialScreen(isEmbedded: true),
+        ),
+      ],
     );
   }
 }
@@ -93,7 +48,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final isDark = Theme.of(context).brightness == Brightness.dark;
-    final userName = ref.watch(userNameProvider) ?? 'Técnico';
+    final userName = ref.watch(userNameProvider) ?? 'Usuario';
     final combinedAsync = ref.watch(combinedTechnicianDataProvider);
 
     return combinedAsync.when(
@@ -102,7 +57,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
       data: (allData) {
         final totalVisits = allData.length;
         // Priorizar tickets pendientes para el "Siguiente Trabajo"
-        final tickets = allData.where((item) => item['type'] == 'ticket').toList();
+        final tickets = allData.where((item) => item.type == RouteStopType.repair || item.type == RouteStopType.maintenance).toList();
         final nextJob = tickets.isNotEmpty ? tickets.first : (allData.isNotEmpty ? allData.first : null);
 
         return SingleChildScrollView(
@@ -166,7 +121,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
     );
   }
 
-  Widget _buildJobCard(BuildContext context, bool isDark, Map<String, dynamic>? job, int total) {
+  Widget _buildJobCard(BuildContext context, bool isDark, RouteStop? job, int total) {
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
 
@@ -204,8 +159,8 @@ class _TechnicianHomeBody extends ConsumerWidget {
       );
     }
 
-    final String name = job['name'] ?? 'Local';
-    final String distance = job['distance'] ?? '---';
+    final String name = job.name;
+    final String distance = job.rawData?['distance'] ?? '---';
 
     return InkWell(
       onTap: () => context.push('/technician-route'),
@@ -241,7 +196,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     color: cyanColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: Icon(job['type'] == 'sector' ? Icons.storefront : Icons.build_outlined, color: cyanColor, size: 20),
+                  child: Icon(job.type == RouteStopType.visit ? Icons.storefront : Icons.build_outlined, color: cyanColor, size: 20),
                 ),
                 const SizedBox(width: 12),
                 Expanded(

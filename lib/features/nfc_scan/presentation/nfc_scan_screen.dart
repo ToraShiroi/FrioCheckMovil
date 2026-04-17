@@ -167,6 +167,8 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         } else {
           if (role == 'technician') {
             context.pushReplacement('/technician-visit/$scannedId');
+          } else if (role == 'carrier' || role == 'DRIVER') {
+            context.pushReplacement('/carrier-visit/$scannedId');
           } else {
             context.pushReplacement('/customer-visit', extra: scannedId);
           }

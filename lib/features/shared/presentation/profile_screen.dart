@@ -30,45 +30,14 @@ class ProfileScreen extends ConsumerWidget {
         userProfile?['dni'] ??
         '';
 
-    // Manejar role que viene como array [[VENDOR]] o [VENDOR]
-    dynamic roleData = userProfile?['role'];
-    String roleString = 'VENDEDOR';
-    if (roleData is List && roleData.isNotEmpty) {
-      if (roleData.first is List) {
-        roleString = roleData.first.first?.toString() ?? 'VENDEDOR';
-      } else {
-        roleString = roleData.first?.toString() ?? 'VENDEDOR';
-      }
-    } else if (roleData is String) {
-      roleString = roleData;
-    }
+    // Obtener rol activo para la etiqueta
+    final activeRole = ref.watch(activeRoleProvider);
+    final roleLabel = activeRole?.displayName.toUpperCase() ?? 'USUARIO';
+    final fullRoleLabel = activeRole?.fullLabel ?? 'PERFIL DE USUARIO';
 
     // Nombre completo
     final fullName = userName ??
         (firstName.isNotEmpty ? '$firstName $lastName'.trim() : 'Usuario');
-
-    // Role label
-    String roleLabel = 'VENDEDOR AUTORIZADO';
-    switch (roleString.toUpperCase()) {
-      case 'VENDOR':
-        roleLabel = 'VENDEDOR AUTORIZADO';
-        break;
-      case 'TECHNICIAN':
-      case 'TECNICO':
-        roleLabel = 'TÉCNICO AUTORIZADO';
-        break;
-      case 'ADMIN':
-      case 'ADMINISTRATOR':
-        roleLabel = 'ADMINISTRADOR';
-        break;
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
-        roleLabel = 'TRANSPORTISTA';
-        break;
-      default:
-        roleLabel = roleString;
-    }
 
     // Colores base
     final backgroundColor =

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../domain/user_role.dart';
 
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key});
@@ -27,7 +28,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     final activeRole = ref.watch(activeRoleProvider);
     final userName = ref.watch(userNameProvider);
     final currentRole =
-        activeRole ?? (roles.isNotEmpty ? roles.first : 'VENDOR');
+        activeRole ?? (roles.isNotEmpty ? roles.first : UserRole.vendor);
 
     final slides = _getSlidesForRole(currentRole, isDark, userName);
 
@@ -188,22 +189,17 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  List<Widget> _getSlidesForRole(String role, bool isDark, String? userName) {
+  List<Widget> _getSlidesForRole(UserRole role, bool isDark, String? userName) {
     final primaryColor = _getRoleColor(role);
 
     switch (role) {
-      case 'VENDOR':
-      case 'VENDEDOR':
+      case UserRole.vendor:
         return _getVendorSlides(isDark, primaryColor, userName);
-      case 'TECHNICIAN':
-      case 'TECNICO':
+      case UserRole.technician:
         return _getTechnicianSlides(isDark, primaryColor, userName);
-      case 'MINORISTA':
-      case 'RETAILER':
+      case UserRole.retailer:
         return _getRetailerSlides(isDark, primaryColor, userName);
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
+      case UserRole.carrier:
         return _getCarrierSlides(isDark, primaryColor, userName);
       default:
         return _getVendorSlides(isDark, primaryColor, userName);
@@ -765,7 +761,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
             width: 8,
             height: 8,
             decoration: BoxDecoration(
-              color: _getRoleColor(ref.watch(activeRoleProvider) ?? 'VENDOR'),
+              color: _getRoleColor(ref.watch(activeRoleProvider) ?? UserRole.vendor),
               shape: BoxShape.circle,
             ),
           ),
@@ -796,40 +792,30 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
     );
   }
 
-  Color _getRoleColor(String role) {
+  Color _getRoleColor(UserRole role) {
     switch (role) {
-      case 'VENDOR':
-      case 'VENDEDOR':
+      case UserRole.vendor:
         return const Color(0xFF60A5FA);
-      case 'TECHNICIAN':
-      case 'TECNICO':
+      case UserRole.technician:
         return const Color(0xFF00E5FF);
-      case 'MINORISTA':
-      case 'RETAILER':
+      case UserRole.retailer:
         return const Color(0xFF22D3EE);
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
+      case UserRole.carrier:
         return const Color(0xFF3B82F6);
       default:
         return const Color(0xFF00E5FF);
     }
   }
 
-  String _getRoleName(String role) {
+  String _getRoleName(UserRole role) {
     switch (role) {
-      case 'VENDOR':
-      case 'VENDEDOR':
+      case UserRole.vendor:
         return 'VENDEDOR';
-      case 'TECHNICIAN':
-      case 'TECNICO':
-        return 'TECNICO';
-      case 'MINORISTA':
-      case 'RETAILER':
+      case UserRole.technician:
+        return 'TÉCNICO';
+      case UserRole.retailer:
         return 'MINORISTA';
-      case 'DRIVER':
-      case 'TRANSPORTISTA':
-      case 'CARRIER':
+      case UserRole.carrier:
         return 'TRANSPORTISTA';
       default:
         return 'USUARIO';

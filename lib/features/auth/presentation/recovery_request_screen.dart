@@ -5,6 +5,7 @@ import 'package:go_router/go_router.dart';
 
 import '../providers/auth_provider.dart';
 import '../data/auth_service.dart';
+import '../../../core/utils/validators.dart';
 
 class RecoveryRequestScreen extends ConsumerStatefulWidget {
   const RecoveryRequestScreen({super.key});
@@ -31,8 +32,9 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
     // Limpiamos los puntos para el envío, pero mantenemos el guion
     final rutLimpio = _rutController.text.trim().replaceAll('.', '');
 
-    if (rutLimpio.isEmpty || rutLimpio.length < 8) {
-      _mostrarError('Por favor, ingresa un RUT válido.');
+    final rutError = Validators.validateRut(rutLimpio);
+    if (rutError != null) {
+      _mostrarError(rutError);
       return;
     }
 
@@ -194,7 +196,7 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
                       keyboardType: TextInputType.visiblePassword,
                       inputFormatters: [
                         FilteringTextInputFormatter.allow(RegExp(r'[0-9kK]')),
-                        RutFormatterBlindado(),
+                        RutFormatter(),
                       ],
                       style: TextStyle(
                           color: isDark ? Colors.white : Colors.black87),
@@ -265,45 +267,6 @@ class _RecoveryRequestScreenState extends ConsumerState<RecoveryRequestScreen> {
           ),
         ),
       ),
-    );
-  }
-}
-
-// --- FORMATEADOR BLINDADO ---
-class RutFormatterBlindado extends TextInputFormatter {
-  @override
-  TextEditingValue formatEditUpdate(
-      TextEditingValue oldValue, TextEditingValue newValue) {
-    if (newValue.text.isEmpty) return newValue.copyWith(text: '');
-    String input =
-        newValue.text.replaceAll(RegExp(r'[^0-9kK]'), '').toUpperCase();
-    String cleanText = "";
-    for (int i = 0; i < input.length; i++) {
-      if (RegExp(r'[0-9]').hasMatch(input[i])) {
-        cleanText += input[i];
-      } else if (input[i] == 'K' && i == input.length - 1) {
-        cleanText += input[i];
-      }
-    }
-    if (cleanText.length > 9) cleanText = cleanText.substring(0, 9);
-    String formatted = '';
-    if (cleanText.length > 1) {
-      String dv = cleanText.substring(cleanText.length - 1);
-      String numbers = cleanText.substring(0, cleanText.length - 1);
-      String formattedNumbers = '';
-      for (int i = numbers.length - 1, j = 1; i >= 0; i--, j++) {
-        formattedNumbers = numbers[i] + formattedNumbers;
-        if (j % 3 == 0 && i != 0) {
-          formattedNumbers = '.$formattedNumbers';
-        }
-      }
-      formatted = '$formattedNumbers-$dv';
-    } else {
-      formatted = cleanText;
-    }
-    return TextEditingValue(
-      text: formatted,
-      selection: TextSelection.collapsed(offset: formatted.length),
     );
   }
 }

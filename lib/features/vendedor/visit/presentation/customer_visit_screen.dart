@@ -88,7 +88,7 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
       // 1. Cargamos el sector y TODAS las máquinas del tenant para el cruce por nombre
       final results = await Future.wait([
         (storeId != null && storeId.isNotEmpty) 
-            ? ApiService().getSectorById(storeId) 
+            ? ApiService().getStoreById(storeId) 
             : Future.value(null),
         ApiService().getAllMachines(),
       ]);

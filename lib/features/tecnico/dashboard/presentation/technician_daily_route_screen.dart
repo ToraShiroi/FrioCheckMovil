@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'technician_visit_provider.dart';
-import '../../../shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
 
 class TechnicianDailyRouteScreen extends ConsumerStatefulWidget {
   const TechnicianDailyRouteScreen({super.key});
@@ -63,19 +64,19 @@ class _TechnicianDailyRouteScreenState
           ),
         ),
         data: (allData) {
-          final filtered = allData.where((item) {
+          final filtered = allData.where((stop) {
             final q = _searchQuery.toLowerCase();
-            return item['name'].toString().toLowerCase().contains(q) ||
-                   item['address'].toString().toLowerCase().contains(q);
+            return stop.name.toLowerCase().contains(q) ||
+                   stop.address.toLowerCase().contains(q);
           }).toList();
 
-          final pendingTickets = filtered.where((t) => t['type'] == 'ticket' && t['status'] != 'COMPLETADO' && t['status'] != 'CLOSED').toList();
-          final completedTickets = filtered.where((t) => t['type'] == 'ticket' && (t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED')).toList();
-          final sectors = filtered.where((t) => t['type'] == 'sector').toList();
+          final pendingTickets = filtered.where((t) => t.type != RouteStopType.visit && t.status != RouteStopStatus.completed).toList();
+          final completedTickets = filtered.where((t) => t.status == RouteStopStatus.completed).toList();
+          final sectors = filtered.where((t) => t.type == RouteStopType.visit && t.status != RouteStopStatus.completed).toList();
 
           // UNIFICACIÓN DE CONTADORES: Todas las paradas (Tickets + Sectores)
           int totales = allData.length;
-          int completadosCount = allData.where((t) => t['status'] == 'COMPLETADO' || t['status'] == 'CLOSED' || t['status'] == 'VISITADO').length;
+          int completadosCount = allData.where((t) => t.status == RouteStopStatus.completed).length;
           
           double progress = totales > 0 ? completadosCount / totales : 0.0;
 
@@ -239,13 +240,12 @@ class _TechnicianDailyRouteScreenState
     );
   }
 
-  Widget _buildVisitCard(BuildContext context, Map<String, dynamic> item, bool isDark, Color cardColor, Color primaryText, Color secondaryText, Color primaryCyan) {
-    final String name = item['name'] ?? 'Local';
-    final String address = item['address'] ?? 'Sin dirección';
-    final String status = item['status'] ?? 'Pendiente';
-    final String type = item['type'] ?? 'sector';
-    final String distance = item['distance'] ?? '---';
-    final String issue = item['issue'] ?? 'Detalles de visita';
+  Widget _buildVisitCard(BuildContext context, RouteStop stop, bool isDark, Color cardColor, Color primaryText, Color secondaryText, Color primaryCyan) {
+    final bool isService = stop.type != RouteStopType.visit;
+    // Distancia se extrae del rawData o se calcula en el provider si fuera necesario.
+    // Por ahora, como quitamos el cálculo dinámico en el provider para limpiar, mostraremos '---' 
+    // o el valor que venga en rawData si existe.
+    final String distance = stop.rawData?['distance'] ?? '---';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 16),
@@ -255,7 +255,7 @@ class _TechnicianDailyRouteScreenState
         border: Border.all(color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade200),
       ),
       child: InkWell(
-        onTap: () => context.push('/technician-map', extra: name),
+        onTap: () => context.push('/technician-map', extra: stop.name),
         borderRadius: BorderRadius.circular(20),
         child: Padding(
           padding: const EdgeInsets.all(16),
@@ -268,7 +268,7 @@ class _TechnicianDailyRouteScreenState
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(color: primaryCyan.withOpacity(0.1), borderRadius: BorderRadius.circular(12)),
-                    child: Icon(type == 'sector' ? Icons.storefront : Icons.build_circle_outlined, color: primaryCyan, size: 24),
+                    child: Icon(!isService ? Icons.storefront : Icons.build_circle_outlined, color: primaryCyan, size: 24),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
@@ -278,12 +278,12 @@ class _TechnicianDailyRouteScreenState
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            Expanded(child: Text(name, style: TextStyle(color: primaryText, fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis)),
+                            Expanded(child: Text(stop.name, style: TextStyle(color: primaryText, fontWeight: FontWeight.bold, fontSize: 16), maxLines: 1, overflow: TextOverflow.ellipsis)),
                             Text(distance, style: TextStyle(color: primaryCyan, fontWeight: FontWeight.bold, fontSize: 13)),
                           ],
                         ),
                         const SizedBox(height: 4),
-                        Text(address, style: TextStyle(color: secondaryText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
+                        Text(stop.address, style: TextStyle(color: secondaryText, fontSize: 13), maxLines: 1, overflow: TextOverflow.ellipsis),
                       ],
                     ),
                   ),
@@ -299,9 +299,9 @@ class _TechnicianDailyRouteScreenState
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(type == 'sector' ? 'MOTIVO' : 'FALLA REPORTADA', style: TextStyle(color: secondaryText, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
+                          Text(!isService ? 'MOTIVO' : 'FALLA REPORTADA', style: TextStyle(color: secondaryText, fontSize: 9, fontWeight: FontWeight.bold, letterSpacing: 1)),
                           const SizedBox(height: 4),
-                          Text(issue, style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w500)),
+                          Text(stop.description ?? 'Detalles de visita', style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w500)),
                         ],
                       ),
                     ),
@@ -315,8 +315,8 @@ class _TechnicianDailyRouteScreenState
                 children: [
                   Container(
                     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                    decoration: BoxDecoration(color: _getStatusColor(status).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                    child: Text(status.toUpperCase(), style: TextStyle(color: _getStatusColor(status), fontSize: 9, fontWeight: FontWeight.bold)),
+                    decoration: BoxDecoration(color: _getStatusColor(stop.status).withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
+                    child: Text(stop.status.displayName.toUpperCase(), style: TextStyle(color: _getStatusColor(stop.status), fontSize: 9, fontWeight: FontWeight.bold)),
                   ),
                 ],
               ),
@@ -327,10 +327,16 @@ class _TechnicianDailyRouteScreenState
     );
   }
 
-  Color _getStatusColor(String status) {
-    if (status == 'COMPLETADO' || status == 'CLOSED') return Colors.green;
-    if (status == 'PENDIENTE') return Colors.orange;
-    if (status == 'LOGISTICA') return Colors.blueAccent;
-    return Colors.grey;
+  Color _getStatusColor(RouteStopStatus status) {
+    switch (status) {
+      case RouteStopStatus.completed:
+        return Colors.green;
+      case RouteStopStatus.inProgress:
+        return Colors.blueAccent;
+      case RouteStopStatus.pending:
+        return Colors.orange;
+      case RouteStopStatus.failed:
+        return Colors.red;
+    }
   }
 }

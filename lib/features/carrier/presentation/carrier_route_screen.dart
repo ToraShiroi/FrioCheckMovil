@@ -1,76 +1,28 @@
 import 'package:flutter/material.dart';
-import 'package:google_maps_flutter/google_maps_flutter.dart';
-import 'package:url_launcher/url_launcher.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:FrioCheck/features/shared/domain/map_marker_model.dart';
+import 'package:FrioCheck/features/shared/providers/map_markers_provider.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_map_view.dart';
 
-class CarrierRouteScreen extends StatefulWidget {
+class CarrierRouteScreen extends ConsumerStatefulWidget {
   final String? filterName;
   const CarrierRouteScreen({super.key, this.filterName});
 
   @override
-  State<CarrierRouteScreen> createState() => _CarrierRouteScreenState();
+  ConsumerState<CarrierRouteScreen> createState() => _CarrierRouteScreenState();
 }
 
-class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
-  late GoogleMapController mapController;
+class _CarrierRouteScreenState extends ConsumerState<CarrierRouteScreen> {
   final TextEditingController _searchController = TextEditingController();
-
-  Map<String, dynamic>? _selectedDelivery;
-
-  static const CameraPosition _initialPosition = CameraPosition(
-    target: LatLng(-33.4372, -70.6506), // Santiago
-    zoom: 12.0,
-  );
-
-  // --- DATOS SIMULADOS PARA EL TRANSPORTISTA ---
-  final List<Map<String, dynamic>> _deliveries = [
-    {
-      'id': 'ENV-9912',
-      'client': 'Market La Esquina',
-      'address': 'Av. Pajaritos 1020, Maipú',
-      'task': 'Entrega: 1 Freezer + 5 Cajas',
-      'type': 'ENTREGA',
-      'status': 'en ruta',
-      'location': const LatLng(-33.5100, -70.7500),
-    },
-    {
-      'id': 'RET-8844',
-      'client': 'Botillería Oasis',
-      'address': 'San Pablo 4400, Quinta Normal',
-      'task': 'Retiro: 2 Máquinas (Mermas)',
-      'type': 'RETIRO',
-      'status': 'pendiente',
-      'location': const LatLng(-33.4350, -70.6900),
-    },
-    {
-      'id': 'ENV-2234',
-      'client': 'Supermercado Rey',
-      'address': 'Providencia 1200, Providencia',
-      'task': 'Entrega: Vitrina V-10',
-      'type': 'ENTREGA',
-      'status': 'entregado',
-      'location': const LatLng(-33.4250, -70.6150),
-    },
-    {
-      'id': 'RET-7733',
-      'client': 'Minimarket Los Andes',
-      'address': 'Irarrázaval 3000, Ñuñoa',
-      'task': 'Retiro por Falla',
-      'type': 'RETIRO',
-      'status': 'pendiente',
-      'location': const LatLng(-33.4530, -70.5980),
-    }
-  ];
-
-  List<Map<String, dynamic>> _filteredDeliveries = [];
+  String _searchQuery = '';
 
   @override
   void initState() {
     super.initState();
-    if (widget.filterName != null && widget.filterName!.isNotEmpty) {
+    if (widget.filterName != null) {
       _searchController.text = widget.filterName!;
-      _filtrarEntregas(widget.filterName!);
-    } else {
-      _filteredDeliveries = List.from(_deliveries);
+      _searchQuery = widget.filterName!;
     }
   }
 
@@ -80,138 +32,32 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
     super.dispose();
   }
 
-  void _filtrarEntregas(String query) {
-    if (query.isEmpty) {
-      setState(() => _filteredDeliveries = List.from(_deliveries));
-    } else {
-      setState(() {
-        _filteredDeliveries = _deliveries.where((delivery) {
-          final nombre = delivery['client'].toString().toLowerCase();
-          final direccion = delivery['address'].toString().toLowerCase();
-          final id = delivery['id'].toString().toLowerCase();
-          final q = query.toLowerCase();
-          return nombre.contains(q) || direccion.contains(q) || id.contains(q);
-        }).toList();
-      });
-    }
-  }
-
-  Future<void> _openNavigationApp(double lat, double lng) async {
-    final Uri googleMapsUrl = Uri.parse("google.navigation:q=$lat,$lng&mode=d");
-    final Uri appleMapsUrl = Uri.parse("https://maps.apple.com/?q=$lat,$lng");
-
-    try {
-      if (await canLaunchUrl(googleMapsUrl)) {
-        await launchUrl(googleMapsUrl);
-      } else if (await canLaunchUrl(appleMapsUrl)) {
-        await launchUrl(appleMapsUrl);
-      } else {
-        final Uri webUrl = Uri.parse("https://www.google.com/maps/search/?api=1&query=$lat,$lng");
-        await launchUrl(webUrl, mode: LaunchMode.externalApplication);
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text("No se pudo abrir la aplicación de mapas")),
-        );
-      }
-    }
-  }
-
-  void _onMapCreated(GoogleMapController controller) {
-    mapController = controller;
-    if (widget.filterName != null && _filteredDeliveries.isNotEmpty) {
-      mapController.animateCamera(CameraUpdate.newLatLngZoom(_filteredDeliveries.first['location'], 15));
-      setState(() {
-        _selectedDelivery = _filteredDeliveries.first;
-      });
-    }
-  }
-
-  Set<Marker> _createMarkers() {
-    return _filteredDeliveries.map((delivery) {
-      final isDelivered = delivery['status'] == 'entregado';
-      final isRemoval = delivery['type'] == 'RETIRO';
-      
-      double colorHue;
-      if (isDelivered) {
-        colorHue = BitmapDescriptor.hueGreen;
-      } else if (isRemoval) {
-        colorHue = BitmapDescriptor.hueYellow;
-      } else {
-        colorHue = BitmapDescriptor.hueAzure;
-      }
-      
-      return Marker(
-        markerId: MarkerId(delivery['id']),
-        position: delivery['location'],
-        icon: BitmapDescriptor.defaultMarkerWithHue(colorHue),
-        onTap: () {
-          setState(() {
-            _selectedDelivery = delivery;
-          });
-          mapController.animateCamera(
-            CameraUpdate.newLatLngZoom(delivery['location'], 16.0),
-          );
-        },
-      );
-    }).toSet();
-  }
-
   @override
   Widget build(BuildContext context) {
+    final markersAsync = ref.watch(carrierMapMarkersProvider);
     final isDark = Theme.of(context).brightness == Brightness.dark;
 
-    return Stack(
-      children: [
-        // 1. EL MAPA
-        GoogleMap(
-          onMapCreated: _onMapCreated,
-          initialCameraPosition: _initialPosition,
-          markers: _createMarkers(),
-          myLocationEnabled: true,
-          myLocationButtonEnabled: false,
-          zoomControlsEnabled: false,
-          mapToolbarEnabled: false,
-          compassEnabled: false,
-          onTap: (_) => setState(() => _selectedDelivery = null),
-        ),
+    return markersAsync.when(
+      loading: () => const Center(child: CircularProgressIndicator()),
+      error: (err, stack) => Center(child: Text('Error: $err')),
+      data: (allMarkers) {
+        final filteredMarkers = allMarkers.where((m) {
+          final q = _searchQuery.toLowerCase();
+          return m.id.toLowerCase().contains(q) || m.title.toLowerCase().contains(q) || m.address.toLowerCase().contains(q);
+        }).toList();
 
-        // 2. BUSCADOR (Repocisionado para integrarse con el AppBar del Dashboard)
-        Positioned(
-          top: 20, left: 20, right: 20,
-          child: _buildSearchBar(isDark),
-        ),
+        int entregados = allMarkers.where((m) => m.status == MapMarkerStatus.completed).length;
 
-        // 3. INDICADOR DE PROGRESO
-        Positioned(
-          top: 85, left: 20,
-          child: _buildRouteIndicator(isDark),
-        ),
-
-        // 4. BOTÓN FLOTANTE MI UBICACIÓN
-        Positioned(
-          bottom: _selectedDelivery != null ? 350 : 30,
-          right: 16,
-          child: FloatingActionButton(
-            mini: true,
-            backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
-            child: Icon(Icons.my_location, color: const Color(0xFF00B4D8)),
-            onPressed: () {
-              mapController.animateCamera(CameraUpdate.newLatLngZoom(_initialPosition.target, 12.0));
-            },
-          ),
-        ),
-
-        // 5. TARJETA DETALLE DE ENTREGA
-        if (_selectedDelivery != null)
-          Positioned(
-            left: 16,
-            right: 16,
-            bottom: 24,
-            child: _buildDeliveryCard(isDark),
-          ),
-      ],
+        return FrioCheckMapView(
+          markers: filteredMarkers,
+          showProgress: true,
+          progressLabel: 'Progreso: $entregados/${allMarkers.length} paradas',
+          searchBar: _buildSearchBar(isDark),
+          onProfileTapped: (marker) {
+            context.push('/carrier-client-profile/${marker.id}');
+          },
+        );
+      },
     );
   }
 
@@ -225,131 +71,21 @@ class _CarrierRouteScreenState extends State<CarrierRouteScreen> {
       ),
       child: TextField(
         controller: _searchController,
-        onChanged: _filtrarEntregas,
+        onChanged: (val) => setState(() => _searchQuery = val),
         style: TextStyle(color: isDark ? Colors.white : Colors.black),
         decoration: InputDecoration(
           hintText: 'Buscar entrega o dirección...',
           hintStyle: TextStyle(color: isDark ? Colors.grey[500] : Colors.grey[400], fontSize: 14),
-          prefixIcon: Icon(Icons.search, color: const Color(0xFF00B4D8)),
+          prefixIcon: const Icon(Icons.search, color: Color(0xFF00B4D8)),
+          suffixIcon: _searchQuery.isNotEmpty 
+            ? IconButton(icon: const Icon(Icons.clear, size: 20), onPressed: () {
+                _searchController.clear();
+                setState(() => _searchQuery = '');
+              })
+            : null,
           border: InputBorder.none,
           contentPadding: const EdgeInsets.symmetric(vertical: 15),
         ),
-      ),
-    );
-  }
-
-  Widget _buildRouteIndicator(bool isDark) {
-    int total = _deliveries.length;
-    int visitados = _deliveries.where((d) => d['status'] == 'entregado').length;
-
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      decoration: BoxDecoration(
-        color: (isDark ? const Color(0xFF131B2A) : Colors.white).withOpacity(0.9),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: const Color(0xFF00B4D8).withOpacity(0.3)),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          const Icon(Icons.local_shipping_outlined, color: Color(0xFF00B4D8), size: 16),
-          const SizedBox(width: 8),
-          Text('Progreso: $visitados/$total paradas',
-            style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, 
-            color: isDark ? Colors.white : Colors.black87),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildDeliveryCard(bool isDark) {
-    final cyanColor = const Color(0xFF00B4D8);
-    final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
-    final primaryText = isDark ? Colors.white : const Color(0xFF1E232C);
-    final secondaryText = isDark ? Colors.grey.shade400 : Colors.grey.shade600;
-    
-    final isRemoval = _selectedDelivery!['type'] == 'RETIRO';
-    final deliveryColor = isRemoval ? const Color(0xFF00E5FF) : cyanColor;
-
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: cardColor,
-        borderRadius: BorderRadius.circular(28),
-        boxShadow: [const BoxShadow(color: Colors.black26, blurRadius: 25, offset: Offset(0, 8))],
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                decoration: BoxDecoration(
-                  color: deliveryColor.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: Text(
-                  _selectedDelivery!['type'], 
-                  style: TextStyle(color: deliveryColor, fontSize: 10, fontWeight: FontWeight.bold)
-                ),
-              ),
-              IconButton(
-                icon: const Icon(Icons.close, size: 20),
-                onPressed: () => setState(() => _selectedDelivery = null),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(_selectedDelivery!['client'],
-            style: TextStyle(color: primaryText, fontSize: 18, fontWeight: FontWeight.bold)),
-          const SizedBox(height: 4),
-          Row(
-            children: [
-              Icon(Icons.location_on_outlined, color: secondaryText, size: 14),
-              const SizedBox(width: 4),
-              Expanded(child: Text(_selectedDelivery!['address'], style: TextStyle(color: secondaryText, fontSize: 13))),
-            ],
-          ),
-          const SizedBox(height: 20),
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: isDark ? Colors.white.withOpacity(0.05) : Colors.grey.shade100,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: Row(
-              children: [
-                Icon(Icons.inventory_2_outlined, color: deliveryColor, size: 20),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text(_selectedDelivery!['task'], 
-                    style: TextStyle(color: primaryText, fontSize: 13, fontWeight: FontWeight.w600))
-                ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            height: 52,
-            child: ElevatedButton.icon(
-              onPressed: () {
-                final latLng = _selectedDelivery!['location'] as LatLng;
-                _openNavigationApp(latLng.latitude, latLng.longitude);
-              },
-              icon: const Icon(Icons.navigation_rounded, color: Colors.white),
-              label: const Text('Comenzar Ruta', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: cyanColor,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-              ),
-            ),
-          ),
-        ],
       ),
     );
   }

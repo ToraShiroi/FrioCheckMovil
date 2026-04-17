@@ -64,7 +64,7 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
         // 2. Cargamos TODOS los activos y el sector para cruce de datos (Estilo Vendedor)
         final results = await Future.wait([
           ApiService().getAllMachines(),
-          (_storeId != null && _storeId!.isNotEmpty) ? ApiService().getSectorById(_storeId!) : Future.value(null),
+          (_storeId != null && _storeId!.isNotEmpty) ? ApiService().getStoreById(_storeId!) : Future.value(null),
         ]);
 
         if (mounted) {

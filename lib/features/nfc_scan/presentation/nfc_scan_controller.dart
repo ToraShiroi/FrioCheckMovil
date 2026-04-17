@@ -1,7 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/nfc_repository_impl.dart';
 import '../../../core/platform/location_service.dart';
-import '../../../shared/providers/location_provider.dart';
+import 'package:FrioCheck/features/shared/providers/location_provider.dart';
 
 /// Proveedor del repositorio NFC
 final nfcRepositoryProvider = Provider((ref) => PlatformNfcRepository());

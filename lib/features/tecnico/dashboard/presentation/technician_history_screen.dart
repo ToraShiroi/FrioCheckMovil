@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../../shared/presentation/app_drawer.dart';
+import 'package:FrioCheck/features/shared/presentation/app_drawer.dart';
 
 class TechnicianHistoryScreen extends StatelessWidget {
   const TechnicianHistoryScreen({super.key});

@@ -3,71 +3,41 @@ import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'retailer_profile_screen.dart';
 import 'retailer_orders_screen.dart';
-import '../../../shared/presentation/app_drawer.dart';
-import '../../../shared/presentation/widgets/app_user_avatar.dart';
-import '../../../shared/presentation/widgets/app_dashboard_widgets.dart';
+import 'package:FrioCheck/features/shared/presentation/app_drawer.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_user_avatar.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
 import '../../../auth/providers/auth_provider.dart';
 
-class RetailerDashboardScreen extends StatefulWidget {
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'retailer_profile_screen.dart';
+import 'retailer_orders_screen.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_dashboard_wrapper.dart';
+import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
+import '../../../auth/providers/auth_provider.dart';
+
+class RetailerDashboardScreen extends StatelessWidget {
   const RetailerDashboardScreen({super.key});
 
   @override
-  State<RetailerDashboardScreen> createState() =>
-      _RetailerDashboardScreenState();
-}
-
-class _RetailerDashboardScreenState extends State<RetailerDashboardScreen> {
-  int _selectedIndex = 0;
-
-  @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
-
-    final List<Widget> pages = [
-      const _RetailerDashboardBody(),
-      const RetailerOrdersScreen(),
-      const RetailerProfileScreen(),
-    ];
-
-    return Scaffold(
-      drawer: AppDrawer(
-        currentRoute: _selectedIndex == 0 
-            ? '/retailer-dashboard' 
-            : (_selectedIndex == 1 ? '/retailer-orders' : (_selectedIndex == 2 ? '/profile' : '')),
-        onHomeTapped: () => setState(() => _selectedIndex = 0),
-        onOrdersTapped: () => setState(() => _selectedIndex = 1),
-        onProfileTapped: () => setState(() => _selectedIndex = 2),
-      ),
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leading: Builder(
-          builder: (context) => IconButton(
-            icon: const Icon(Icons.menu_rounded),
-            onPressed: () => Scaffold.of(context).openDrawer(),
-          ),
+    return FrioCheckDashboardWrapper(
+      appBarTitle: 'FrioCheck Minorista',
+      currentRoute: '/retailer-dashboard',
+      ordersTabIndex: 1,
+      tabs: [
+        DashboardTab(
+          label: 'Inicio',
+          icon: Icons.home_filled,
+          body: const _RetailerDashboardBody(),
         ),
-        title: const Text('FrioCheck Minorista'),
-        actions: [
-          AppUserAvatar(),
-          const SizedBox(width: 16),
-        ],
-      ),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
-      bottomNavigationBar: BottomNavigationBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) => setState(() => _selectedIndex = index),
-        selectedItemColor: cyanColor,
-        type: BottomNavigationBarType.fixed,
-        items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home_filled), label: 'Inicio'),
-          BottomNavigationBarItem(icon: Icon(Icons.receipt_long), label: 'Mis Pedidos'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'Mi Perfil'),
-        ],
-      ),
+        DashboardTab(
+          label: 'Mi Perfil',
+          icon: Icons.person,
+          body: const RetailerProfileScreen(),
+        ),
+      ],
     );
   }
 }
@@ -117,6 +87,25 @@ class _RetailerDashboardBody extends ConsumerWidget {
                   label: 'Soporte Técnico',
                   icon: Icons.build_circle_outlined,
                   onTap: () => context.push('/request-support'),
+                ),
+              ),
+            ],
+          ),
+          Row(
+            children: [
+              Expanded(
+                child: AppQuickAction(
+                  label: 'Mis Pedidos',
+                  icon: Icons.receipt_long_outlined,
+                  onTap: () => context.push('/retailer-orders'),
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: AppQuickAction(
+                  label: 'Verificar Credencial',
+                  icon: Icons.qr_code_scanner,
+                  onTap: () => context.push('/minorista/scan-credential'),
                 ),
               ),
             ],

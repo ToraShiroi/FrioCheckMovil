@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../providers/truck_cargo_provider.dart';
 
 class CarrierTruckScreen extends ConsumerWidget {
   const CarrierTruckScreen({super.key});
@@ -16,6 +17,9 @@ class CarrierTruckScreen extends ConsumerWidget {
     
     final cyanColor =
         isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+
+    // Refinamiento: Suscripción a la carga real
+    final cargoItems = ref.watch(truckCargoProvider);
 
     return Container(
       color: backgroundColor,
@@ -93,7 +97,7 @@ class CarrierTruckScreen extends ConsumerWidget {
                     children: [
                       _buildTruckAttribute(Icons.ac_unit, 'Temperatura', '-18°C', cyanColor, primaryText, secondaryText),
                       _buildTruckAttribute(Icons.fitness_center, 'Capacidad', '3.5 Ton', cyanColor, primaryText, secondaryText),
-                      _buildTruckAttribute(Icons.inventory_2_outlined, 'Ocupación', '85%', cyanColor, primaryText, secondaryText),
+                      _buildTruckAttribute(Icons.inventory_2_outlined, 'Ocupación', '${(cargoItems.length * 100 / 20).toInt()}%', cyanColor, primaryText, secondaryText),
                     ],
                   )
                 ],
@@ -118,7 +122,7 @@ class CarrierTruckScreen extends ConsumerWidget {
                     color: cyanColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text('14 Equipos',
+                  child: Text('${cargoItems.length} Equipos',
                       style: TextStyle(
                           color: cyanColor,
                           fontSize: 10,
@@ -128,11 +132,36 @@ class CarrierTruckScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 16),
 
-            // Lista de items
-            _buildCargoItem(context, 'Freezer Horizontal M-200', 'Cliente: Market La Esquina', 'ID: ACT-55102', 'EN RUTA', cyanColor, cardColor, cyanColor, primaryText, secondaryText, isDark),
-            _buildCargoItem(context, 'Cooler Vertical Ventus', 'Cliente: Botillería Oasis', 'ID: ACT-30411', 'EN RUTA', cyanColor, cardColor, cyanColor, primaryText, secondaryText, isDark),
-            _buildCargoItem(context, 'Vitrina Refrigerada V-10', 'Cliente: Supermercado Rey', 'ID: ACT-11990', 'ENTREGADO', Colors.green, cardColor, cyanColor, primaryText, secondaryText, isDark),
-            _buildCargoItem(context, 'Freezer Horizontal M-150', 'Retiro por Falla', 'ID: ACT-88221', 'A BORDO (RET)', Colors.redAccent, cardColor, cyanColor, primaryText, secondaryText, isDark),
+            // Lista dinámica de items desde el proveedor
+            if (cargoItems.isEmpty)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 32.0),
+                child: Center(
+                  child: Column(
+                    children: [
+                      Icon(Icons.inventory_2_outlined, color: secondaryText.withOpacity(0.2), size: 48),
+                      const SizedBox(height: 16),
+                      Text('No hay carga registrada\nen el camión.', 
+                           textAlign: TextAlign.center,
+                           style: TextStyle(color: secondaryText, fontSize: 13)),
+                    ],
+                  ),
+                ),
+              )
+            else
+              ...cargoItems.map((item) => _buildCargoItem(
+                context, 
+                item.name, 
+                'Procedencia: ${item.originLabel}', 
+                'Serie: ${item.serial}', 
+                item.status, 
+                cyanColor, 
+                cardColor, 
+                cyanColor, 
+                primaryText, 
+                secondaryText, 
+                isDark,
+              )),
             
             const SizedBox(height: 40),
           ],

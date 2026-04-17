@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../../shared/presentation/app_drawer.dart';
+import 'package:FrioCheck/features/shared/presentation/app_drawer.dart';
+import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
 
 class CarrierRouteListScreen extends StatefulWidget {
   const CarrierRouteListScreen({super.key});
@@ -10,53 +11,63 @@ class CarrierRouteListScreen extends StatefulWidget {
 }
 
 class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
-  // MOCK DATA: RUTA DEL DÍA (Misma que en el Dashboard)
-  final List<Map<String, dynamic>> _routeStops = [
-    {
-      'id': 'C-7721',
-      'client': 'Market La Esquina',
-      'address': 'Av. Pajaritos 1020, Maipú',
-      'task': 'Entrega: 1 Freezer + 5 Cajas',
-      'type': 'ENTREGA',
-      'status': 'completed',
-      'time': '08:30 AM',
-    },
-    {
-      'id': 'R-4410',
-      'client': 'Botillería Oasis',
-      'address': 'San Pablo 4400, Quinta Normal',
-      'task': 'Retiro: 2 Máquinas (Mermas)',
-      'type': 'RETIRO',
-      'status': 'in_progress',
-      'time': '10:15 AM',
-    },
-    {
-      'id': 'C-2234',
-      'client': 'Supermercado Rey',
-      'address': 'Providencia 1200, Providencia',
-      'task': 'Entrega: Vitrina V-10',
-      'type': 'ENTREGA',
-      'status': 'pending',
-      'time': '11:45 AM',
-    },
-    {
-      'id': 'R-7733',
-      'client': 'Minimarket Los Andes',
-      'address': 'Irarrázaval 3000, Ñuñoa',
-      'task': 'Retiro por Falla',
-      'type': 'RETIRO',
-      'status': 'pending',
-      'time': '02:30 PM',
-    },
-    {
-      'id': 'C-5566',
-      'client': 'Almacén Don Tito',
-      'address': 'Pedro Fontova 7200, Huechuraba',
-      'task': 'Entrega: 3 Cajas Repuestos',
-      'type': 'ENTREGA',
-      'status': 'pending',
-      'time': '04:15 PM',
-    },
+  // MOCK DATA: RUTA DEL DÍA (Basada en RouteStop)
+  final List<RouteStop> _routeStops = [
+    RouteStop(
+      id: 'C-7721',
+      name: 'Market La Esquina',
+      address: 'Av. Pajaritos 1020, Maipú',
+      description: 'Entrega: 1 Freezer + 5 Cajas',
+      type: RouteStopType.delivery,
+      status: RouteStopStatus.completed,
+      scheduledTime: '08:30 AM',
+      latitude: -33.5100,
+      longitude: -70.7500,
+    ),
+    RouteStop(
+      id: 'R-4410',
+      name: 'Botillería Oasis',
+      address: 'San Pablo 4400, Quinta Normal',
+      description: 'Retiro: 2 Máquinas (Mermas)',
+      type: RouteStopType.pickup,
+      status: RouteStopStatus.inProgress,
+      scheduledTime: '10:15 AM',
+      latitude: -33.4350,
+      longitude: -70.6900,
+    ),
+    RouteStop(
+      id: 'C-2234',
+      name: 'Supermercado Rey',
+      address: 'Providencia 1200, Providencia',
+      description: 'Entrega: Vitrina V-10',
+      type: RouteStopType.delivery,
+      status: RouteStopStatus.pending,
+      scheduledTime: '11:45 AM',
+      latitude: -33.4250,
+      longitude: -70.6150,
+    ),
+    RouteStop(
+      id: 'R-7733',
+      name: 'Minimarket Los Andes',
+      address: 'Irarrázaval 3000, Ñuñoa',
+      description: 'Retiro por Falla',
+      type: RouteStopType.pickup,
+      status: RouteStopStatus.pending,
+      scheduledTime: '02:30 PM',
+      latitude: -33.4530,
+      longitude: -70.5960,
+    ),
+    RouteStop(
+      id: 'C-5566',
+      name: 'Almacén Don Tito',
+      address: 'Pedro Fontova 7200, Huechuraba',
+      description: 'Entrega: 3 Cajas Repuestos',
+      type: RouteStopType.delivery,
+      status: RouteStopStatus.pending,
+      scheduledTime: '04:15 PM',
+      latitude: -33.3550,
+      longitude: -70.6780,
+    ),
   ];
 
   @override
@@ -69,8 +80,8 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
     final primaryColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
 
     int total = _routeStops.length;
-    int completed = _routeStops.where((s) => s['status'] == 'completed').length;
-    double progress = completed / total;
+    int completedCount = _routeStops.where((s) => s.status == RouteStopStatus.completed).length;
+    double progress = total > 0 ? completedCount / total : 0.0;
 
     return Scaffold(
       backgroundColor: backgroundColor,
@@ -116,7 +127,7 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
                           crossAxisAlignment: CrossAxisAlignment.baseline,
                           textBaseline: TextBaseline.alphabetic,
                           children: [
-                            Text('$completed', style: TextStyle(color: primaryText, fontSize: 32, fontWeight: FontWeight.bold)),
+                            Text('$completedCount', style: TextStyle(color: primaryText, fontSize: 32, fontWeight: FontWeight.bold)),
                             Text(' / $total', style: TextStyle(color: secondaryText, fontSize: 16)),
                           ],
                         ),
@@ -142,8 +153,8 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        _buildKpi('${total - completed}', 'Pendientes', secondaryText, primaryText),
-                        _buildKpi('$completed', 'Completadas', secondaryText, primaryText),
+                        _buildKpi('${total - completedCount}', 'Pendientes', secondaryText, primaryText),
+                        _buildKpi('$completedCount', 'Completadas', secondaryText, primaryText),
                         _buildKpi('$total', 'Total Paradas', secondaryText, primaryText),
                       ],
                     ),
@@ -164,9 +175,9 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
               child: ListView.builder(
                 scrollDirection: Axis.horizontal,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
-                itemCount: _routeStops.where((s) => s['status'] != 'completed').length,
+                itemCount: _routeStops.where((s) => s.status != RouteStopStatus.completed).length,
                 itemBuilder: (context, index) {
-                  final stop = _routeStops.where((s) => s['status'] != 'completed').toList()[index];
+                  final stop = _routeStops.where((s) => s.status != RouteStopStatus.completed).toList()[index];
                   return _buildHorizontalCard(context, stop, primaryColor, cardColor, primaryText, secondaryText, isDark);
                 },
               ),
@@ -210,8 +221,8 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
     );
   }
 
-  Widget _buildHorizontalCard(BuildContext context, Map<String, dynamic> stop, Color primaryColor, Color cardColor, Color primaryText, Color secondaryText, bool isDark) {
-    final statusColor = stop['status'] == 'in_progress' ? (isDark ? Colors.amber.shade400 : Colors.amber.shade700) : primaryColor;
+  Widget _buildHorizontalCard(BuildContext context, RouteStop stop, Color primaryColor, Color cardColor, Color primaryText, Color secondaryText, bool isDark) {
+    final statusColor = stop.status == RouteStopStatus.inProgress ? (isDark ? Colors.amber.shade400 : Colors.amber.shade700) : primaryColor;
     return Container(
       width: 280,
       margin: const EdgeInsets.symmetric(horizontal: 8),
@@ -230,21 +241,21 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                 decoration: BoxDecoration(color: statusColor.withOpacity(0.1), borderRadius: BorderRadius.circular(8)),
-                child: Text(stop['status'] == 'in_progress' ? 'EN PROCESO' : 'SIGUIENTE',
+                child: Text(stop.status == RouteStopStatus.inProgress ? 'EN PROCESO' : 'SIGUIENTE',
                     style: TextStyle(color: statusColor, fontSize: 9, fontWeight: FontWeight.bold)),
               ),
-              Text(stop['time'], style: TextStyle(color: secondaryText, fontSize: 10, fontWeight: FontWeight.bold)),
+              Text(stop.scheduledTime ?? '---', style: TextStyle(color: secondaryText, fontSize: 10, fontWeight: FontWeight.bold)),
             ],
           ),
           const SizedBox(height: 16),
-          Text(stop['client'], style: TextStyle(color: primaryText, fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1),
-          Text(stop['task'], style: TextStyle(color: secondaryText, fontSize: 12), maxLines: 1),
+          Text(stop.name, style: TextStyle(color: primaryText, fontSize: 15, fontWeight: FontWeight.bold), maxLines: 1),
+          Text(stop.description ?? 'Sin detalles', style: TextStyle(color: secondaryText, fontSize: 12), maxLines: 1),
           const Spacer(),
           SizedBox(
             width: double.infinity,
             height: 36,
             child: ElevatedButton(
-              onPressed: () => context.push('/carrier-client-profile/${stop['id']}'),
+              onPressed: () => context.push('/carrier-client-profile/${stop.id}'),
               style: ElevatedButton.styleFrom(
                 backgroundColor: primaryColor,
                 elevation: 0,
@@ -258,9 +269,9 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
     );
   }
 
-  Widget _buildTimelineItem(BuildContext context, Map<String, dynamic> stop, bool isFirst, bool isLast, Color primaryColor, Color primaryText, Color secondaryText, bool isDark) {
-    final bool isCompleted = stop['status'] == 'completed';
-    final bool isInProgress = stop['status'] == 'in_progress';
+  Widget _buildTimelineItem(BuildContext context, RouteStop stop, bool isFirst, bool isLast, Color primaryColor, Color primaryText, Color secondaryText, bool isDark) {
+    final bool isCompleted = stop.status == RouteStopStatus.completed;
+    final bool isInProgress = stop.status == RouteStopStatus.inProgress;
     final Color amberColor = isDark ? Colors.amber.shade400 : Colors.amber.shade700;
     final Color dotColor = isCompleted ? Colors.green : (isInProgress ? amberColor : primaryColor.withOpacity(0.3));
     return IntrinsicHeight(
@@ -283,12 +294,12 @@ class _CarrierRouteListScreenState extends State<CarrierRouteListScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(stop['client'], style: TextStyle(color: isCompleted ? primaryText.withOpacity(0.5) : primaryText, fontSize: 14, fontWeight: FontWeight.bold, decoration: isCompleted ? TextDecoration.lineThrough : null)),
-                        Text(stop['address'], style: TextStyle(color: secondaryText, fontSize: 12), maxLines: 1),
+                        Text(stop.name, style: TextStyle(color: isCompleted ? primaryText.withOpacity(0.5) : primaryText, fontSize: 14, fontWeight: FontWeight.bold, decoration: isCompleted ? TextDecoration.lineThrough : null)),
+                        Text(stop.address, style: TextStyle(color: secondaryText, fontSize: 12), maxLines: 1),
                       ],
                     ),
                   ),
-                  Text(stop['time'], style: TextStyle(color: isCompleted ? Colors.green : secondaryText, fontSize: 11, fontWeight: FontWeight.bold)),
+                  Text(stop.scheduledTime ?? '---', style: TextStyle(color: isCompleted ? Colors.green : secondaryText, fontSize: 11, fontWeight: FontWeight.bold)),
                 ],
               ),
             ),
