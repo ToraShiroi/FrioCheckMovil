@@ -6,6 +6,7 @@ import 'package:signature/signature.dart';
 import '../../shared/presentation/widgets/visual_log_picker.dart';
 import '../../../services/api_service.dart';
 import '../providers/truck_cargo_provider.dart';
+import '../../../core/services/navigation_blocker.dart';
 
 class CarrierVisitScreen extends ConsumerStatefulWidget {
   final String assetId;
@@ -33,6 +34,11 @@ class _CarrierVisitScreenState extends ConsumerState<CarrierVisitScreen> {
   @override
   void initState() {
     super.initState();
+    // Solo configuramos el listener nativo
+    NavigationBlocker.setupNativeListener(() {
+      _showExitWarning();
+    });
+
     _stopwatch = Stopwatch()..start();
     _loadAssetData();
   }
@@ -67,9 +73,16 @@ class _CarrierVisitScreenState extends ConsumerState<CarrierVisitScreen> {
       return;
     }
 
-    // Doble Check (Sin mostrar cronómetro en UI según solicitud)
-    final bool? confirmed = await _showDoubleCheckDialog();
-    if (confirmed != true) return;
+    // --- VALIDACIÓN DE CARGA (SEGURIDAD LOGÍSTICA) ---
+    if (_logisticAction == 'ENTREGA') {
+      final cargo = ref.read(truckCargoProvider);
+      final isInTruck = cargo.any((item) => item.id == widget.assetId);
+      
+      if (!isInTruck) {
+        _showErrorSnackBar('ERROR: No se encuentra dentro de la carga del camión.');
+        return;
+      }
+    }
 
     setState(() => _isSaving = true);
 
@@ -143,6 +156,31 @@ class _CarrierVisitScreenState extends ConsumerState<CarrierVisitScreen> {
     );
   }
 
+  void _showExitWarning() {
+    showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        backgroundColor: Theme.of(context).brightness == Brightness.dark
+            ? const Color(0xFF131B2A)
+            : Colors.white,
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFF00E5FF)),
+            SizedBox(width: 8),
+            Text('Operación en curso'),
+          ],
+        ),
+        content: const Text('Es necesario finalizar la visita/operación para salir.'),
+        actions: [
+          TextButton(
+              onPressed: () => Navigator.of(ctx).pop(),
+              child: const Text('ENTENDIDO',
+                  style: TextStyle(color: Color(0xFF00E5FF), fontWeight: FontWeight.bold))),
+        ],
+      ),
+    );
+  }
+
   void _showErrorSnackBar(String message) {
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
@@ -164,9 +202,16 @@ class _CarrierVisitScreenState extends ConsumerState<CarrierVisitScreen> {
       );
     }
 
-    return Scaffold(
-      backgroundColor: backgroundColor,
-      appBar: AppBar(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        debugPrint('DEBUG NAV: Pop invoked in CarrierVisit. didPop: $didPop');
+        if (didPop) return;
+        _showExitWarning();
+      },
+      child: Scaffold(
+        backgroundColor: backgroundColor,
+        appBar: AppBar(
         title: const Text('Control de Logística', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
         backgroundColor: Colors.transparent,
         elevation: 0,
@@ -345,8 +390,9 @@ class _CarrierVisitScreenState extends ConsumerState<CarrierVisitScreen> {
           ],
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   Widget _buildRouteNode(String label, String value, IconData icon, Color cyan, Color textColor) {
     return Row(

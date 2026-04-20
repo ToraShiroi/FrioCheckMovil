@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import '../../../../services/api_service.dart';
+import '../../../../core/services/navigation_blocker.dart';
 
 class CustomerVisitScreen extends StatefulWidget {
   final String nfcId;
@@ -29,7 +30,20 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
   @override
   void initState() {
     super.initState();
+    // Solo configuramos el listener nativo (el observador maneja el bloqueo de hardware)
+    NavigationBlocker.setupNativeListener(() {
+      if (_isVisitActive) {
+        _showExitWarning();
+      } else {
+        context.pop();
+      }
+    });
     _initialLoad();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
   }
 
   Future<void> _initialLoad() async {
@@ -160,7 +174,7 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
           ],
         ),
         content: Text(
-            'No puedes salir de esta pantalla sin finalizar la visita actual.',
+            'Es necesario finalizar la visita para salir.',
             style: TextStyle(
                 color: Theme.of(context).brightness == Brightness.dark
                     ? Colors.grey.shade400
@@ -178,8 +192,16 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
 
   void _endVisit() {
     setState(() => _isVisitActive = false);
+    
+    // Obtenemos el ID del local para validación cruzada en el cierre
+    final String? currentStoreId = _customerData?['storeId']?.toString() ?? _storeDetails?['id']?.toString();
+
     context.push('/nfc-scan',
-        extra: {'isEndingVisit': true, 'expectedNfcId': widget.nfcId});
+        extra: {
+          'isEndingVisit': true, 
+          'expectedNfcId': widget.nfcId,
+          'expectedStoreId': currentStoreId, // ANCLA DE SEGURIDAD
+        });
   }
 
   void _showMachinesBottomSheet() {
@@ -438,6 +460,7 @@ class _CustomerVisitScreenState extends State<CustomerVisitScreen> {
     return PopScope(
       canPop: !_isVisitActive,
       onPopInvokedWithResult: (bool didPop, dynamic result) {
+        debugPrint('DEBUG NAV: Pop invoked in CustomerVisit. didPop: $didPop, isVisitActive: $_isVisitActive');
         if (didPop) return;
         _showExitWarning();
       },

@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../app_drawer.dart';
 import './app_user_avatar.dart';
+import '../../../../core/services/navigation_blocker.dart';
 
 class DashboardTab {
   final String label;
@@ -42,6 +43,47 @@ class FrioCheckDashboardWrapper extends ConsumerStatefulWidget {
 class _FrioCheckDashboardWrapperState
     extends ConsumerState<FrioCheckDashboardWrapper> {
   int _selectedIndex = 0;
+  bool _isShowingDialog = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // Solo configuramos el listener para mostrar el diálogo si el hardware es interceptado.
+    NavigationBlocker.setupNativeListener(() {
+      _handleBackLogic();
+    });
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  void _handleBackLogic() async {
+    // Si estamos en una pestaña que no es Inicio (índice 0), volvemos a inicio primero
+    if (_selectedIndex != 0) {
+      debugPrint('DEBUG NAV: Returning to home tab via Native Block');
+      setState(() => _selectedIndex = 0);
+      return;
+    }
+
+    if (_isShowingDialog) return;
+    _isShowingDialog = true;
+
+    debugPrint('DEBUG NAV: Showing exit dialog via Native Block');
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+
+    // Si ya estamos en inicio, preguntamos si desea salir de la app
+    final bool shouldPop = await _showExitDialog(context, isDark, cyanColor) ?? false;
+    _isShowingDialog = false;
+
+    if (shouldPop) {
+      // Si el usuario confirma, autorizamos al nativo y permitimos la salida
+      await NavigationBlocker.allowExit();
+      SystemNavigator.pop();
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -52,16 +94,7 @@ class _FrioCheckDashboardWrapperState
       canPop: false,
       onPopInvokedWithResult: (bool didPop, dynamic result) async {
         if (didPop) return;
-
-        if (_selectedIndex != 0) {
-          setState(() => _selectedIndex = 0);
-          return;
-        }
-
-        final bool shouldPop = await _showExitDialog(context, isDark, cyanColor) ?? false;
-        if (shouldPop) {
-          SystemNavigator.pop();
-        }
+        _handleBackLogic();
       },
       child: Scaffold(
         drawer: AppDrawer(
@@ -125,23 +158,33 @@ class _FrioCheckDashboardWrapperState
       builder: (context) {
         return AlertDialog(
           backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
-          title: Text('Salir de FrioCheck',
-              style: TextStyle(
-                  color: isDark ? Colors.white : const Color(0xFF1E232C),
-                  fontWeight: FontWeight.bold)),
-          content: Text('¿Estás seguro que deseas cerrar la aplicación?',
+          title: Row(
+            children: [
+              Icon(Icons.exit_to_app, color: primaryCyan),
+              const SizedBox(width: 12),
+              Text('Salir de FrioCheck',
+                  style: TextStyle(
+                      color: isDark ? Colors.white : const Color(0xFF1E232C),
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Text('¿Realmente desea salir de la aplicación?',
               style: TextStyle(
                   color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(context).pop(false),
-              child: const Text('Cancelar', style: TextStyle(color: Colors.grey)),
+              child: const Text('CANCELAR', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
             ),
-            TextButton(
+            ElevatedButton(
               onPressed: () => Navigator.of(context).pop(true),
-              child: Text('Salir',
-                  style: TextStyle(color: primaryCyan, fontWeight: FontWeight.bold)),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryCyan,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('SALIR',
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
             ),
           ],
         );

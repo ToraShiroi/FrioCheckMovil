@@ -9,6 +9,7 @@ class Asset {
   final String model;
   final String serialNumber;
   final String nfcTagId;
+  final String? storeId; // Nuevo: ID del local al que pertenece
 
   Asset({
     required this.id, 
@@ -17,5 +18,6 @@ class Asset {
     required this.model,
     this.serialNumber = 'S/N',
     this.nfcTagId = '',
+    this.storeId,
   });
 }

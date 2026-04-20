@@ -133,6 +133,17 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
         return;
       }
 
+      // 3. Verificación por Store ID (ANCLA DE LOCAL)
+      final String? expectedStoreId = widget.extra?['expectedStoreId']?.toString();
+      final String? machineStoreId = machineData['storeId']?.toString() ?? machineData['store_id']?.toString();
+      
+      if (expectedStoreId != null && machineStoreId != expectedStoreId) {
+        debugPrint('DEBUG NFC: ERROR de seguridad - Local no coincide (Esperado: $expectedStoreId, Real: $machineStoreId)');
+        _showMessengerSnackBar(messenger, 'Error: Este activo no pertenece al local de la visita actual.', Colors.redAccent);
+        _retryScan();
+        return;
+      }
+
       debugPrint('DEBUG NFC: 6. Validación exitosa. Procediendo...');
       // Guardar en estado global
       ref.read(scannedMachineProvider.notifier).state = machineData;
@@ -144,8 +155,9 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       if (isMachineExit && machineId != null) {
         ref.read(technicianVisitProvider.notifier).markAsReady(machineId);
         _showMessengerSnackBar(messenger, 'Máquina finalizada correctamente.', Colors.green);
-        context.pop(); 
-        context.pop(); 
+        context.pop(); // Cierra NfcScan
+        context.pop(); // Cierra AssetScreen
+        context.pop(); // Cierra TechnicianMachineDetailScreen (Pre-inspección)
         return;
       }
 
@@ -166,7 +178,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
           context.pushReplacement(nextRoute, extra: scannedId);
         } else {
           if (role == 'technician') {
-            context.pushReplacement('/technician-visit/$scannedId');
+            context.pushReplacement('/technician-visit/$scannedId', extra: {'machine': machineData});
           } else if (role == 'carrier' || role == 'DRIVER') {
             context.pushReplacement('/carrier-visit/$scannedId');
           } else {
@@ -508,6 +520,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
                       'nextRoute': widget.extra?['nextRoute'],
                       'isMachineExit': widget.extra?['isMachineExit'],
                       'machineId': widget.extra?['machineId'],
+                      'expectedStoreId': widget.extra?['expectedStoreId'], // Propagar ancla
                     }),
                     icon: Icon(Icons.edit_outlined,
                         color: isDark ? Colors.black : highlightColor),

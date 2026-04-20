@@ -351,10 +351,11 @@ class _AssetScreenState extends ConsumerState<AssetScreen> {
                 // Lanzar NFC Scan para cerrar el trabajo
                 context.push('/nfc-scan', extra: {
                   'role': 'technician',
-                  'isMachineExit': true, // Nuevo flag para identificar que cerramos una máquina
+                  'isMachineExit': true, 
                   'machineId': assetId,
-                  'expectedNfcId': asset.nfcTagId, // Validación estricta: debe ser el tag de ESTA máquina
-                  'nextRoute': '/technician-visit/CLIENT_BACK', // Usaremos un flag para volver
+                  'expectedNfcId': asset.nfcTagId, 
+                  'expectedStoreId': asset.storeId, // ANCLA DE SEGURIDAD
+                  'nextRoute': '/technician-visit/CLIENT_BACK', 
                 });
               },
               icon: const Icon(Icons.contactless_rounded, color: Colors.white),

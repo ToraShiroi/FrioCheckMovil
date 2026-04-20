@@ -1,5 +1,6 @@
 package com.example.FrioCheck
 
+import android.annotation.TargetApi
 import android.content.Intent
 import android.nfc.NdefMessage
 import android.nfc.NdefRecord
@@ -7,6 +8,10 @@ import android.nfc.NfcAdapter
 import android.nfc.Tag
 import android.nfc.tech.Ndef
 import android.os.Bundle
+import android.util.Log
+import android.view.KeyEvent
+import android.window.OnBackInvokedCallback
+import android.window.OnBackInvokedDispatcher
 import io.flutter.embedding.android.FlutterFragmentActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -14,15 +19,28 @@ import java.nio.charset.Charset
 
 /**
  * MainActivity actúa como el puente nativo para manejar el hardware de Android.
- * Aquí implementamos el lector NFC usando el modo "ReaderMode" para mayor velocidad y precisión.
  */
 class MainActivity: FlutterFragmentActivity() {
-    private val CHANNEL = "com.FrioCheck.app/nfc"
+    private val TAG = "DEBUG NAV NATIVE"
+    private val NAV_CHANNEL = "com.FrioCheck.app/nav_blocker"
+    private var navChannel: MethodChannel? = null
+    private var isBackBlocked: Boolean = false
+    private var isAllowingExit: Boolean = false
     private var nfcAdapter: NfcAdapter? = null
     private var pendingResult: MethodChannel.Result? = null
     private var pendingWriteData: String? = null
     private var pendingReadNdef: Boolean = false
     private var isAppActive: Boolean = false
+
+    // Callback para Android 13+ (Predictive Back) con PRIORIDAD MÁXIMA
+    private val backCallback = if (android.os.Build.VERSION.SDK_INT >= 33) {
+        OnBackInvokedCallback {
+            Log.d(TAG, "Intercepción detectada por OnBackInvokedCallback. Bloqueo: $isBackBlocked")
+            if (isBackBlocked) {
+                navChannel?.invokeMethod("onNativeBackAttempt", null)
+            }
+        }
+    } else null
 
     override fun onResume() {
         super.onResume()
@@ -35,17 +53,11 @@ class MainActivity: FlutterFragmentActivity() {
         disableNfcReaderMode()
     }
 
-    /**
-     * Captura intents del sistema cuando la App ya está abierta (singleTask).
-     * Evita que Android intente abrir una nueva instancia si detecta un tag.
-     */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        // Si recibimos un intent de NFC mientras la App está activa, lo ignoramos
-        // porque ya lo estamos manejando mediante ReaderMode.
         if (isAppActive && (NfcAdapter.ACTION_NDEF_DISCOVERED == intent.action || 
             NfcAdapter.ACTION_TAG_DISCOVERED == intent.action)) {
-            // Log silencioso o simplemente ignorar
+            // Ignorar duplicados
         }
     }
 
@@ -53,8 +65,28 @@ class MainActivity: FlutterFragmentActivity() {
         super.configureFlutterEngine(flutterEngine)
         nfcAdapter = NfcAdapter.getDefaultAdapter(this)
 
-        // Configuración del canal de comunicación con Flutter
-        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, CHANNEL).setMethodCallHandler { call, result ->
+        // Canal de navegación (Bloqueador de hardware)
+        navChannel = MethodChannel(flutterEngine.dartExecutor.binaryMessenger, NAV_CHANNEL)
+        navChannel?.setMethodCallHandler { call, result ->
+            when (call.method) {
+                "setBackBlocked" -> {
+                    isBackBlocked = call.arguments as? Boolean ?: false
+                    isAllowingExit = false // Resetear permiso al cambiar estado
+                    Log.d(TAG, "Estado de bloqueo actualizado: $isBackBlocked")
+                    updateBackInvokedCallback()
+                    result.success(null)
+                }
+                "allowExit" -> {
+                    isAllowingExit = true
+                    Log.d(TAG, "Permiso de salida OTORGADO por Flutter")
+                    result.success(null)
+                }
+                else -> result.notImplemented()
+            }
+        }
+
+        // Canal NFC
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.FrioCheck.app/nfc").setMethodCallHandler { call, result ->
             when (call.method) {
                 "startNfcScan" -> {
                     if (nfcAdapter == null) {
@@ -63,8 +95,6 @@ class MainActivity: FlutterFragmentActivity() {
                         result.error("DISABLED", "El NFC está apagado. Por favor, actívalo.", null)
                     } else {
                         pendingResult = result
-                        pendingWriteData = null
-                        pendingReadNdef = false
                         enableNfcReaderMode()
                     }
                 }
@@ -75,7 +105,6 @@ class MainActivity: FlutterFragmentActivity() {
                         result.error("DISABLED", "El NFC está apagado.", null)
                     } else {
                         pendingResult = result
-                        pendingWriteData = null
                         pendingReadNdef = true
                         enableNfcReaderMode()
                     }
@@ -87,11 +116,10 @@ class MainActivity: FlutterFragmentActivity() {
                     } else if (!nfcAdapter!!.isEnabled) {
                         result.error("DISABLED", "El NFC está apagado.", null)
                     } else if (data == null) {
-                        result.error("INVALID_ARGUMENT", "No se proporcionaron datos para grabar.", null)
+                        result.error("INVALID_ARGUMENT", "No se proporcionaron datos.", null)
                     } else {
                         pendingResult = result
                         pendingWriteData = data
-                        pendingReadNdef = false
                         enableNfcReaderMode()
                     }
                 }
@@ -104,42 +132,70 @@ class MainActivity: FlutterFragmentActivity() {
         }
     }
 
+    /**
+     * BLINDAJE DE TITANIO: Bloqueamos el intento de cerrar la actividad si el escudo está activo.
+     */
+    override fun finish() {
+        if (isBackBlocked && !isAllowingExit) {
+            Log.w(TAG, "¡ALERTA! Intento de finish() detectado y BLOQUEADO por el Escudo de Titanio.")
+            return // Impedimos el cierre físico de la actividad
+        }
+        Log.d(TAG, "Ejecutando finish() normal (Salida autorizada o no bloqueada)")
+        super.finish()
+    }
+
+    /**
+     * Interceptación de bajísimo nivel para capturar la tecla BACK.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (isBackBlocked && event.keyCode == KeyEvent.KEYCODE_BACK) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                Log.d(TAG, "Tecla BACK capturada en dispatchKeyEvent. Reenviando a Flutter.")
+                navChannel?.invokeMethod("onNativeBackAttempt", null)
+            }
+            return true // Consumimos el evento para que nadie más lo use
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun updateBackInvokedCallback() {
+        if (android.os.Build.VERSION.SDK_INT >= 33 && backCallback != null) {
+            try {
+                onBackInvokedDispatcher.unregisterOnBackInvokedCallback(backCallback)
+                if (isBackBlocked) {
+                    onBackInvokedDispatcher.registerOnBackInvokedCallback(1000000, backCallback)
+                    Log.d(TAG, "Callback de hardware registrado (Escudo Activo)")
+                }
+            } catch (e: Exception) {
+                Log.e(TAG, "Error en registro de callback: ${e.message}")
+            }
+        }
+    }
+
     private fun enableNfcReaderMode() {
-        val options = Bundle()
         val flags = NfcAdapter.FLAG_READER_NFC_A or NfcAdapter.FLAG_READER_NFC_B or
                 NfcAdapter.FLAG_READER_NFC_F or NfcAdapter.FLAG_READER_NFC_V or
                 NfcAdapter.FLAG_READER_NO_PLATFORM_SOUNDS
 
         nfcAdapter?.enableReaderMode(this, { tag: Tag ->
             if (pendingWriteData != null) {
-                // Modo Escritura
                 val success = writeNdefToTag(tag, pendingWriteData!!)
                 runOnUiThread {
-                    if (success) {
-                        pendingResult?.success(true)
-                    } else {
-                        pendingResult?.error("WRITE_ERROR", "Error al escribir en el tag.", null)
-                    }
-                    pendingResult = null
-                    pendingWriteData = null
+                    if (success) pendingResult?.success(true) else pendingResult?.error("WRITE_ERROR", "Error escritor.", null)
+                    pendingResult = null; pendingWriteData = null
                 }
             } else if (pendingReadNdef) {
-                // Modo Lectura de Contenido NDEF
                 val content = readNdefMessage(tag)
                 runOnUiThread {
-                    pendingResult?.success(content)
-                    pendingResult = null
-                    pendingReadNdef = false
+                    pendingResult?.success(content); pendingResult = null; pendingReadNdef = false
                 }
             } else {
-                // Modo Lectura de ID (UID)
                 val tagId = bytesToHex(tag.id)
                 runOnUiThread {
-                    pendingResult?.success(tagId)
-                    pendingResult = null
+                    pendingResult?.success(tagId); pendingResult = null
                 }
             }
-        }, flags, options)
+        }, flags, null)
     }
 
     private fun readNdefMessage(tag: Tag): String? {
@@ -148,64 +204,38 @@ class MainActivity: FlutterFragmentActivity() {
             ndef.connect()
             val message = ndef.ndefMessage ?: ndef.cachedNdefMessage
             ndef.close()
-            
             if (message == null) return null
-
             for (record in message.records) {
-                // 1. SOPORTE PARA TEXTO (RTD_TEXT)
-                if (record.tnf == NdefRecord.TNF_WELL_KNOWN && 
-                    java.util.Arrays.equals(record.type, NdefRecord.RTD_TEXT)) {
+                if (record.tnf == NdefRecord.TNF_WELL_KNOWN && java.util.Arrays.equals(record.type, NdefRecord.RTD_TEXT)) {
                     val payload = record.payload
                     val langCodeLength = (payload[0].toInt() and 0x3F)
                     return String(payload, langCodeLength + 1, payload.size - langCodeLength - 1, Charset.forName("UTF-8"))
                 }
-                
-                // 2. SOPORTE PARA MIME (JSON u otros formatos de datos)
-                if (record.tnf == NdefRecord.TNF_MIME_MEDIA) {
-                    return String(record.payload, Charset.forName("UTF-8"))
-                }
-
-                // 3. RESPALDO PARA EXTERNAL TYPES
-                if (record.tnf == NdefRecord.TNF_EXTERNAL_TYPE) {
-                    return String(record.payload, Charset.forName("UTF-8"))
-                }
+                if (record.tnf == NdefRecord.TNF_MIME_MEDIA) return String(record.payload, Charset.forName("UTF-8"))
+                if (record.tnf == NdefRecord.TNF_EXTERNAL_TYPE) return String(record.payload, Charset.forName("UTF-8"))
             }
             return null
-        } catch (e: Exception) {
-            return null
-        }
+        } catch (e: Exception) { return null }
     }
 
     private fun writeNdefToTag(tag: Tag, data: String): Boolean {
         try {
             val ndef = Ndef.get(tag) ?: return false
             ndef.connect()
-            if (!ndef.isWritable) {
-                ndef.close()
-                return false
-            }
-
+            if (!ndef.isWritable) { ndef.close(); return false }
             val langBytes = "en".toByteArray(Charset.forName("US-ASCII"))
             val textBytes = data.toByteArray(Charset.forName("UTF-8"))
             val payload = ByteArray(1 + langBytes.size + textBytes.size)
             payload[0] = langBytes.size.toByte()
             System.arraycopy(langBytes, 0, payload, 1, langBytes.size)
             System.arraycopy(textBytes, 0, payload, 1 + langBytes.size, textBytes.size)
-
             val record = NdefRecord(NdefRecord.TNF_WELL_KNOWN, NdefRecord.RTD_TEXT, ByteArray(0), payload)
             val message = NdefMessage(arrayOf(record))
-
-            if (ndef.maxSize < message.byteArrayLength) {
-                ndef.close()
-                return false
-            }
-
+            if (ndef.maxSize < message.byteArrayLength) { ndef.close(); return false }
             ndef.writeNdefMessage(message)
             ndef.close()
             return true
-        } catch (e: Exception) {
-            return false
-        }
+        } catch (e: Exception) { return false }
     }
 
     private fun disableNfcReaderMode() {
@@ -221,5 +251,20 @@ class MainActivity: FlutterFragmentActivity() {
             hexChars[j * 2 + 1] = hexArray[v and 0x0F]
         }
         return String(hexChars)
+    }
+
+    @Deprecated("Deprecated in Java")
+    override fun onBackPressed() {
+        if (isBackBlocked) {
+            Log.d(TAG, "onBackPressed interceptado (Titanio)")
+            navChannel?.invokeMethod("onNativeBackAttempt", null)
+            return
+        }
+        super.onBackPressed()
+    }
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        updateBackInvokedCallback()
     }
 }

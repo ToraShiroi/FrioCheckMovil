@@ -11,6 +11,7 @@ import 'package:FrioCheck/features/shared/presentation/widgets/app_theme_toggle.
 import '../domain/user_role.dart';
 import '../providers/auth_provider.dart';
 import '../providers/biometric_provider.dart';
+import '../../../core/services/navigation_blocker.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -32,16 +33,39 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
   String? _passwordError;
 
   bool get _isLocked => _lockSecondsRemaining > 0;
+  bool _isShowingDialog = false;
 
   @override
   void initState() {
     super.initState();
+    // Escuchamos el hardware nativo para mostrar nuestro diálogo
+    NavigationBlocker.setupNativeListener(() {
+      _handleNativeBack();
+    });
+
     _rutController.clear();
     _passwordController.clear();
     
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _intentarBiometriaAutomatica();
     });
+  }
+
+  void _handleNativeBack() async {
+    if (_isShowingDialog) return;
+    _isShowingDialog = true;
+
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
+    final bool shouldPop = await _showExitDialog(context, isDark, primaryCyan) ?? false;
+    
+    _isShowingDialog = false;
+
+    if (shouldPop) {
+      // Autorizar al nativo para el Escudo de Titanio
+      await NavigationBlocker.allowExit();
+      SystemNavigator.pop();
+    }
   }
 
   void _startLockTimer(int seconds) {
@@ -242,18 +266,64 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
     }
   }
 
+  Future<bool?> _showExitDialog(BuildContext context, bool isDark, Color primaryCyan) {
+    return showDialog<bool>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          backgroundColor: isDark ? const Color(0xFF131B2A) : Colors.white,
+          title: Row(
+            children: [
+              Icon(Icons.exit_to_app, color: primaryCyan),
+              const SizedBox(width: 12),
+              Text('Salir de FrioCheck',
+                  style: TextStyle(
+                      color: isDark ? Colors.white : const Color(0xFF1E232C),
+                      fontWeight: FontWeight.bold)),
+            ],
+          ),
+          content: Text('¿Realmente desea salir de la aplicación?',
+              style: TextStyle(
+                  color: isDark ? Colors.grey.shade400 : Colors.grey.shade700)),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('CANCELAR', style: TextStyle(color: Colors.grey, fontWeight: FontWeight.bold)),
+            ),
+            ElevatedButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primaryCyan,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+              ),
+              child: const Text('SALIR',
+                  style: TextStyle(color: Colors.black, fontWeight: FontWeight.bold)),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    final primaryCyan = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final isLoading = ref.watch(authControllerProvider);
 
-    // Definimos un color de fondo sutil para los inputs en modo oscuro
+    // Definimos estilos sutiles para los inputs
     final inputFillColor = isDark ? Colors.white.withOpacity(0.08) : Colors.transparent;
-    // Definimos un color de texto de ejemplo (hint) que no se confunda con el real
     final hintColor = isDark ? Colors.white30 : Colors.black26;
 
-    return Scaffold(
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (bool didPop, dynamic result) async {
+        if (didPop) return;
+        _handleNativeBack();
+      },
+      child: Scaffold(
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24.0),
@@ -435,8 +505,9 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
           ),
         ),
       ),
-    );
-  }
+    ),
+  );
+}
 
   // --- DIÁLOGOS Y MODALES DE BIOMETRÍA ---
   

@@ -4,10 +4,17 @@ import 'package:go_router/go_router.dart';
 import '../../../../services/api_service.dart';
 import '../../../../core/constants/app_constants.dart';
 import 'technician_visit_provider.dart';
+import '../../../../core/services/navigation_blocker.dart';
 
 class TechnicianVisitScreen extends ConsumerStatefulWidget {
   final String clientId;
-  const TechnicianVisitScreen({super.key, required this.clientId});
+  final Map<String, dynamic>? preFetchedMachine; // Nuevo: Soporte para datos ya consultados
+
+  const TechnicianVisitScreen({
+    super.key, 
+    required this.clientId,
+    this.preFetchedMachine,
+  });
 
   @override
   ConsumerState<TechnicianVisitScreen> createState() => _TechnicianVisitScreenState();
@@ -23,9 +30,23 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
   @override
   void initState() {
     super.initState();
+    // Solo listener nativo
+    NavigationBlocker.setupNativeListener(() {
+      if (_isVisitActive) {
+        _showExitWarning();
+      } else {
+        context.pop();
+      }
+    });
+
     // Limpiamos máquinas previas para evitar ver datos de otro local un segundo
     Future.microtask(() => ref.read(technicianVisitProvider.notifier).clearMachines());
     _loadRealData();
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
   }
 
   String _normalize(String text) => text.trim().toLowerCase()
@@ -41,24 +62,34 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
     try {
       debugPrint('DEBUG TECNICO: Iniciando carga robusta para ${widget.clientId}');
       
-      // 1. Resolvemos el NFC ID a datos de máquina/local
-      final scanResult = await ApiService().scanMachineByNfc(widget.clientId, null, null);
+      Map<String, dynamic>? machineData;
+
+      // 1. Resolvemos el NFC ID o usamos los datos pre-cargados
+      if (widget.preFetchedMachine != null) {
+        machineData = widget.preFetchedMachine;
+        debugPrint('DEBUG TECNICO: Usando datos de máquina pre-cargados');
+      } else {
+        final scanResult = await ApiService().scanMachineByNfc(widget.clientId, null, null);
+        if (scanResult != null && scanResult['found'] == true) {
+          machineData = scanResult['machine'];
+        }
+      }
       
       if (!mounted) return;
 
-      if (scanResult != null && scanResult['found'] == true) {
-        final machineData = scanResult['machine'];
-        _storeId = machineData['storeId']?.toString();
+      if (machineData != null) {
+        final data = machineData!; // Captura local para promoción de tipo estable
+        _storeId = data['storeId']?.toString();
         
         debugPrint('DEBUG TECNICO: Máquina encontrada. storeId: $_storeId');
 
         // Extraer datos inmediatos
-        final storeObj = machineData['store'] is Map ? machineData['store'] : {};
+        final storeObj = data['store'] is Map ? data['store'] : {};
         setState(() {
-          _clientName = storeObj['name'] ?? machineData['location_name'] ?? 'Local Registrado';
+          _clientName = storeObj['name'] ?? data['location_name'] ?? 'Local Registrado';
           
-          final String rawStoreId = _storeId ?? 'N/A';
-          _clientIdDisplay = rawStoreId.length > 8 ? rawStoreId.substring(0, 8) : rawStoreId;
+          final String rawId = _storeId ?? 'N/A';
+          _clientIdDisplay = rawId.length > 8 ? rawId.substring(0, 8) : rawId;
         });
 
         // 2. Cargamos TODOS los activos y el sector para cruce de datos (Estilo Vendedor)
@@ -133,7 +164,7 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
       builder: (ctx) => AlertDialog(
         backgroundColor: Theme.of(context).brightness == Brightness.dark ? const Color(0xFF131B2A) : Colors.white,
         title: const Text('Visita en curso'),
-        content: const Text('Debes finalizar la visita técnica antes de salir.'),
+        content: const Text('Es necesario finalizar la visita para salir.'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Ok')),
         ],
@@ -154,6 +185,7 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
     return PopScope(
       canPop: !_isVisitActive,
       onPopInvokedWithResult: (didPop, result) {
+        debugPrint('DEBUG NAV: Pop invoked in TechnicianVisit. didPop: $didPop');
         if (didPop) return;
         _showExitWarning();
       },
@@ -287,10 +319,11 @@ class _TechnicianVisitScreenState extends ConsumerState<TechnicianVisitScreen> {
       // 2. Desactivar el bloqueo de salida del PopScope
       setState(() => _isVisitActive = false);
 
-      // 3. Hacer Check-out obligatorio
+      // 3. Hacer Check-out obligatorio (CON ANCLA DE SEGURIDAD)
       context.push('/nfc-scan', extra: {
         'isEndingVisit': true,
         'expectedNfcId': widget.clientId,
+        'expectedStoreId': _storeId, // PASAR ANCLA PARA VALIDACIÓN
         'role': 'technician',
       });
     }

@@ -20,10 +20,9 @@ class MyApp extends ConsumerWidget {
 
     return MaterialApp.router(
       title: 'FrioCheck',
-      // ¡Aquí ocurre la magia! Le pasamos nuestros dos diccionarios:
       theme: AppTheme.lightTheme, 
       darkTheme: AppTheme.darkTheme,
-      themeMode: themeMode, // Le decimos cuál usar ahora mismo
+      themeMode: themeMode,
       routerConfig: router,
       debugShowCheckedModeBanner: false,
     );

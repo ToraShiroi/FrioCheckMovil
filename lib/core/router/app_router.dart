@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../features/auth/domain/user_role.dart';
+import '../services/navigation_observer.dart';
 
 // Importaciones de las pantallas reales
 import '../../features/auth/presentation/login_screen.dart';
@@ -97,6 +98,7 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/login',
+        name: '/login',
         builder: (context, state) => const LoginScreen(),
       ),
       GoRoute(
@@ -105,6 +107,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/home',
+        name: '/home',
         builder: (context, state) => const SellerDashboardScreen(),
       ),
       GoRoute(
@@ -135,6 +138,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/role-selection',
+        name: '/role-selection',
         builder: (context, state) {
           final roles = state.extra as List<UserRole>? ?? [];
           return RoleSelectionScreen(availableRoles: roles);
@@ -190,6 +194,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/customer-visit',
+        name: '/customer-visit',
         builder: (context, state) {
           // Soporta tanto un Map con datos como un String simple (retrocompatibilidad)
           if (state.extra is Map<String, dynamic>) {
@@ -218,6 +223,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             nextRoute: extra['nextRoute'] as String?,
             isMachineExit: extra['isMachineExit'] as bool? ?? false,
             machineId: extra['machineId'] as String?,
+            expectedStoreId: extra['expectedStoreId'] as String?, // PASAR ANCLA
           );
         },
       ),
@@ -283,6 +289,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/retailer-dashboard',
+        name: '/retailer-dashboard',
         builder: (context, state) => const RetailerDashboardScreen(),
       ),
       GoRoute(
@@ -332,6 +339,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-dashboard',
+        name: '/technician-dashboard',
         builder: (context, state) => const TechnicianDashboardScreen(),
       ),
       GoRoute(
@@ -347,9 +355,14 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/technician-visit/:clientId',
+        name: '/technician-visit',
         builder: (context, state) {
           final clientId = state.pathParameters['clientId'] ?? '';
-          return TechnicianVisitScreen(clientId: clientId);
+          final extra = state.extra as Map<String, dynamic>?; // Capturar datos pre-cargados
+          return TechnicianVisitScreen(
+            clientId: clientId,
+            preFetchedMachine: extra?['machine'],
+          );
         },
       ),
       GoRoute(
@@ -404,6 +417,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/carrier-dashboard',
+        name: '/carrier-dashboard',
         builder: (context, state) => const DriverDashboardScreen(),
       ),
       GoRoute(
@@ -435,11 +449,13 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
       GoRoute(
         path: '/carrier-visit/:id',
+        name: '/carrier-visit',
         builder: (context, state) {
           final id = state.pathParameters['id'] ?? '';
           return CarrierVisitScreen(assetId: id);
         },
       ),
     ],
+    observers: [AppNavigationObserver()],
   );
 });

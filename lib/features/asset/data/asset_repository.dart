@@ -19,6 +19,7 @@ class AssetRepository {
                    rawMachine['nfc_id'] ?? 
                    rawMachine['nfcId'] ?? 
                    rawMachine['nfc_tag'] ?? '').toString(),
+        storeId: (rawMachine['storeId'] ?? rawMachine['store_id'] ?? '').toString(),
       );
     }
 

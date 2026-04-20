@@ -13,6 +13,7 @@ class ManualEntryScreen extends ConsumerStatefulWidget {
   final String? nextRoute;
   final bool isMachineExit;
   final String? machineId;
+  final String? expectedStoreId; // NUEVO: Identificador de local esperado
 
   const ManualEntryScreen({
     super.key,
@@ -21,6 +22,7 @@ class ManualEntryScreen extends ConsumerStatefulWidget {
     this.nextRoute,
     this.isMachineExit = false,
     this.machineId,
+    this.expectedStoreId,
   });
 
   @override
@@ -74,6 +76,32 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
                           _norm(name).contains(_norm(realLocationName));
 
         if (isNameValid) {
+          // --- VALIDACIÓN DE SEGURIDAD POR CONTEXTO (STORE ID) ---
+          final String? machineStoreId = machine['storeId']?.toString() ?? machine['store_id']?.toString();
+          
+          if (widget.expectedStoreId != null && machineStoreId != widget.expectedStoreId) {
+             ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+              content: const Text('ERROR: Esta máquina no pertenece al local de la visita actual.'),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating));
+            setState(() => _isLoading = false);
+            return;
+          }
+
+          // --- VALIDACIÓN DE SEGURIDAD PARA TÉCNICOS (MACHINE ID) ---
+          // Validación obligatoria tanto en entrada como en salida si se especificó una máquina
+          if (widget.machineId != null) {
+            final String machineIdFromApi = machine['id']?.toString() ?? '';
+            if (machineIdFromApi != widget.machineId) {
+               ScaffoldMessenger.of(context).showSnackBar(SnackBar(
+                content: const Text('ERROR: El serial ingresado no corresponde a la máquina seleccionada.'),
+                backgroundColor: Colors.red,
+                behavior: SnackBarBehavior.floating));
+              setState(() => _isLoading = false);
+              return;
+            }
+          }
+
           ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
             content: Text('Validación exitosa.'),
             backgroundColor: Colors.green,
@@ -108,9 +136,11 @@ class _ManualEntryScreenState extends ConsumerState<ManualEntryScreen> {
               context.pushReplacement(widget.nextRoute!, extra: nfcId);
             } else {
               if (widget.role == 'technician') {
-                context.pushReplacement('/technician-visit/$nfcId');
+                context.pushReplacement('/technician-visit/$nfcId', extra: {'machine': machine});
+              } else if (widget.role == 'carrier' || widget.role == 'DRIVER') {
+                context.pushReplacement('/carrier-visit/$nfcId');
               } else {
-                // Pasamos tanto el ID como el objeto máquina completo para evitar re-consultar en la siguiente pantalla
+                // Pasamos tanto el ID como el objeto máquina completo para evitar re-consultar en la siguiente pantalla (Vendedor)
                 context.pushReplacement('/customer-visit', extra: {
                   'nfcId': nfcId,
                   'machine': machine,

@@ -137,8 +137,9 @@ class TechnicianMachineDetailScreen extends ConsumerWidget {
                     onPressed: () {
                       context.push('/nfc-scan', extra: {
                         'role': 'technician',
-                        'machineId': machineId, // IMPORTANTE: Para validación cruzada
+                        'machineId': machineId, 
                         'expectedNfcId': asset.nfcTagId, 
+                        'expectedStoreId': asset.storeId, // ANCLA DE SEGURIDAD (Doble capa)
                         'nextRoute': '/asset/$machineId', 
                       });
                     },
