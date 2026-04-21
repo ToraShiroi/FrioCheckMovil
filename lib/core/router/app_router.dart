@@ -89,9 +89,11 @@ class PlaceholderScreen extends StatelessWidget {
 }
 
 /// Proveedor global de enrutamiento.
+// Aquí centralizamos todas las rutas de la app usando GoRouter.
+// Es el mapa maestro que sabe qué pantalla mostrar según la URL.
 final routerProvider = Provider<GoRouter>((ref) {
   return GoRouter(
-    initialLocation: '/login', // Inicia pagina de Login al comenzar aplicación
+    initialLocation: '/login', // Siempre arrancamos en la pantalla de login por seguridad.
 
     //initialLocation: '/role-selection', // Para pruebas rápidas, inicia en selección de rol. Cambiar a '/login' para producción.
 
@@ -177,7 +179,9 @@ final routerProvider = Provider<GoRouter>((ref) {
         builder: (context, state) => const SharedCredentialScreen(),
       ),
 
-      // --- RUTAS MODIFICADAS PARA PASAR VARIABLES ENTRE ELLAS ---
+      // --- RUTAS CRÍTICAS: ESCANEO NFC Y VISITAS ---
+      // Estas rutas son complejas porque pasan datos pesados (objetos machine, roles, etc.) 
+      // entre pantallas para evitar peticiones repetidas al backend.
 
       GoRoute(
         path: '/nfc-scan',
@@ -337,6 +341,8 @@ final routerProvider = Provider<GoRouter>((ref) {
           return DigitalSignatureScreen(title: title, documentId: documentId);
         },
       ),
+      // --- SECCIÓN TÉCNICO ---
+      // Todo lo relacionado con el flujo de trabajo de reparación y mantenimiento.
       GoRoute(
         path: '/technician-dashboard',
         name: '/technician-dashboard',
@@ -456,6 +462,7 @@ final routerProvider = Provider<GoRouter>((ref) {
         },
       ),
     ],
+    // El observer nos ayuda a rastrear la navegación y aplicar seguridad (como bloquear el botón atrás).
     observers: [AppNavigationObserver()],
   );
 });

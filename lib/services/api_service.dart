@@ -4,6 +4,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../features/shared/domain/route_stop_model.dart';
 
+// Este servicio es el puente entre nuestra app y el backend (Azure). 
+// Aquí manejamos todas las peticiones HTTP, tokens y la normalización de datos.
 class ApiService {
   final String baseUrl =
       'https://app-friocheck-api-prod-v2.azurewebsites.net/api';
@@ -22,6 +24,7 @@ class ApiService {
 
   /// ========================================================
   /// ESCANEAR MÁQUINA POR NFC
+  /// Este es el método estrella. Valida si el tag escaneado existe y trae los datos del activo.
   /// ========================================================
   Future<Map<String, dynamic>?> scanMachineByNfc(
       String nfcId, double? latitude, double? longitude) async {
@@ -322,7 +325,9 @@ class ApiService {
     }
   }
 
-  // Auxiliar para normalizar datos de máquina
+  // Auxiliar vital para normalizar datos de máquina.
+  // A veces el backend nos manda campos con nombres distintos (machine vs store);
+  // aquí los unificamos para que la UI no se rompa.
   Map<String, dynamic> _normalizeMachineData(Map<String, dynamic> machine, String fallbackSerial) {
     // Función ayudante interna para validar strings reales
     String? _getValid(dynamic val) {
@@ -364,6 +369,7 @@ class ApiService {
     };
   }
 
+  // Vincula un Tag NFC físico con un registro de máquina en la Base de Datos.
   Future<bool> updateMachineNfc(String machineId, String nfcTagId) async {
     try {
       debugPrint('DEBUG API: Vinculando Máquina $machineId con NFC $nfcTagId');

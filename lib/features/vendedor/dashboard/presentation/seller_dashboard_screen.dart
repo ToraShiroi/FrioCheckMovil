@@ -8,6 +8,8 @@ import '../../../auth/providers/auth_provider.dart';
 import '../../../../services/api_service.dart';
 import 'package:FrioCheck/features/shared/domain/route_stop_model.dart';
 
+// Este es el panel principal para el rol de Vendedor. 
+// Similar al de técnico, pero enfocado en visitas comerciales y métricas de ventas.
 class SellerDashboardScreen extends StatelessWidget {
   const SellerDashboardScreen({super.key});
 
@@ -34,11 +36,13 @@ class SellerDashboardScreen extends StatelessWidget {
   }
 }
 
+// El motor del dashboard del vendedor.
 class _SellerDashboardBody extends ConsumerWidget {
   const _SellerDashboardBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Definimos el tema para que los iconos y fondos se vean perfectos.
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final userName = ref.watch(userNameProvider) ?? 'Usuario';
 
@@ -47,12 +51,14 @@ class _SellerDashboardBody extends ConsumerWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          // Cabecera personalizada con el nombre del vendedor.
           AppSectionHeader(
             title: 'Hola, $userName',
             subtitle: 'Resumen de Actividad',
           ),
           const SizedBox(height: 32),
 
+          // Acción estelar: Iniciar una visita escaneando el tag NFC del cliente.
           AppMainBanner(
             title: 'INICIAR VISITA',
             subtitle: 'Escanea el activo del cliente para comenzar',
@@ -71,6 +77,7 @@ class _SellerDashboardBody extends ConsumerWidget {
           const SizedBox(height: 12),
           Row(
             children: [
+              // Sección de métricas para que el vendedor vea su rendimiento.
               Expanded(
                 child: AppQuickAction(
                   label: 'Métricas',
@@ -79,6 +86,7 @@ class _SellerDashboardBody extends ConsumerWidget {
                 ),
               ),
               const SizedBox(width: 12),
+              // Mapa de clientes para organizar la logística del día.
               Expanded(
                 child: AppQuickAction(
                   label: 'Mapa',
@@ -94,6 +102,7 @@ class _SellerDashboardBody extends ConsumerWidget {
           const AppSectionLabel(label: 'RUTA DEL DÍA'),
           const SizedBox(height: 12),
           
+          // Aquí cargamos los datos de la ruta en tiempo real desde el servicio API.
           FutureBuilder<List<RouteStop>>(
             future: ApiService().obtenerMinoristasMapa(),
             builder: (context, snapshot) {
@@ -111,6 +120,7 @@ class _SellerDashboardBody extends ConsumerWidget {
     );
   }
 
+  // Un simple loader con el color cian característico de la marca.
   Widget _buildLoadingRoute(bool isDark) {
     return Container(
       height: 120,
@@ -128,6 +138,7 @@ class _SellerDashboardBody extends ConsumerWidget {
     );
   }
 
+  // La tarjeta de ruta. Si hay locales, mostramos el primero como la "Próxima Parada".
   Widget _buildRouteCard(BuildContext context, bool isDark, List<RouteStop> locales) {
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
@@ -191,6 +202,7 @@ class _SellerDashboardBody extends ConsumerWidget {
   }
 }
 
+// Widget de etiqueta para mantener la jerarquía visual de la información.
 class AppSectionLabel extends StatelessWidget {
   final String label;
   const AppSectionLabel({super.key, required this.label});

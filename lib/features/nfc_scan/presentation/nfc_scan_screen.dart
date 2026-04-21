@@ -17,11 +17,13 @@ class NfcScanScreen extends ConsumerStatefulWidget {
   final String? expectedNfcId;
   final Map<String, dynamic>? extra;
 
+  // Esta pantalla es el corazón del sistema de proximidad.
+  // Se encarga de capturar el ID del tag NFC (NDEF o UID) y validarlo contra el backend.
   const NfcScanScreen({
     super.key,
-    this.isEndingVisit = false,
-    this.expectedNfcId,
-    this.extra,
+    this.isEndingVisit = false, // ¿Estamos entrando o saliendo del local?
+    this.expectedNfcId,         // Si venimos de la ruta, ya sabemos qué tag esperamos.
+    this.extra,                 // Datos extra como el rol del usuario o la máquina específica.
   });
 
   @override
@@ -55,8 +57,8 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
 
 
 
-  // --- LÓGICA DE VALIDACIÓN ---
-
+  // --- LÓGICA DE VALIDACIÓN CON BACKEND ---
+  // Una vez que tenemos el ID del tag, le preguntamos al servidor si es válido y a qué activo pertenece.
   Future<void> _validateNfcWithBackend(String scannedId) async {
     debugPrint('DEBUG NFC: 1. Iniciando _validateNfcWithBackend para ID: $scannedId');
     final String role = widget.extra?['role'] ?? 'vendedor';
@@ -116,7 +118,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
       debugPrint('           - Escaneado: $scannedUid vs Esperado NFC: $expectedNfc');
       debugPrint('           - API MachineID: $machineIdFromApi vs Esperado ID: $expectedMachineId');
 
-      // 1. Verificación por Tag ID (Lo que ya teníamos)
+      // 1. Verificación por Tag ID: ¿Es el tag literal que esperábamos?
       if (expectedNfc.isNotEmpty && scannedUid != expectedNfc) {
         debugPrint('DEBUG NFC: ERROR de correspondencia por TAG');
         _showSnackBar('Tag incorrecto. Este tag pertenece a otra máquina.', Colors.redAccent);
@@ -193,6 +195,7 @@ class _NfcScanScreenState extends ConsumerState<NfcScanScreen> {
     }
   }
 
+  // Paso fundamental: Iniciar el hardware de NFC.
   void _startRealNfcScan() async {
     debugPrint('DEBUG NFC: [LLAMADA] _startRealNfcScan invocado');
     if (!mounted) {

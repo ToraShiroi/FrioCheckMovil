@@ -9,6 +9,8 @@ import 'package:FrioCheck/features/shared/presentation/widgets/frio_check_dashbo
 import 'package:FrioCheck/features/shared/presentation/widgets/app_dashboard_widgets.dart';
 import '../../../auth/providers/auth_provider.dart';
 
+// Esta es la cabecera visual de la sección de Técnico.
+// Usamos un wrapper personalizado para mantener la consistencia en el diseño de los dashboards.
 class TechnicianDashboardScreen extends StatelessWidget {
   const TechnicianDashboardScreen({super.key});
 
@@ -18,6 +20,7 @@ class TechnicianDashboardScreen extends StatelessWidget {
       appBarTitle: 'FrioCheck Técnico',
       currentRoute: '/technician-dashboard',
       inventoryTabIndex: 1,
+      // Aquí definimos las pestañas principales del técnico: Home, Inventario y Credencial.
       tabs: [
         DashboardTab(
           label: 'Inicio',
@@ -42,12 +45,16 @@ class TechnicianDashboardScreen extends StatelessWidget {
   }
 }
 
+// El cuerpo principal del dashboard. Aquí es donde ocurre la magia de los datos.
 class _TechnicianHomeBody extends ConsumerWidget {
   const _TechnicianHomeBody();
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Detectamos si estamos en modo oscuro para ajustar colores sobre la marcha.
     final isDark = Theme.of(context).brightness == Brightness.dark;
+    
+    // Obtenemos el nombre del usuario y los datos combinados (visitas, reparaciones, etc.)
     final userName = ref.watch(userNameProvider) ?? 'Usuario';
     final combinedAsync = ref.watch(combinedTechnicianDataProvider);
 
@@ -56,7 +63,9 @@ class _TechnicianHomeBody extends ConsumerWidget {
       error: (err, stack) => Center(child: Text('Error: $err')),
       data: (allData) {
         final totalVisits = allData.length;
-        // Priorizar tickets pendientes para el "Siguiente Trabajo"
+        
+        // Lógica de negocio: Priorizar tickets de reparación o mantenimiento para mostrar
+        // al técnico qué es lo próximo que tiene que hacer.
         final tickets = allData.where((item) => item.type == RouteStopType.repair || item.type == RouteStopType.maintenance).toList();
         final nextJob = tickets.isNotEmpty ? tickets.first : (allData.isNotEmpty ? allData.first : null);
 
@@ -65,12 +74,14 @@ class _TechnicianHomeBody extends ConsumerWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              // Saludo inicial y resumen, con un estilo limpio y moderno.
               AppSectionHeader(
                 title: 'Hola, $userName',
-                subtitle: 'Resumen de Actividad', // Igual al vendedor
+                subtitle: 'Resumen de Actividad', 
               ),
               const SizedBox(height: 32),
 
+              // Botón principal de Check-in. Es la acción más importante: Escanear el local.
               AppMainBanner(
                 title: 'Check-in / Escanear Local',
                 subtitle: 'Inicia tu visita técnica escaneando el tag del local',
@@ -85,10 +96,11 @@ class _TechnicianHomeBody extends ConsumerWidget {
               
               const SizedBox(height: 32),
 
-              const AppSectionLabel(label: 'ACCIONES RÁPIDAS'), // Igual al vendedor
+              const AppSectionLabel(label: 'ACCIONES RÁPIDAS'), 
               const SizedBox(height: 12),
               Row(
                 children: [
+                  // Acceso rápido para grabar nuevos tags NFC si el local no tiene o falló.
                   Expanded(
                     child: AppQuickAction(
                       label: 'Reemplazo NFC',
@@ -97,9 +109,10 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     ),
                   ),
                   const SizedBox(width: 12),
+                  // Mapa para ver la ubicación de las paradas del día.
                   Expanded(
                     child: AppQuickAction(
-                      label: 'Mapa', // Simplificado igual al vendedor
+                      label: 'Mapa', 
                       icon: Icons.map,
                       onTap: () => context.push('/technician-map'),
                     ),
@@ -109,8 +122,9 @@ class _TechnicianHomeBody extends ConsumerWidget {
 
               const SizedBox(height: 32),
 
-              const AppSectionLabel(label: 'RUTA DEL DÍA'), // Igual al vendedor
+              const AppSectionLabel(label: 'RUTA DEL DÍA'), 
               const SizedBox(height: 12),
+              // Aquí mostramos la tarjeta del "Próximo Trabajo" o el estado de la ruta.
               _buildJobCard(context, isDark, nextJob, totalVisits),
               
               const SizedBox(height: 40),
@@ -121,16 +135,20 @@ class _TechnicianHomeBody extends ConsumerWidget {
     );
   }
 
+  // Widget auxiliar para construir la tarjeta de trabajo.
+  // Es responsive al tema (Claro/Oscuro).
   Widget _buildJobCard(BuildContext context, bool isDark, RouteStop? job, int total) {
+    // Definimos los colores estéticos basados en el diseño premium de FrioCheck.
     final cyanColor = isDark ? const Color(0xFF00E5FF) : const Color(0xFF00B4D8);
     final cardColor = isDark ? const Color(0xFF131B2A) : Colors.white;
 
+    // Si no hay nada pendiente, mostramos un estado vacío elegante.
     if (job == null) {
       return InkWell(
         onTap: () => context.push('/technician-route'),
         borderRadius: BorderRadius.circular(16),
         child: Container(
-          padding: const EdgeInsets.all(20), // Ajustado a 20 como vendedor
+          padding: const EdgeInsets.all(20), 
           decoration: BoxDecoration(
             color: cardColor,
             borderRadius: BorderRadius.circular(16),
@@ -159,6 +177,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
       );
     }
 
+    // Si hay un trabajo, extraemos la info y la presentamos con iconos dinámicos.
     final String name = job.name;
     final String distance = job.rawData?['distance'] ?? '---';
 
@@ -166,7 +185,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
       onTap: () => context.push('/technician-route'),
       borderRadius: BorderRadius.circular(16),
       child: Container(
-        padding: const EdgeInsets.all(20), // Ajustado
+        padding: const EdgeInsets.all(20), 
         decoration: BoxDecoration(
           color: cardColor,
           borderRadius: BorderRadius.circular(16),
@@ -181,10 +200,10 @@ class _TechnicianHomeBody extends ConsumerWidget {
                   children: [
                     Icon(Icons.circle, color: cyanColor, size: 8),
                     const SizedBox(width: 8),
-                    const Text('Próxima Parada', style: TextStyle(fontWeight: FontWeight.bold)), // Igual al vendedor
+                    const Text('Próxima Parada', style: TextStyle(fontWeight: FontWeight.bold)), 
                   ],
                 ),
-                Text('$total pendientes', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), // Igual al vendedor
+                Text('$total pendientes', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), 
               ],
             ),
             const SizedBox(height: 16),
@@ -196,6 +215,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     color: cyanColor.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
+                  // Icono dinámico según si es visita o reparación.
                   child: Icon(job.type == RouteStopType.visit ? Icons.storefront : Icons.build_outlined, color: cyanColor, size: 20),
                 ),
                 const SizedBox(width: 12),
@@ -204,7 +224,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(name, style: const TextStyle(fontWeight: FontWeight.bold), maxLines: 1, overflow: TextOverflow.ellipsis),
-                      Text('Visita pendiente • A $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), // Estilo vendedor + distancia
+                      Text('Visita pendiente • A $distance', style: TextStyle(fontSize: 12, color: Colors.grey.shade500)), 
                     ],
                   ),
                 ),
@@ -218,6 +238,7 @@ class _TechnicianHomeBody extends ConsumerWidget {
   }
 }
 
+// Un pequeño widget de etiqueta para las secciones, manteniendo el espaciado y tipografía.
 class AppSectionLabel extends StatelessWidget {
   final String label;
   const AppSectionLabel({super.key, required this.label});

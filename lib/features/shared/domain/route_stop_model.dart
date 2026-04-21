@@ -41,6 +41,8 @@ enum RouteStopType {
   }
 }
 
+// Este es el modelo unificado para cualquier "parada" en una ruta.
+// Ya sea una visita de ventas, una reparación técnica o una entrega, todo se traduce a un RouteStop.
 class RouteStop {
   final String id;
   final String name;
@@ -70,7 +72,8 @@ class RouteStop {
     this.rawData,
   });
 
-  /// Factory para mapear desde el modelo de 'Store' (Vendedor)
+  /// Factory para mapear desde el modelo de 'Store' (Vendedor).
+  // Aquí convertimos los datos crudos de una tienda en una parada de ruta comercial.
   factory RouteStop.fromStoreMap(Map<String, dynamic> map) {
     return RouteStop(
       id: map['id']?.toString() ?? '',
@@ -86,7 +89,8 @@ class RouteStop {
     );
   }
 
-  /// Factory para mapear desde el modelo de 'Ticket' (Técnico)
+  /// Factory para mapear desde el modelo de 'Ticket' (Técnico).
+  // Convierte un ticket de incidencia en una parada técnica (Mantenimiento o Reparación).
   factory RouteStop.fromTicketMap(Map<String, dynamic> map) {
     final priority = map['urgency']?.toString().toUpperCase();
     final type = priority == 'MAINTENANCE' ? RouteStopType.maintenance : RouteStopType.repair;
@@ -124,6 +128,7 @@ class RouteStop {
     );
   }
 
+  // Método de utilidad para parsear estados lógicos complejos a nuestro enum unificado.
   static RouteStopStatus _parseStatus(dynamic status) {
     final s = status?.toString().toLowerCase();
     if (s == 'completed' || s == 'completado' || s == 'closed' || s == 'visitado') {

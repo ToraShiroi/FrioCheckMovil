@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/router/app_router.dart';
 import 'core/theme/app_theme.dart'; // Importamos la carpeta de diseño global
 
+// ¡Arrancamos aquí! Este es el punto de entrada de toda la aplicación FrioCheck.
 void main() {
-  // ProviderScope envuelve la app para que Riverpod funcione en todos lados
+  // El ProviderScope es fundamental: envuelve toda la app para que Riverpod 
+  // pueda gestionar el estado (autenticación, temas, rutas) desde cualquier parte.
   runApp(const ProviderScope(child: MyApp()));
 }
 
@@ -13,17 +15,22 @@ class MyApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    // 1. Escuchamos las rutas
+    // Aquí es donde configuramos los dos pilares de la experiencia de usuario:
+    
+    // 1. El Router: Controla qué pantalla mostramos y cómo navegamos.
     final router = ref.watch(routerProvider);
-    // 2. Escuchamos si el usuario quiere modo Claro u Oscuro
+    
+    // 2. El Tema: Escuchamos si el usuario prefiere el modo claro u oscuro para que la app se adapte.
     final themeMode = ref.watch(themeProvider); 
 
     return MaterialApp.router(
       title: 'FrioCheck',
+      // Definimos nuestras paletas de colores globales (vibrantes y modernas 🚀)
       theme: AppTheme.lightTheme, 
       darkTheme: AppTheme.darkTheme,
       themeMode: themeMode,
       routerConfig: router,
+      // Quitamos el banner de "debug" para que se vea más profesional desde el inicio.
       debugShowCheckedModeBanner: false,
     );
   }
