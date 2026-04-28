@@ -4,37 +4,41 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import '../features/shared/domain/route_stop_model.dart';
 
-// Este servicio es el puente entre nuestra app y el backend (Azure). 
-// Aquí manejamos todas las peticiones HTTP, tokens y la normalización de datos.
+// Este es nuestro "brazo" para hablar con el mundo exterior (la API).
+// Centralizamos todo aquí para que, si el backend cambia la URL o los nombres de los campos, 
+// solo tengamos que tocar este archivo y no media aplicación.
 class ApiService {
-  final String baseUrl =
-      'https://app-friocheck-api-prod-v2.azurewebsites.net/api';
+  // La URL base de producción en Azure. ¡Ojo con cambiar esto!
+  // 🚨 CONFIGURACIÓN: Inserte aquí la URL base de su servidor API (ej. https://api.su-dominio.com/api)
+  final String baseUrl = 'https://app-friocheck-api-prod-v2.azurewebsites.net/api';
+  
+  // Usamos SecureStorage porque los tokens de sesión no deben guardarse en plano por seguridad.
   final FlutterSecureStorage _storage = const FlutterSecureStorage();
 
-  // Obtener el token almacenado
+  // Esta función es vital. Antes de cada llamada, venimos aquí a por el token.
+  // Si no hay token, el usuario probablemente tenga que volver a loguearse.
   Future<String?> getToken() async {
     try {
       final token = await _storage.read(key: 'auth_token');
       return token;
     } catch (e) {
-      debugPrint('Error al obtener token: $e');
+      debugPrint('Error al obtener token desde el storage: $e');
       return null;
     }
   }
 
-  /// ========================================================
-  /// ESCANEAR MÁQUINA POR NFC
-  /// Este es el método estrella. Valida si el tag escaneado existe y trae los datos del activo.
-  /// ========================================================
+  /// Esta es la función principal del escaneo. 
+  /// Recibe el ID del tag NFC y las coordenadas (si se tienen).
   Future<Map<String, dynamic>?> scanMachineByNfc(
       String nfcId, double? latitude, double? longitude) async {
     try {
+      // Primero, el token. Sin permiso no hay respuesta.
       final token = await getToken();
       if (token == null) {
         return {'found': false, 'error': 'NO_TOKEN'};
       }
 
-      // Simplificado: /v1/machines/nfc/{nfcId}
+      // Montamos la URL. Si hay GPS, se lo pasamos como parámetros para que el backend sepa dónde se hizo el escaneo.
       String urlString = '$baseUrl/v1/machines/nfc/$nfcId';
       
       if (latitude != null && longitude != null) {
@@ -45,33 +49,39 @@ class ApiService {
       
       debugPrint('DEBUG API URL: $url');
 
+      // Lanzamos el GET. Metemos el token en el Authorization Header (Bearer).
       final response = await http.get(
         url,
         headers: {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-      ).timeout(const Duration(seconds: 10));
+      ).timeout(const Duration(seconds: 10)); // Si en 10s no responde, cancelamos.
 
-      debugPrint('DEBUG API RAW RESPONSE ($nfcId): ${response.statusCode} - ${response.body}');
+      debugPrint('Respuesta raw del servidor: ${response.statusCode}');
 
       if (response.statusCode == 200) {
+        // Si todo va bien (200), decodificamos el JSON.
         final data = jsonDecode(response.body);
         final machine = data['machine'] ?? data;
         
+        // Aquí normalizamos los datos antes de devolverlos. 
+        // Así nos aseguramos de que la UI siempre vea los mismos nombres de campos.
         return {
           'found': data['found'] ?? true,
           'machine': _normalizeMachineData(machine, nfcId),
           'error': null,
         };
       } else if (response.statusCode == 404) {
+        // El tag está registrado pero no tiene una máquina asignada en la DB.
         return {
           'found': false, 
           'error': 'No se encontró información vinculada a este identificador.', 
           'details': 404
         };
       } else {
-        debugPrint('DEBUG API Error ${response.statusCode}: ${response.body}');
+        // Errores genéricos 500, 401, etc.
+        debugPrint('Error de servidor ${response.statusCode}: ${response.body}');
         return {
           'found': false, 
           'error': 'Error de servidor (${response.statusCode}).', 
@@ -79,14 +89,13 @@ class ApiService {
         };
       }
     } catch (e) {
-      debugPrint('Error de red en scanMachineByNfc: $e');
+      // Si falla internet o el parseo, manejamos la excepción aquí.
+      debugPrint('Error de red al escanear NFC ($nfcId): $e');
       return {'found': false, 'error': 'NETWORK_ERROR'};
     }
   }
 
-  /// ========================================================
-  /// CREAR TICKET (REPORTE DE INCIDENCIA)
-  /// ========================================================
+  /// Aquí enviamos un reporte de falla (Ticket). Es un POST porque creamos algo nuevo.
   Future<bool> crearTicket({
     required String title,
     required String description,
@@ -99,6 +108,8 @@ class ApiService {
       if (token == null) return false;
 
       final url = Uri.parse('$baseUrl/v1/tickets');
+      
+      // El body es un mapa normal de Dart que luego codificamos a JSON.
       final body = {
         "title": title,
         "description": description,
@@ -113,25 +124,23 @@ class ApiService {
           'Content-Type': 'application/json',
           'Authorization': 'Bearer $token',
         },
-        body: jsonEncode(body),
+        body: jsonEncode(body), // ¡IMPORTANTE! El backend solo entiende JSON.
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 201 || response.statusCode == 200) {
-        debugPrint('Ticket creado exitosamente: ${response.body}');
+        debugPrint('Ticket creado OK');
         return true;
       } else {
-        debugPrint('Error al crear ticket - Code ${response.statusCode}: ${response.body}');
+        debugPrint('Error al crear ticket ${response.statusCode}: ${response.body}');
         return false;
       }
     } catch (e) {
-      debugPrint('Excepción al crear ticket: $e');
+      debugPrint('No se pudo crear el ticket por un error inesperado: $e');
       return false;
     }
   }
 
-  /// ========================================================
-  /// OBTENER LOS LOCALES (STORES) PARA EL MAPA
-  /// ========================================================
+  /// Trae todos los locales (puntos de venta) para pintarlos en el mapa.
   Future<List<RouteStop>> obtenerMinoristasMapa() async {
     try {
       final token = await getToken();
@@ -150,6 +159,9 @@ class ApiService {
       if (response.statusCode == 200) {
         final decoded = jsonDecode(response.body);
         List<dynamic> dataArray = [];
+        
+        // Manejamos los tres formatos posibles que nos manda el backend (List, {data: []} o {items: []})
+        // Así la app no "crushea" si el backend cambia la estructura de respuesta.
         if (decoded is List) {
           dataArray = decoded;
         } else if (decoded is Map && decoded.containsKey('data')) {
@@ -161,13 +173,15 @@ class ApiService {
         final List<RouteStop> paradas = [];
         for (var item in dataArray) {
           final store = item as Map<String, dynamic>;
-          // Normalizar campos para el factory
+          
+          // Sacamos las coordenadas, probando varios nombres por si acaso.
           final latVal = store['latitude'] ?? store['lat'];
           final lngVal = store['longitude'] ?? store['lng'];
           
           final double lat = double.tryParse(latVal.toString()) ?? 0.0;
           final double lng = double.tryParse(lngVal.toString()) ?? 0.0;
 
+          // Solo añadimos al mapa las paradas que tengan coordenadas válidas.
           if (lat != 0.0 && lng != 0.0) {
             paradas.add(RouteStop.fromStoreMap({
               ...store,
@@ -182,7 +196,7 @@ class ApiService {
       }
       return [];
     } catch (e) {
-      debugPrint('Error en obtenerMinoristasMapa: $e');
+      debugPrint('Error en el mapa de minoristas: $e');
       return [];
     }
   }
@@ -288,9 +302,8 @@ class ApiService {
     }
   }
 
-  /// ========================================================
-  /// BUSCAR MÁQUINA POR SERIAL
-  /// ========================================================
+  /// Busca una máquina por su número de serie físico.
+  /// Muy útil cuando el NFC falla o no existe.
   Future<Map<String, dynamic>?> getMachineBySerial(String serial) async {
     try {
       final token = await getToken();
@@ -305,7 +318,7 @@ class ApiService {
         },
       ).timeout(const Duration(seconds: 10));
 
-      debugPrint('DEBUG API RAW RESPONSE ($serial): ${response.statusCode} - ${response.body}');
+      debugPrint('Respuesta por serial ($serial): ${response.statusCode}');
 
       if (response.statusCode == 200) {
         final data = jsonDecode(response.body);
@@ -320,16 +333,17 @@ class ApiService {
         return {'found': false, 'error': 'Error de backend (${response.statusCode})'};
       }
     } catch (e) {
-      debugPrint('Error en getMachineBySerial: $e');
+      debugPrint('Error de conexión al buscar serial: $e');
       return {'found': false, 'error': 'Error de conexión.'};
     }
   }
 
-  // Auxiliar vital para normalizar datos de máquina.
-  // A veces el backend nos manda campos con nombres distintos (machine vs store);
-  // aquí los unificamos para que la UI no se rompa.
+  /// ESTA FUNCIÓN ES LA MÁS IMPORTANTE PARA LA UI.
+  /// El backend es un poco caótico con los nombres (store_id, Store Name, etc).
+  /// Aquí "limpiamos" el objeto para que siempre tenga campos coherentes:
+  /// - id, location_name, address, asset_sn, etc.
   Map<String, dynamic> _normalizeMachineData(Map<String, dynamic> machine, String fallbackSerial) {
-    // Función ayudante interna para validar strings reales
+    // Función interna para ignorar strings vacíos o "null" de texto.
     String? _getValid(dynamic val) {
       if (val == null) return null;
       final str = val.toString().trim();
@@ -337,15 +351,11 @@ class ApiService {
       return str;
     }
 
-    // Extraer datos del objeto anidado 'store' si existe
+    // Buscamos los datos de la tienda donde está la máquina.
     final storeObj = machine['store'] is Map ? machine['store'] : {};
-    
     final storeId = machine['storeId'] ?? machine['store_id'] ?? storeObj['id'] ?? machine['sectorId'];
     
-    // PRIORIDAD: 
-    // 1. store['name'] (Objeto corregido del backend)
-    // 2. machine['storeName'] o machine['store_name']
-    // 3. machine['name']
+    // Resolvemos el nombre del local con prioridades.
     final storeName = _getValid(storeObj['name']) ?? 
                       _getValid(machine['storeName']) ?? 
                       _getValid(machine['store_name']) ?? 
@@ -353,8 +363,7 @@ class ApiService {
                       _getValid(machine['name']) ?? 
                       'Sucursal no especificada';
     
-    debugPrint('DEBUG API: Nombre resuelto para $fallbackSerial -> $storeName');
-    
+    // Devolvemos el mapa "limpio" y listo para usarse en cualquier pantalla.
     return {
       ...machine,
       'id': machine['id'],
@@ -369,14 +378,16 @@ class ApiService {
     };
   }
 
-  // Vincula un Tag NFC físico con un registro de máquina en la Base de Datos.
+  // Esta función vincula un Tag NFC físico con una máquina en el sistema.
+  // Es la que usamos en la pantalla de "Vincular" cuando el técnico pega el sticker.
   Future<bool> updateMachineNfc(String machineId, String nfcTagId) async {
     try {
-      debugPrint('DEBUG API: Vinculando Máquina $machineId con NFC $nfcTagId');
+      debugPrint('Vinculando: Maquina $machineId <-> Tag $nfcTagId');
       final token = await getToken();
       final url = Uri.parse('$baseUrl/v1/machines/$machineId');
       final body = {"nfcTagId": nfcTagId};
       
+      // Usamos PATCH porque solo queremos cambiar un campito (el nfcTag).
       final response = await http.patch(
         url,
         headers: {
@@ -386,10 +397,9 @@ class ApiService {
         body: jsonEncode(body),
       ).timeout(const Duration(seconds: 10));
 
-      debugPrint('DEBUG API: Respuesta vínculo -> ${response.statusCode} - ${response.body}');
       return (response.statusCode == 200 || response.statusCode == 204);
     } catch (e) {
-      debugPrint('Error en updateMachineNfc: $e');
+      debugPrint('Fallo épico al vincular NFC: $e');
       return false;
     }
   }

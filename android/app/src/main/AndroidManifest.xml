@@ -16,6 +16,7 @@
         android:usesCleartextTraffic="true"
         android:enableOnBackInvokedCallback="true">
 
+        <!-- 🚨 IMPORTANTE: Insertar aquí su Google Maps API Key para que el mapa funcione -->
         <meta-data 
             android:name="com.google.android.geo.API_KEY" 
             android:value="AIzaSyCn0Oe7tgmfQLBImZlKmAzEElGNnfDysWQ"/>
